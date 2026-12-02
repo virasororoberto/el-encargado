@@ -2,435 +2,460 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Feria del Litoral — Comprá online</title>
+<meta name="description" content="El paseo de compras más grande del litoral. Comprá online por WhatsApp productos de más de 80 locales en Santa Fe.">
+<meta property="og:title" content="Feria del Litoral — Comprá online">
+<meta property="og:description" content="Más de 80 locales. Encontrá tu regalo de Navidad en Feria del Litoral, Santa Fe.">
+<meta property="og:image" content="https://el-encargado.vercel.app/navidad-banner-v2.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{ --ink:#0f1115; --ink2:#1b1e26; --bg:#f6f6f8; --card:#fff; --bd:#eceded; --mut:#82858e; --ac:#ff5747; --wa:#25d366; }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:#14161b;-webkit-font-smoothing:antialiased}
-  a{text-decoration:none;color:inherit}
-  .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
-  .loading,.empty{text-align:center;padding:70px 20px;color:var(--mut);font-weight:500}
-  .top{background:rgba(15,17,21,.94);backdrop-filter:blur(10px);color:#fff;position:sticky;top:0;z-index:40;border-bottom:1px solid rgba(255,255,255,.06)}
-  .top .brandrow{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 16px 10px;text-align:center;gap:3px}
-  .top .searchrow{padding:0 16px 14px;display:flex}
-  .top .searchrow .search{width:100%;max-width:none}
-  .brand{display:flex;flex-direction:column;line-height:1;gap:4px;align-items:center}
-  .brand .bt{font-family:'Archivo';font-weight:900;font-size:34px;letter-spacing:-1.4px;line-height:.95;background:linear-gradient(92deg,#fff 35%,var(--ac));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 2px 24px rgba(255,87,71,.18)}
-  .brand .bs{font-family:'Inter';font-weight:700;font-size:12.5px;letter-spacing:.2px;color:rgba(255,255,255,.75)}
-  @media(max-width:640px){ .brand .bt{font-size:27px} .brand .bs{font-size:11px} }
-  .search input{color:#fff}
-  .search input::placeholder{color:rgba(255,255,255,.55)}
-  .promobar{background:linear-gradient(90deg,var(--ac),#ff8566);color:#fff;text-align:center;font-weight:800;font-size:12.5px;letter-spacing:.3px;padding:8px 16px;position:relative;z-index:41}
-  .promobar span{display:inline-block;animation:promopulse 2.4s ease-in-out infinite}
-  @keyframes promopulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
-  .search{flex:1;max-width:440px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:100px;padding:10px 16px;transition:border-color .15s}
-  .search:focus-within{border-color:var(--ac)}
-  .search input{flex:1;background:none;border:none;outline:none;color:#fff;font-size:14px}
-  .search input::placeholder{color:rgba(255,255,255,.5)}
-  @media(max-width:640px){ .search{order:3;max-width:none;flex-basis:100%} .top .wrap{flex-wrap:wrap;gap:10px} }
-  .hero{position:relative;background:var(--ink)}
-  .hcarru{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none}
-  .hcarru::-webkit-scrollbar{display:none}
-  .hslide{position:relative;flex:0 0 100%;scroll-snap-align:center;height:clamp(240px,42vw,420px);background-position:center;background-size:cover;background-repeat:no-repeat;display:flex;align-items:flex-end}
-  .hslide .ov{position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,9,12,.9) 0%,rgba(8,9,12,.25) 55%,rgba(8,9,12,.4) 100%)}
-  .hslide .in{position:relative;z-index:2;padding:26px;max-width:1180px;margin:0 auto;width:100%;display:flex;align-items:flex-end;gap:16px}
-  .hslide .lg{width:64px;height:64px;border-radius:16px;background:#fff center/cover no-repeat;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-  .hslide .txt{flex:1;color:#fff;min-width:0}
-  .hslide .kick{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--ac)}
-  .hslide .nm{font-family:'Archivo';font-weight:900;font-size:clamp(24px,5.5vw,40px);line-height:1;letter-spacing:-1px;text-shadow:0 2px 16px rgba(0,0,0,.5)}
-  .hslide .rb{font-size:13px;color:rgba(255,255,255,.8);margin-top:6px}
-  .hslide .cta{background:#fff;color:var(--ink);font-weight:800;font-size:13px;padding:11px 18px;border-radius:100px;white-space:nowrap;align-self:center}
-  .hdots{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:3}
-  .hdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4);transition:all .2s}
-  .hdots i.on{background:#fff;width:20px;border-radius:4px}
-  @media(max-width:640px){ .hslide .cta{display:none} .hslide .lg{width:50px;height:50px;font-size:24px} }
-  .marq{background:var(--ink2);overflow:hidden;white-space:nowrap;border-top:1px solid rgba(255,255,255,.05)}
-  .marq .track{display:inline-flex;animation:marq 45s linear infinite}
-  .marq a{display:inline-flex;align-items:center;gap:9px;padding:11px 20px;font-size:13px;font-weight:600;color:rgba(255,255,255,.82)}
-  .marq a .d{width:5px;height:5px;border-radius:50%;background:var(--ac)}
-  @keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-  .section{margin:26px 0}
-  .shead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:10px}
-  .shead .t{font-family:'Archivo';font-weight:900;font-size:22px;letter-spacing:-.5px}
-  .shead .t .em{color:var(--ac)}
-  .shead .c{font-size:12.5px;color:var(--mut);font-weight:600}
-  .rubros{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  .rubros::-webkit-scrollbar{display:none}
-  .rchip{flex:none;padding:9px 16px;border-radius:100px;border:1.5px solid var(--bd);background:var(--card);font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;color:#14161b;font-family:inherit;transition:all .15s}
-  .rchip:hover{border-color:var(--ac)}
-  .rchip.on{background:var(--ac);border-color:var(--ac);color:#fff}
-  .promos{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
-  .promos::-webkit-scrollbar{display:none}
-  .promo{flex:0 0 auto;max-width:340px;background:linear-gradient(135deg,var(--ink),var(--ink2));color:#fff;border-radius:16px;padding:16px 18px;position:relative;overflow:hidden}
-  .promo::before{content:'%';position:absolute;right:-10px;top:-18px;font-family:'Archivo';font-weight:900;font-size:90px;color:rgba(255,87,71,.16)}
-  .promo .lc{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--ac);position:relative}
-  .promo .tx{font-family:'Archivo';font-weight:700;font-size:15px;margin-top:4px;line-height:1.25;position:relative}
-  .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px}
-  .p{background:var(--card);border:1px solid var(--bd);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .12s,box-shadow .12s}
-  .p:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.08)}
-  .p .ph{aspect-ratio:1/1;background-position:center;background-size:cover;background-color:#eef0f3;position:relative;cursor:pointer}
-  .p .ph .tag{position:absolute;top:9px;left:9px;background:var(--ac);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:100px}
-  .p .ph .tag.ag{background:#4b5563}
-  .p .info{padding:11px 12px 13px;display:flex;flex-direction:column;flex:1}
-  .p .nm{font-weight:600;font-size:13.5px;line-height:1.3;min-height:35px}
-  .p .pr{margin-top:6px;display:flex;align-items:baseline;gap:6px}
-  .p .pr .now{font-family:'Archivo';font-weight:900;font-size:18px}
-  .p .pr .old{font-size:12px;color:var(--mut);text-decoration:line-through}
-  .p .st{display:flex;align-items:center;gap:6px;margin-top:9px;padding-top:9px;border-top:1px solid #f2f3f4;font-size:11.5px;color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden}
-  .p .st .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-  .p .buy{margin-top:10px;background:var(--wa);color:#0a2e17;border:none;border-radius:11px;padding:10px;font-weight:800;font-size:12.5px;cursor:pointer;text-align:center}
-  .tstrip{background:var(--card);border-top:1px solid var(--bd);margin-top:30px}
-  .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
-  .lstrip{display:flex;gap:14px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  .lstrip::-webkit-scrollbar{display:none}
-  .lc{flex:none;width:98px;text-align:center;text-decoration:none;color:inherit}
-  .lclogo{width:98px;height:98px;border-radius:22px;background-size:cover;background-position:center;box-shadow:0 6px 18px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;font-size:36px;border:1px solid var(--bd);transition:transform .15s}
-  .lc:active .lclogo{transform:scale(.95)}
-  .lcnm{font-size:12px;font-weight:800;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .t{border:1px solid var(--bd);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .12s,box-shadow .12s;background:var(--card)}
-  .t:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgba(0,0,0,.08)}
-  .t .cov{height:64px;background-position:center;background-size:cover;position:relative}
-  .t .lg{position:absolute;bottom:-18px;left:12px;width:44px;height:44px;border-radius:12px;background:#fff center/cover no-repeat;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 3px 8px rgba(0,0,0,.15)}
-  .t .bd{padding:24px 12px 13px}
-  .t .nm{font-family:'Archivo';font-weight:800;font-size:14px;line-height:1.1}
-  .t .rb2{font-size:11px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .t .np{font-size:11px;color:var(--ac);font-weight:700;margin-top:7px}
-  .foot{background:var(--ink);color:rgba(255,255,255,.6);text-align:center;padding:30px 16px;font-size:13px}
-  .foot .fb{font-family:'Archivo';font-weight:900;color:#fff;font-size:18px;letter-spacing:-.5px;margin-bottom:4px}
-  /* Lito */
-  .lito-sec{background:linear-gradient(135deg,var(--ink),var(--ink2));color:#fff;border-radius:22px;padding:26px 22px;text-align:center;margin:8px 0 30px;position:relative;overflow:hidden}
-  .lito-sec .em2{position:absolute;right:-6px;bottom:-14px;font-size:110px;opacity:.08}
-  .lito-sec .k{font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--ac);position:relative}
-  .lito-sec h3{font-family:'Archivo';font-weight:900;font-size:clamp(20px,4.5vw,28px);margin-top:4px;letter-spacing:-.5px;position:relative}
-  .lito-sec p{color:rgba(255,255,255,.78);font-size:14px;margin-top:8px;max-width:440px;margin-left:auto;margin-right:auto;position:relative}
-  .lito-sec a{display:inline-flex;align-items:center;gap:9px;background:var(--ac);color:#fff;font-weight:800;font-size:15px;padding:13px 24px;border-radius:100px;margin-top:16px;position:relative}
-  .lito-fab{display:none !important;position:fixed;bottom:18px;right:18px;z-index:60;display:inline-flex;align-items:center;gap:9px;background:var(--ac);color:#fff;font-weight:800;font-size:14px;padding:13px 18px;border-radius:100px;box-shadow:0 8px 24px rgba(255,87,71,.45);animation:fabpop .4s ease}
-  .lito-fab .av{width:24px;height:24px;border-radius:50%;background:#fff;color:var(--ac);display:flex;align-items:center;justify-content:center;font-size:14px}
-  @keyframes fabpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
-  @media(max-width:640px){ .lito-fab span.lbl{display:none} .lito-fab{padding:15px} }
+/* ── Identidad Feria del Litoral ── */
+:root{
+  --fucsia:#E80B5E; --fucsia-deep:#B80A4C; --amarillo:#FFCE1F;
+  --bg:#ffffff; --surface:#FAF7F9; --surface-2:#F3EEF2; --card:#ffffff;
+  --ink:#1C1420; --muted:#6E6676; --line:#EBE4EA; --wsp:#1FA855; --ok:#1FA855;
+  --shadow:0 1px 2px rgba(28,20,32,.05),0 8px 24px rgba(28,20,32,.06);
+  --shadow-sm:0 1px 2px rgba(28,20,32,.06);
+  --r:16px; --r-lg:22px; --head:"Poppins",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --wrap:1180px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--body);background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:84px}
+@media(min-width:760px){body{padding-bottom:0}}
+h1,h2,h3{font-family:var(--head);line-height:1.1}
+a{text-decoration:none;color:inherit}
+button{font-family:inherit;cursor:pointer}
+img{max-width:100%}
+.wrap{width:100%;max-width:var(--wrap);margin-inline:auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.ico{width:1.25em;height:1.25em;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.loading,.empty{text-align:center;padding:60px 20px;color:var(--muted);font-weight:500}
 
-  .campbanner{background:linear-gradient(135deg,var(--cc),color-mix(in srgb,var(--cc) 70%,#000));color:#fff;padding:18px 0;margin:10px 0;cursor:pointer;border-radius:0}
-  .campbanner .cb-tag{font-size:11px;font-weight:800;letter-spacing:1.5px;opacity:.9}
-  .campbanner .cb-tit{font-size:24px;font-weight:900;margin-top:4px;line-height:1.1}
-  .campbanner .cb-baj{font-size:14px;opacity:.95;margin-top:2px}
-  .campbanner .cb-cta{margin-top:10px;background:#fff;color:#111;border:none;border-radius:999px;padding:10px 20px;font-weight:800;font-size:14px;cursor:pointer}
-  .campbanner-img{position:relative;background-size:cover;background-position:center;aspect-ratio:3/1;min-height:120px;padding:0;margin:10px 0 0}
-  .campbanner-img .cb-cta{position:absolute;right:13%;top:50%;transform:translateY(-50%);box-shadow:0 4px 16px rgba(0,0,0,.45);font-size:17px;padding:13px 24px;animation:cbpulse 1.6s ease-in-out infinite}
-  @keyframes cbpulse{0%,100%{transform:translateY(-50%) scale(1)}50%{transform:translateY(-50%) scale(1.07)}}
-  .cb-bar{display:none;margin:0 0 10px}
-  @media(max-width:600px){
-    .campbanner-img .cb-cta{display:none}
-    .cb-bar{display:block;background:var(--ac,#f97316);color:#fff;text-align:center;font-weight:900;font-size:16px;padding:14px;cursor:pointer;animation:cbpulse2 1.6s ease-in-out infinite}
-  }
-  @keyframes cbpulse2{0%,100%{opacity:1}50%{opacity:.85}}
-  .campview{position:fixed;inset:0;background:var(--bg,#f6f6f8);z-index:9999;overflow-y:auto;display:none}
-  .campview.on{display:block}
-  .cv-head{position:sticky;top:0;background:var(--cc,#e11d48);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;z-index:2}
-  .cv-head .cv-x{background:rgba(255,255,255,.25);border:none;color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer}
-  .cv-head .cv-t{font-weight:900;font-size:17px}
-  .cv-filtros{padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:62px;background:var(--bg,#f6f6f8);z-index:1}
-  .cv-filtros button{background:#fff;border:1.5px solid #ddd;border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer}
-  .cv-filtros button.on{background:var(--cc,#e11d48);color:#fff;border-color:var(--cc,#e11d48)}
-  .cv-grid{padding:12px 16px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:900px;margin:0 auto}
-  @media(min-width:640px){.cv-grid{grid-template-columns:repeat(3,1fr)}}
-  .cv-card{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.08)}
-  .cv-card .cv-ph{aspect-ratio:1/1;background:#eef0f3 center/cover no-repeat}
-  .cv-card .cv-body{padding:8px 10px}
-  .cv-card .cv-nom{font-weight:700;font-size:13px;line-height:1.2;max-height:2.4em;overflow:hidden}
-  .cv-card .cv-loc{font-size:11px;color:#888;margin-top:2px}
-  .cv-card .cv-pre{font-weight:900;font-size:15px;margin-top:4px}
-  .cv-card .cv-ant{font-size:12px;color:#aaa;text-decoration:line-through;margin-left:5px;font-weight:400}
-  .cv-card .cv-wa{display:block;text-align:center;background:#25d366;color:#fff;text-decoration:none;font-weight:800;font-size:13px;padding:8px;border-radius:0 0 0 0;margin-top:6px}
-  .cv-oferta{display:inline-block;background:#e11d48;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;margin-bottom:3px}
 
-  
-  .wpop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10000;display:none;align-items:center;justify-content:center;padding:18px}
-  .wpop.on{display:flex}
-  .wpop-box{background:#fff;border-radius:18px;max-width:420px;width:100%;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:wpopIn .3s ease}
-  @keyframes wpopIn{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
-  .wpop-x{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.4);border:none;color:#fff;width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer;z-index:2}
-  .wpop-img{width:100%;max-height:260px;object-fit:cover;display:block}
-  .wpop-vid{width:100%;aspect-ratio:16/9;display:block;border:none}
-  .wpop-body{padding:18px 20px;text-align:center}
-  .wpop-tit{font-size:20px;font-weight:900;color:#111;line-height:1.2}
-  .wpop-txt{font-size:14px;color:#555;margin-top:8px;line-height:1.4;white-space:pre-line}
-  .wpop-cta{margin-top:14px;background:var(--ac,#e11d48);color:#fff;border:none;border-radius:999px;padding:11px 24px;font-weight:800;font-size:15px;cursor:pointer}
+/* ── Barra estado ── */
+.statusbar{background:var(--surface-2);border-bottom:1px solid var(--line);font-size:13px}
+.statusbar .wrap{display:flex;align-items:center;gap:9px;padding-block:7px;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent);flex:none}
+.st-main{font-weight:600}.st-sub{color:var(--muted)}
+.st-nav{margin-left:auto;color:var(--fucsia);font-weight:700;display:none;align-items:center;gap:6px}
+@media(min-width:760px){.st-nav{display:inline-flex}}
 
-  
-  .ev-wrap{padding:16px;max-width:760px;margin:0 auto}
-  .ev-hero{background:linear-gradient(135deg,var(--cc,#f97316),#7c1fa2);color:#fff;border-radius:18px;padding:22px 18px;text-align:center;margin-bottom:16px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
-  .ev-tag{display:inline-block;background:rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;letter-spacing:.5px;margin-bottom:10px}
-  .ev-tit{font-size:26px;font-weight:900;line-height:1.1;margin-bottom:8px}
-  .ev-sub{font-size:15px;opacity:.95;margin-bottom:12px}
-  .ev-free{display:inline-block;background:#22c55e;color:#fff;font-weight:900;font-size:15px;padding:8px 18px;border-radius:999px}
-  .ev-tip{background:linear-gradient(135deg,#fde047,#fb923c);color:#7c2d12;border-radius:16px;padding:16px;margin-bottom:16px;text-align:center;font-size:15px;line-height:1.5;font-weight:600;box-shadow:0 4px 14px rgba(251,146,60,.3)}
-  .ev-tip b{font-size:17px}
-  .ev-block{background:#fff;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
-  .ev-h{font-size:18px;font-weight:900;color:var(--cc,#f97316);margin-bottom:12px}
-  .ev-item{padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:15px;color:#333;line-height:1.4}
-  .ev-item:last-child{border-bottom:none}
-  .ev-item b{color:#111}
-  .ev-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  @media(max-width:480px){.ev-grid{grid-template-columns:1fr}}
-  .ev-card{background:#faf5ff;border:1.5px solid #e9d5ff;border-radius:12px;padding:12px;font-size:13px;color:#444;display:flex;flex-direction:column;gap:3px;text-align:center;align-items:center}
-  .ev-card{font-size:28px}
-  .ev-card b{font-size:14px;color:#7c1fa2;margin-top:4px}
-  .ev-card{line-height:1.3}
-  .ev-cta2{background:linear-gradient(135deg,#7c1fa2,var(--cc,#f97316));color:#fff;border-radius:16px;padding:20px;text-align:center;font-size:15px;line-height:1.5;font-weight:600}
+/* ── Header ── */
+header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(1.3) blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:16px;padding-block:11px}
+.brand img{height:58px;width:auto;display:block}
+.search{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:100px;padding:11px 16px;color:var(--muted)}
+.search:focus-within{border-color:var(--fucsia);box-shadow:0 0 0 3px color-mix(in srgb,var(--fucsia) 15%,transparent)}
+.search input{border:0;background:transparent;outline:0;flex:1;min-width:0;font:inherit;color:var(--ink)}
+.search input::placeholder{color:var(--muted)}
+.top-links{display:none;align-items:center;gap:2px;flex:none}
+@media(min-width:980px){.top-links{display:flex}}
+.tl{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:100px;font-weight:600;font-size:14px}
+.tl:hover{background:var(--surface)}
+.btn-lito{display:inline-flex;align-items:center;gap:8px;background:var(--fucsia);color:#fff;font-weight:700;font-size:14px;padding:10px 15px;border-radius:100px;border:0;flex:none;box-shadow:0 6px 16px color-mix(in srgb,var(--fucsia) 32%,transparent)}
+.btn-lito:hover{background:var(--fucsia-deep)}
+.btn-lito img{width:22px;height:22px;border-radius:50%;background:#fff}
+.hamb{display:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);flex:none}
+@media(max-width:979px){.hamb{display:inline-flex}}
+@media(max-width:759px){
+  .top .wrap{gap:10px}
+  .brand img{height:42px}
+  .hamb{display:none}
+  .search{padding:9px 14px}
+}
+.mmenu{display:none;border-bottom:1px solid var(--line);background:var(--bg)}
+.mmenu.open{display:block}
+.mmenu .wrap{padding-block:10px;display:flex;flex-direction:column;gap:2px}
+.mmenu a{padding:11px 8px;border-radius:12px;font-weight:600;display:flex;align-items:center;gap:10px}
+.mmenu a:hover{background:var(--surface)}
 
-  </style>
+/* ── Banner ── */
+.campaign{padding-block:16px 4px}
+.banner-img{display:block;width:100%;border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow);cursor:pointer;line-height:0}
+.banner-img img{width:100%;height:auto;display:block}
+.b-cta{display:flex;gap:10px;margin-top:12px}
+.b-cta .bbtn{flex:1;justify-content:center}
+.bbtn{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:14.5px;padding:12px 20px;border-radius:100px;border:0}
+.bbtn.p{background:var(--fucsia);color:#fff}.bbtn.p:hover{background:var(--fucsia-deep)}
+.bbtn.g{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}.bbtn.g:hover{border-color:var(--fucsia);color:var(--fucsia)}
+.cdbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 18px;box-shadow:var(--shadow-sm)}
+.cd-cap{display:flex;align-items:center;gap:11px;font-family:var(--head);font-weight:700;font-size:15px}
+.cd-cap .em{width:36px;height:36px;border-radius:11px;background:color-mix(in srgb,var(--fucsia) 12%,var(--card));color:var(--fucsia);display:grid;place-items:center;flex:none}
+.cd-cap small{display:block;color:var(--muted);font-family:var(--body);font-weight:500;font-size:12.5px;margin-top:1px}
+.count{display:flex;gap:7px}
+.count .u{background:var(--surface-2);border-radius:10px;padding:7px 4px;min-width:50px;text-align:center}
+.count .n{font-family:var(--head);font-weight:800;font-size:21px;line-height:1;font-variant-numeric:tabular-nums}
+.count .l{font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-top:3px}
+@media(max-width:720px){.cdbar{justify-content:center}}
+
+/* ── Secciones ── */
+.sec{padding-block:26px 6px}
+.sec-h{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:15px}
+.sec-h h2{font-size:clamp(20px,3vw,26px);font-weight:700;letter-spacing:-.4px}
+.sec-h p{color:var(--muted);font-size:13.5px;margin-top:3px}
+.see{display:inline-flex;align-items:center;gap:6px;color:var(--fucsia);font-weight:700;font-size:14px;flex:none;background:none;border:0}
+
+.cats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(94px,1fr);gap:11px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
+.cats::-webkit-scrollbar{display:none}
+@media(min-width:760px){.cats{grid-auto-flow:row;grid-template-columns:repeat(8,1fr);overflow:visible}}
+.cat{display:flex;flex-direction:column;align-items:center;gap:9px;background:none;border:0;padding:8px 4px 10px;text-align:center;transition:transform .15s;cursor:pointer}
+.cat:hover,.cat.on{transform:translateY(-4px)}
+.cat .cimg{width:66px;height:66px;object-fit:contain;display:block;filter:drop-shadow(0 4px 9px rgba(0,0,0,.14));transition:filter .15s}
+.cat.on .cimg{filter:drop-shadow(0 7px 15px color-mix(in srgb,var(--fucsia) 45%,transparent))}
+.cat span{font-size:12.5px;font-weight:600}
+.cat.on span{color:var(--fucsia)}
+
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-bottom:15px}
+.chips::-webkit-scrollbar{display:none}
+@media(min-width:760px){.chips{flex-wrap:wrap;overflow:visible}}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:13px;padding:8px 14px;border-radius:100px;transition:.15s}
+.chip.on{background:var(--fucsia);border-color:var(--fucsia);color:#fff}
+.chip:hover:not(.on){border-color:var(--fucsia)}
+
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:15px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:.15s}
+.pcard:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.pthumb{aspect-ratio:1/1;background:#eef0f3 center/cover no-repeat;position:relative;cursor:pointer}
+.pthumb .tag{position:absolute;top:9px;left:9px;background:var(--amarillo);color:#3a1020;font-size:11px;font-weight:800;padding:3px 9px;border-radius:100px}
+.pthumb .tag.ag{background:#4b5563;color:#fff}
+.pbody{padding:11px 12px 12px;display:flex;flex-direction:column;gap:2px;flex:1}
+.pname{font-weight:600;font-size:13.5px;line-height:1.3;min-height:35px}
+.pprice{font-family:var(--head);font-weight:800;font-size:17px;display:flex;align-items:baseline;gap:6px}
+.pprice .old{font-family:var(--body);font-weight:500;font-size:12px;color:var(--muted);text-decoration:line-through}
+.ploc{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px;margin-top:1px}
+.ploc .d{width:8px;height:8px;border-radius:50%;flex:none}
+.pacts{display:flex;gap:7px;margin-top:10px}
+.pbtn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:12.5px;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.pbtn.wsp{background:var(--wsp);border-color:var(--wsp);color:#fff}
+.pbtn.store:hover{border-color:var(--fucsia);color:var(--fucsia)}
+
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:80%;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:8px}
+.rail::-webkit-scrollbar{display:none}
+@media(min-width:620px){.rail{grid-auto-columns:290px}}
+.lcard{scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:block}
+.lcover{height:120px;background:#eef0f3 center/cover no-repeat;position:relative}
+.lcover .llogo{position:absolute;left:14px;bottom:-22px;width:52px;height:52px;border-radius:14px;background:#fff center/cover no-repeat;display:grid;place-items:center;box-shadow:var(--shadow-sm);font-size:24px;border:2px solid #fff}
+.lbody{padding:28px 14px 14px}
+.lbody h3{font-size:16px;font-weight:700}
+.lcat{color:var(--muted);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbody .pbtn{margin-top:12px;width:100%}
+.rail-nav{display:flex;gap:8px}
+.rnav{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center}
+.rnav:hover{border-color:var(--fucsia);color:var(--fucsia)}
+
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:15px}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.dcover{height:86px;background:#eef0f3 center/cover no-repeat;position:relative}
+.dhead{display:flex;gap:11px;padding:0 14px;margin-top:-20px}
+.dlogo{width:48px;height:48px;border-radius:12px;background:#fff center/cover no-repeat;border:2px solid #fff;box-shadow:var(--shadow-sm);display:grid;place-items:center;font-size:20px;flex:none}
+.dnum{margin-left:auto;align-self:flex-start;margin-top:26px;background:var(--surface-2);color:var(--muted);font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:100px}
+.dbody{padding:9px 14px 14px;flex:1;display:flex;flex-direction:column}
+.dbody h3{font-size:15px;font-weight:700}
+.dmeta{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;margin-top:3px;flex-wrap:wrap}
+.dmeta .sep{width:3px;height:3px;border-radius:50%;background:var(--muted)}
+.dacts{display:flex;gap:7px;margin-top:11px}
+
+footer.inst{background:var(--surface);border-top:1px solid var(--line);margin-top:30px;padding-block:34px 24px}
+.fgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:24px}
+@media(max-width:760px){.fgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:460px){.fgrid{grid-template-columns:1fr}}
+.inst img.flogo{height:50px;width:auto;margin-bottom:12px}
+.inst p.addr{color:var(--muted);font-size:14px;max-width:34ch}
+.fcol h4{font-family:var(--head);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:11px}
+.fcol a,.fcol span{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;padding:5px 0}
+.fcol a:hover{color:var(--fucsia)}
+.social{display:flex;gap:10px;margin-top:13px}
+.social a{width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.social a:hover{background:var(--fucsia);border-color:var(--fucsia);color:#fff}
+.fbot{border-top:1px solid var(--line);margin-top:24px;padding-top:16px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+.lito-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:50}
+@media(min-width:760px){.lito-fab{bottom:calc(22px + env(safe-area-inset-bottom,0px))}}
+.lito-btn{width:62px;height:62px;border-radius:50%;background:var(--fucsia);border:3px solid #fff;box-shadow:0 10px 26px color-mix(in srgb,var(--fucsia) 42%,transparent);display:grid;place-items:center;padding:4px}
+.lito-btn img{width:100%;height:100%;object-fit:contain}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:45;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding:8px max(8px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px))}
+@media(min-width:760px){.bnav{display:none}}
+.bnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:10.5px;font-weight:600;padding:4px}
+.bnav a.on{color:var(--fucsia)}
+.bnav .ico{width:22px;height:22px}
+
+/* ── modales de campaña (reusados de la página real) ── */
+.campview{position:fixed;inset:0;background:var(--bg);z-index:9999;overflow-y:auto;display:none}
+.campview.on{display:block}
+.cv-head{position:sticky;top:0;background:var(--cc,#e11d48);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;z-index:2}
+.cv-head .cv-x{background:rgba(255,255,255,.25);border:none;color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer}
+.cv-head .cv-t{font-weight:800;font-size:17px}
+.cv-filtros{padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:62px;background:var(--bg);z-index:1}
+.cv-filtros button{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer}
+.cv-filtros button.on{background:var(--cc,#e11d48);color:#fff;border-color:var(--cc,#e11d48)}
+.cv-grid{padding:12px 16px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:900px;margin:0 auto}
+@media(min-width:640px){.cv-grid{grid-template-columns:repeat(3,1fr)}}
+.cv-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.cv-card .cv-ph{aspect-ratio:1/1;background:#eef0f3 center/cover no-repeat}
+.cv-card .cv-body{padding:8px 10px}
+.cv-card .cv-nom{font-weight:700;font-size:13px;line-height:1.2;max-height:2.4em;overflow:hidden}
+.cv-card .cv-loc{font-size:11px;color:#888;margin-top:2px}
+.cv-card .cv-pre{font-weight:900;font-size:15px;margin-top:4px;font-family:var(--head)}
+.cv-card .cv-ant{font-size:12px;color:#aaa;text-decoration:line-through;margin-left:5px;font-weight:400}
+.cv-card .cv-wa{display:block;text-align:center;background:#25d366;color:#fff;font-weight:800;font-size:13px;padding:8px;margin-top:6px}
+.cv-oferta{display:inline-block;background:#e11d48;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;margin-bottom:3px}
+.ev-wrap{padding:16px;max-width:760px;margin:0 auto}
+.wpop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10000;display:none;align-items:center;justify-content:center;padding:18px}
+.wpop.on{display:flex}
+.wpop-box{background:#fff;border-radius:18px;max-width:420px;width:100%;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.wpop-x{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.4);border:none;color:#fff;width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer;z-index:2}
+.wpop-img{width:100%;max-height:260px;object-fit:cover;display:block}
+.wpop-vid{width:100%;aspect-ratio:16/9;display:block;border:none}
+.wpop-body{padding:18px 20px;text-align:center}
+.wpop-tit{font-size:20px;font-weight:900;color:#111;line-height:1.2}
+.wpop-txt{font-size:14px;color:#555;margin-top:8px;line-height:1.4;white-space:pre-line}
+.wpop-cta{margin-top:14px;background:var(--ac,#e11d48);color:#fff;border:none;border-radius:999px;padding:11px 24px;font-weight:800;font-size:15px;cursor:pointer}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <div id="app"><div class="loading">Cargando la feria… 🛍️</div></div>
+
+<div id="app"><div class="loading">Cargando la feria… 🛍️</div></div>
+
+<!-- Lito -->
+<div class="lito-fab"><button class="lito-btn" onclick="litoAbrir()" aria-label="Buscá con Lito"><img src="/lito.png" alt="Lito"></button></div>
+
+<!-- bottom nav -->
+<nav class="bnav">
+  <a href="#" class="on" onclick="scrollTo(0,0)"><svg class="ico"><use href="#i-home"/></svg>Inicio</a>
+  <a href="#" onclick="document.getElementById('gbuscar')&&document.getElementById('gbuscar').focus()"><svg class="ico"><use href="#i-search"/></svg>Buscar</a>
+  <a href="#locales"><svg class="ico"><use href="#i-store"/></svg>Locales</a>
+  <a href="#regalos"><svg class="ico"><use href="#i-gift"/></svg>Regalos</a>
+  <a href="#" onclick="litoAbrir()"><svg class="ico"><use href="#i-spark"/></svg>Lito</a>
+</nav>
+
+<div class="campview" id="campview"></div>
+<div class="wpop" id="wpop"></div>
+
+<!-- sprite iconos -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="i-search"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></g>
+<g id="i-menu"><path d="M4 7h16M4 12h16M4 17h16"/></g>
+<g id="i-store"><path d="M4 9.5 5.2 5h13.6L20 9.5M4 9.5V20h16V9.5M4 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 4 0M9 20v-5h6v5"/></g>
+<g id="i-tag"><path d="M3 3h7l11 11-7 7L3 10V3Z"/><circle cx="7.5" cy="7.5" r="1.4"/></g>
+<g id="i-clock"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></g>
+<g id="i-gift"><path d="M4 12h16v8H4z"/><path d="M3 8h18v4H3zM12 8v12"/><path d="M12 8S10.5 4 8.5 4 6 7 8 8M12 8s1.5-4 3.5-4S18 7 16 8"/></g>
+<g id="i-arrow"><path d="M5 12h14M13 6l6 6-6 6"/></g>
+<g id="i-chevl"><path d="M15 6l-6 6 6 6"/></g>
+<g id="i-chevr"><path d="M9 6l6 6-6 6"/></g>
+<g id="i-wsp"><path d="M4 20l1.4-4.1A8 8 0 1 1 9 19.2L4 20Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1.1-.6 1.1-.6s-1.3-.9-1.7-1c-.3 0-.8.7-1 .7-.8-.3-2.1-1.6-2.4-2.4 0-.2.7-.7.7-1 0-.4-.9-1.7-1-1.7s-.6.5-.6 1.1"/></g>
+<g id="i-home"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></g>
+<g id="i-spark"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></g>
+<g id="i-pin"><path d="M12 21s7-5.6 7-11a7 7 0 0 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></g>
+<g id="i-ig"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="17" cy="7" r="1"/></g>
+<g id="i-fb"><path d="M14 8h2V5h-2a3 3 0 0 0-3 3v2H9v3h2v6h3v-6h2.2l.8-3H14V8.2c0-.2.1-.2.2-.2"/></g>
+<g id="i-coffee"><path d="M4 9h12v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V9ZM16 10h2.5a2.5 2.5 0 0 1 0 5H16M7 5c0 .8-1 1.2-1 2M11 5c0 .8-1 1.2-1 2"/></g>
+<g id="i-game"><rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M18 13.5h.01"/></g>
+<g id="i-shirt"><path d="M8 4 4 7l2 3 2-1v8h8v-8l2 1 2-3-4-3-2 2a3 3 0 0 1-4 0L8 4Z"/></g>
+<g id="i-shoe"><path d="M3 15v-5l4 1 3 3 10 2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM7 11l2-2"/></g>
+<g id="i-toy"><circle cx="12" cy="8" r="3"/><path d="M12 11v3M8 20v-4a4 4 0 0 1 8 0v4M9 16h6"/></g>
+<g id="i-tech"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M10 6h4M12 18h.01"/></g>
+<g id="i-acc"><circle cx="12" cy="8" r="4"/><path d="M8 11l-2 10 6-3 6 3-2-10"/></g>
+<g id="i-beauty"><path d="M9 3h6v4l-1 2v9a3 3 0 0 1-4 0v-9L9 7V3Z"/><path d="M9 7h6"/></g>
+<g id="i-home2"><path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-5h4v5"/></g>
+</defs></svg>
+
 <script>
-  const CONFIG={ API:'', TOKEN:'x' };
-  const _sb=supabase.createClient('https://gygjvlrudrqtwoqblywj.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5Z2p2bHJ1ZHJxdHdvcWJseXdqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkzMDAwMjEsImV4cCI6MjEwNDg3NjAyMX0.BJGAV_csE4bQYJX9Jgdik8ZLlLgT028lW7g8Pd_zhlo');
-  function _limpiarNum(v){ if(v==null) return ''; return String(v).trim().replace(/\.0+$/,''); }
-  function _fu(foto){ const f=String(foto||'').split(',')[0].trim(); if(!f) return ''; if(f.startsWith('http')) return f; return 'https://lh3.googleusercontent.com/d/'+f+'=w600'; }
-  async function feriaPortalSB(){
-    const API_VIEJA='https://script.google.com/macros/s/AKfycbxc2TXvwKC60sBrIUXEdTMRMlCFC1syCQfyPMXr2esqG9XPvHFLX6UWu-HM17lKrOFM/exec';
-    // ===== 1) SUPABASE =====
-    let supa={config:{},tiendas:[],productos:[],locales:[],rubMap:{},locNom:{}};
-    try{
-      const [ti,pr,loc,pc,ru]=await Promise.all([
-        _sb.from('tiendas').select('*').eq('autorizado',true),
-        _sb.from('productos').select('*').order('fecha',{ascending:false,nullsFirst:false}),
-        _sb.from('locales').select('local,nombre').gt('alquiler_actual',0),
-        _sb.from('portal_config').select('*'),
-        _sb.from('rubros').select('local,rubro')
-      ]);
-      const auth={}; (ti.data||[]).forEach(t=>auth[t.local]=t);
-      const config={}; (pc.data||[]).forEach(c=>config[c.clave]=c.valor);
-      const rubMap={}; (ru.data||[]).forEach(r=>{ if(r.rubro) rubMap[r.local]=String(r.rubro).split(',').map(x=>x.trim()).filter(Boolean); });
-      const locNom={}; (loc.data||[]).forEach(l=>{ if((l.nombre||'').trim()) locNom[l.local]=String(l.nombre).replace(/^\d+\s*-\s*/,'').trim(); });
-      const cntP={}; (pr.data||[]).forEach(p=>{const e=(p.estado||'ACTIVO').toUpperCase(); if(auth[p.local]&&e!=='ELIMINADO'&&e!=='PAUSADO') cntP[p.local]=(cntP[p.local]||0)+1;});
-      const tiendas=(ti.data||[]).map(t=>({num:t.local,nombre:t.titulo||locNom[t.local]||('Local '+t.local),color:t.color||'#0e1013',logo_url:_fu(t.logo),portada_url:_fu(t.portada),whatsapp:_limpiarNum(t.whatsapp),instagram:t.instagram||'',rubros:rubMap[t.local]||[],n:cntP[t.local]||0}));
-      const productos=(pr.data||[]).filter(p=>{const e=(p.estado||'ACTIVO').toUpperCase();return auth[p.local]&&e!=='ELIMINADO'&&e!=='PAUSADO';}).map(p=>{const t=auth[p.local]||{};const pa=Number(p.precio_antes)||0,pc2=Number(p.precio)||0;return {id:p.id,local:p.local,titulo:p.titulo,precio:pc2,precio_antes:pa,foto_url:_fu(p.foto),descuento:(pa>pc2&&pa>0)?Math.round((1-pc2/pa)*100):0,stock:p.stock||'DISPONIBLE',tienda_num:p.local,tienda_nombre:t.titulo||locNom[p.local]||('Local '+p.local),whatsapp:_limpiarNum(t.whatsapp),color:t.color||'#0e1013',rubros:rubMap[p.local]||[]};});
-      const locales=(loc.data||[]).map(l=>({num:l.local,n:l.nombre,nombre:l.nombre}));
-      supa={config,tiendas,productos,locales,rubMap,locNom};
-    }catch(e){}
-    // ===== campaña activa + sus productos =====
-    let campania=null, campProds=[];
-    try{
-      const cq=await _sb.from('campanias').select('*').eq('activa',true).limit(1);
-      campania=(cq.data&&cq.data[0])||null;
-      if(campania){
-        const cp=await _sb.from('campania_productos').select('*').eq('campania_id',campania.id);
-        campProds=cp.data||[];
-      }
-    }catch(e){}
-    let productos=supa.productos, tiendas=supa.tiendas;
-    return {ok:true,config:supa.config,tiendas,productos,locales:supa.locales,promos:[],campania:campania,campProds:campProds};
-  }
-  const LITO_URL='https://tinyurl.com/FeriadelLitoralAI';
-  const $=id=>document.getElementById(id);
-  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const money=n=>'$'+(Number(n)||0).toLocaleString('es-AR');
-  let DATA=null, FILTRO='', RUBRO_SEL='', _hTimer=null, _hIdx=0;
-  (async()=>{ try{ await _sb.rpc('inc_visita_portal'); }catch(e){} })();
-  feriaPortalSB().then(d=>{ DATA=d; if(DATA&&DATA.productos) shuffle(DATA.productos); render(); setTimeout(mostrarPopupBienvenida,700); }).catch(()=>{ $('app').innerHTML='<div class="empty">No se pudo cargar la feria. Probá de nuevo en un momento.</div>'; });
+/* ═══════════════ CAPA DE DATOS (idéntica a la página real) ═══════════════ */
+const _sb=supabase.createClient('https://gygjvlrudrqtwoqblywj.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5Z2p2bHJ1ZHJxdHdvcWJseXdqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkzMDAwMjEsImV4cCI6MjEwNDg3NjAyMX0.BJGAV_csE4bQYJX9Jgdik8ZLlLgT028lW7g8Pd_zhlo');
+function _limpiarNum(v){ if(v==null) return ''; return String(v).trim().replace(/\.0+$/,''); }
+function _fu(foto){ const f=String(foto||'').split(',')[0].trim(); if(!f) return ''; if(f.startsWith('http')) return f; return 'https://lh3.googleusercontent.com/d/'+f+'=w600'; }
+async function feriaPortalSB(){
+  let supa={config:{},tiendas:[],productos:[],locales:[],rubMap:{},locNom:{}};
+  try{
+    const [ti,pr,loc,pc,ru]=await Promise.all([
+      _sb.from('tiendas').select('*').eq('autorizado',true),
+      _sb.from('productos').select('*').order('fecha',{ascending:false,nullsFirst:false}),
+      _sb.from('locales').select('local,nombre').gt('alquiler_actual',0),
+      _sb.from('portal_config').select('*'),
+      _sb.from('rubros').select('local,rubro')
+    ]);
+    const auth={}; (ti.data||[]).forEach(t=>auth[t.local]=t);
+    const config={}; (pc.data||[]).forEach(c=>config[c.clave]=c.valor);
+    const rubMap={}; (ru.data||[]).forEach(r=>{ if(r.rubro) rubMap[r.local]=String(r.rubro).split(',').map(x=>x.trim()).filter(Boolean); });
+    const locNom={}; (loc.data||[]).forEach(l=>{ if((l.nombre||'').trim()) locNom[l.local]=String(l.nombre).replace(/^\d+\s*-\s*/,'').trim(); });
+    const cntP={}; (pr.data||[]).forEach(p=>{const e=(p.estado||'ACTIVO').toUpperCase(); if(auth[p.local]&&e!=='ELIMINADO'&&e!=='PAUSADO') cntP[p.local]=(cntP[p.local]||0)+1;});
+    const tiendas=(ti.data||[]).map(t=>({num:t.local,nombre:t.titulo||locNom[t.local]||('Local '+t.local),color:t.color||'#E80B5E',logo_url:_fu(t.logo),portada_url:_fu(t.portada),whatsapp:_limpiarNum(t.whatsapp),instagram:t.instagram||'',rubros:rubMap[t.local]||[],n:cntP[t.local]||0}));
+    const productos=(pr.data||[]).filter(p=>{const e=(p.estado||'ACTIVO').toUpperCase();return auth[p.local]&&e!=='ELIMINADO'&&e!=='PAUSADO';}).map(p=>{const t=auth[p.local]||{};const pa=Number(p.precio_antes)||0,pc2=Number(p.precio)||0;return {id:p.id,local:p.local,titulo:p.titulo,precio:pc2,precio_antes:pa,foto_url:_fu(p.foto),descuento:(pa>pc2&&pa>0)?Math.round((1-pc2/pa)*100):0,stock:p.stock||'DISPONIBLE',tienda_num:p.local,tienda_nombre:t.titulo||locNom[p.local]||('Local '+p.local),whatsapp:_limpiarNum(t.whatsapp),color:t.color||'#E80B5E',rubros:rubMap[p.local]||[]};});
+    const locales=(loc.data||[]).map(l=>({num:l.local,n:l.nombre,nombre:l.nombre}));
+    supa={config,tiendas,productos,locales,rubMap,locNom};
+  }catch(e){}
+  let campania=null, campProds=[];
+  try{
+    const cq=await _sb.from('campanias').select('*').eq('activa',true).limit(1);
+    campania=(cq.data&&cq.data[0])||null;
+    if(campania){ const cp=await _sb.from('campania_productos').select('*').eq('campania_id',campania.id); campProds=cp.data||[]; }
+  }catch(e){}
+  return {ok:true,config:supa.config,tiendas:supa.tiendas,productos:supa.productos,locales:supa.locales,campania:campania,campProds:campProds};
+}
+const LITO_URL='https://tinyurl.com/FeriadelLitoralAI';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+(Number(n)||0).toLocaleString('es-AR');
+let DATA=null, FILTRO='', GRUPO_SEL='';
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } }
+function waLink(wa,prod,num,id){ const t='¡Hola! Vi *'+prod+'* en la Feria del Litoral online 👋 ¿Está disponible?'; let n=String(wa||'').replace(/[^0-9]/g,''); if(n&&n.length<=11)n='549'+n.replace(/^0/,''); return n?('https://wa.me/'+n+'?text='+encodeURIComponent(t)):('/l/'+num+'/'+id); }
+const tiendaLink=num=>location.origin+'/l/'+num;
+const prodLink=(num,id)=>location.origin+'/l/'+num+'/'+id;
+function litoAbrir(){ try{ if(window.voiceflow&&window.voiceflow.chat&&window.voiceflow.chat.open){ window.voiceflow.chat.open(); return; } }catch(e){} window.open(LITO_URL,'_blank'); }
 
-  let CAMP_FILTRO={max:null,min:null,oferta:false};
-  function _campItems(){
-    if(!DATA||!DATA.campania) return [];
-    const map={}; (DATA.campProds||[]).forEach(cp=>{ map[String(cp.producto_id)]=cp; });
-    return (DATA.productos||[]).filter(p=>map[String(p.id)]).map(p=>{ const cp=map[String(p.id)]; const pe=Number(cp.precio_especial)||0; return Object.assign({},p,{precio_camp:pe>0?pe:p.precio,es_oferta:!!cp.es_oferta,precio_lista:p.precio}); });
-  }
-  function _campViva(c){ if(!c) return false; try{ if(c.fecha_fin){ var end=new Date(c.fecha_fin+'T18:30:00-03:00'); if(Date.now()>end.getTime()) return false; } if(c.fecha_inicio){ var ini=new Date(c.fecha_inicio+'T00:00:00-03:00'); if(Date.now()<ini.getTime()) return false; } }catch(e){} return true; }
-  function _campActiva(){ var c=DATA&&DATA.campania; return _campViva(c)?c:null; }
-  function _tieneHorarios(c){ try{ return (JSON.parse(c.horarios_json||'[]')).length>0; }catch(e){ return false; } }
-  function _fmtFechaLarga(d){ try{ var p=String(d).split('-'); var dt=new Date(Number(p[0]),Number(p[1])-1,Number(p[2])); var dias=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado']; return dias[dt.getDay()]+' '+p[2]+'/'+p[1]; }catch(e){ return d; } }
-  function _navHorariosHTML(c){ var h=[]; try{ h=JSON.parse(c.horarios_json||'[]'); }catch(e){} if(!h.length) return ''; var hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Cordoba'}).format(new Date()); var rows=h.map(function(x){ var es=(x.d===hoy); var bg=x.destacado?'background:#fef3c7;border:1.5px solid #f59e0b;':(es?'background:#dcfce7;border:1.5px solid #22c55e;':'background:#f8fafc;border:1px solid #e2e8f0;'); return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;margin-bottom:6px;'+bg+'"><div><div style="font-weight:800;font-size:14px">'+esc(_fmtFechaLarga(x.d))+(es?' <span style="color:#16a34a;font-size:11px">· HOY</span>':'')+'</div>'+(x.nota?'<div style="font-size:11px;color:#b45309;font-weight:700">🎄 '+esc(x.nota)+'</div>':'')+'</div><div style="font-weight:800;font-size:14px;white-space:nowrap">'+esc(x.h)+'</div></div>'; }).join(''); return '<div style="padding:2px 0"><div style="font-weight:900;font-size:16px;margin:4px 0 10px">🕒 Horarios especiales de Navidad</div>'+rows+'<div style="font-size:11px;color:#64748b;margin-top:4px">Horarios válidos únicamente en las fechas indicadas.</div></div>'; }
-  function _navCountdownHTML(c){ if(!c.countdown_fecha) return ''; return '<div id="navcount" style="margin:4px 0 14px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#7f1d1d,#b91c1c);color:#fff;text-align:center"></div>'; }
-  function _startCountdown(c){ var el=document.getElementById('navcount'); if(!el||!c.countdown_fecha) return; var target=new Date(c.countdown_fecha).getTime(); var titulo=esc(c.countdown_titulo||'La Gran Noche'); (function tick(){ var e=document.getElementById('navcount'); if(!e) return; var diff=target-Date.now(); if(diff<=0){ e.innerHTML='<div style="font-size:12px;letter-spacing:1.5px;opacity:.9">🎄 ¡YA EMPEZÓ!</div><div style="font-size:22px;font-weight:900;margin-top:4px">'+titulo+'</div><div style="font-size:13px;margin-top:4px;opacity:.95">¡Te esperamos en la Feria!</div>'; return; } var s=Math.floor(diff/1000),d=Math.floor(s/86400),hh=Math.floor((s%86400)/3600),mm=Math.floor((s%3600)/60),ss=s%60; var cell=function(n,l){ return '<div style="min-width:56px"><div style="font-size:30px;font-weight:900;line-height:1">'+String(n).padStart(2,'0')+'</div><div style="font-size:10px;letter-spacing:1px;opacity:.85">'+l+'</div></div>'; }; e.innerHTML='<div style="font-size:12px;letter-spacing:1.5px;opacity:.9;text-transform:uppercase">Faltan para</div><div style="font-size:18px;font-weight:900;margin:2px 0 10px">🎄 '+titulo+'</div><div style="display:flex;gap:8px;justify-content:center">'+cell(d,'DÍAS')+cell(hh,'HS')+cell(mm,'MIN')+cell(ss,'SEG')+'</div>'; setTimeout(tick,1000); })(); }
-  function abrirCampania(){ CAMP_FILTRO={max:null,min:null,oferta:false}; pintarCampania(); const v=$('campview'); if(v){ v.classList.add('on'); document.body.style.overflow='hidden'; } }
-  function cerrarCampania(){ const v=$('campview'); if(v){ v.classList.remove('on'); document.body.style.overflow=''; } }
-  function campFiltrar(tipo,min,max,btn){
-    if(tipo==='todos'){ CAMP_FILTRO={max:null,min:null,oferta:false}; }
-    else if(tipo==='oferta'){ CAMP_FILTRO={max:null,min:null,oferta:true}; }
-    else if(tipo==='precio'){ CAMP_FILTRO={min:min,max:max,oferta:false}; }
-    document.querySelectorAll('.cv-filtros button').forEach(b=>b.classList.remove('on'));
-    if(btn)btn.classList.add('on');
-    _campGrid();
-  }
-  function pintarCampania(){
-    const camp=DATA.campania; if(!camp) return;
-    const v=$('campview'); if(!v) return;
-    const rangos=String(camp.rangos_precio||'20000,40000,60000').split(',').map(x=>Number(x.trim())||0).filter(Boolean);
-    let chips='<button class="on" onclick="campFiltrar(\'todos\',null,null,this)">Todos</button>';
-    chips+='<button onclick="campFiltrar(\'oferta\',null,null,this)">🏷️ Ofertas</button>';
-    let prev=0;
-    rangos.forEach(r=>{ chips+='<button onclick="campFiltrar(\'precio\','+prev+','+r+',this)">Hasta '+money(r)+'</button>'; prev=r; });
-    if(prev)chips+='<button onclick="campFiltrar(\'precio\','+prev+',null,this)">Más de '+money(prev)+'</button>';
-    var extra=_navCountdownHTML(camp)+_navHorariosHTML(camp)+(camp.programa_html?('<div style="margin-top:12px;white-space:pre-line">'+camp.programa_html+'</div>'):'')+(camp.evento_html?('<div style="margin-top:12px">'+camp.evento_html+'</div>'):'')+(_campItems().length?('<button onclick="var g=document.getElementById(\'cvgrid\');if(g)g.scrollIntoView({behavior:\'smooth\'})" style="margin-top:16px;width:100%;background:'+esc(camp.color||'#b91c1c')+';color:#fff;border:none;border-radius:999px;padding:13px;font-weight:800;font-size:15px;cursor:pointer">🎁 '+esc(camp.cta_texto||'Encontrá tu regalo')+'</button>'):'');
-    v.innerHTML='<div class="cv-head" style="--cc:'+esc(camp.color||'#e11d48')+'"><button class="cv-x" onclick="cerrarCampania()">✕</button><div class="cv-t">🎄 '+esc(camp.titulo_publico||'Campaña')+'</div></div>'+
-      '<div class="ev-wrap" style="--cc:'+esc(camp.color||'#b91c1c')+'">'+extra+'</div>'+
-      (_campItems().length?('<div class="cv-filtros" style="--cc:'+esc(camp.color||'#e11d48')+'">'+chips+'</div><div class="cv-grid" id="cvgrid"></div>'):'');
-    if(_campItems().length) _campGrid();
-    _startCountdown(camp);
-  }
-  function _campGrid(){
-    const camp=DATA.campania; const g=$('cvgrid'); if(!g) return;
-    let items=_campItems();
-    if(CAMP_FILTRO.oferta) items=items.filter(p=>p.es_oferta);
-    if(CAMP_FILTRO.max!=null) items=items.filter(p=>p.precio_camp<=CAMP_FILTRO.max && (CAMP_FILTRO.min?p.precio_camp>CAMP_FILTRO.min:true));
-    else if(CAMP_FILTRO.min!=null) items=items.filter(p=>p.precio_camp>CAMP_FILTRO.min);
-    if(!items.length){ g.innerHTML='<div style="grid-column:1/-1;text-align:center;color:#888;padding:30px">No hay productos en este filtro.</div>'; return; }
-    g.innerHTML=items.map(p=>{
-      const msg='Hola, vi *'+p.titulo+'* en el Especial '+(camp.titulo_publico||'')+' de Feria del Litoral y quería consultar disponibilidad.';
-      let n=String(p.whatsapp||'').replace(/[^0-9]/g,''); if(n&&n.length<=11)n='549'+n.replace(/^0/,'');
-      const wa=n?('https://wa.me/'+n+'?text='+encodeURIComponent(msg)):('/l/'+p.local+'/'+p.id);
-      const ofer=(p.precio_camp<p.precio_lista&&p.precio_lista>0);
-      return '<div class="cv-card">'+
-        '<div class="cv-ph" style="background-image:url(\''+esc(p.foto_url)+'\')"></div>'+
-        '<div class="cv-body">'+
-          (p.es_oferta?'<span class="cv-oferta" style="background:'+esc(camp.color||'#e11d48')+'">OFERTA</span><br>':'')+
-          '<div class="cv-nom">'+esc(p.titulo)+'</div>'+
-          '<div class="cv-loc">📍 '+esc(p.tienda_nombre)+'</div>'+
-          '<div class="cv-pre">'+money(p.precio_camp)+(ofer?'<span class="cv-ant">'+money(p.precio_lista)+'</span>':'')+'</div>'+
-        '</div>'+
-        '<a class="cv-wa" href="'+wa+'" target="_blank">💬 Consultar</a>'+
-      '</div>';
-    }).join('');
-  }
+/* ── campaña: funciones reusadas de la página real ── */
+let CAMP_FILTRO={max:null,min:null,oferta:false};
+function _campItems(){ if(!DATA||!DATA.campania) return []; const map={}; (DATA.campProds||[]).forEach(cp=>{ map[String(cp.producto_id)]=cp; }); return (DATA.productos||[]).filter(p=>map[String(p.id)]).map(p=>{ const cp=map[String(p.id)]; const pe=Number(cp.precio_especial)||0; return Object.assign({},p,{precio_camp:pe>0?pe:p.precio,es_oferta:!!cp.es_oferta,precio_lista:p.precio}); }); }
+function _campViva(c){ if(!c) return false; try{ if(c.fecha_fin){ var end=new Date(c.fecha_fin+'T18:30:00-03:00'); if(Date.now()>end.getTime()) return false; } if(c.fecha_inicio){ var ini=new Date(c.fecha_inicio+'T00:00:00-03:00'); if(Date.now()<ini.getTime()) return false; } }catch(e){} return true; }
+function _campActiva(){ var c=DATA&&DATA.campania; return _campViva(c)?c:null; }
+function _tieneHorarios(c){ try{ return (JSON.parse(c.horarios_json||'[]')).length>0; }catch(e){ return false; } }
+function _fmtFechaLarga(d){ try{ var p=String(d).split('-'); var dt=new Date(Number(p[0]),Number(p[1])-1,Number(p[2])); var dias=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado']; return dias[dt.getDay()]+' '+p[2]+'/'+p[1]; }catch(e){ return d; } }
+function _navHorariosHTML(c){ var h=[]; try{ h=JSON.parse(c.horarios_json||'[]'); }catch(e){} if(!h.length) return ''; var hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Cordoba'}).format(new Date()); var rows=h.map(function(x){ var es=(x.d===hoy); var bg=x.destacado?'background:#fef3c7;border:1.5px solid #f59e0b;':(es?'background:#dcfce7;border:1.5px solid #22c55e;':'background:#f8fafc;border:1px solid #e2e8f0;'); return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;margin-bottom:6px;'+bg+'"><div><div style="font-weight:800;font-size:14px">'+esc(_fmtFechaLarga(x.d))+(es?' <span style="color:#16a34a;font-size:11px">· HOY</span>':'')+'</div>'+(x.nota?'<div style="font-size:11px;color:#b45309;font-weight:700">🎄 '+esc(x.nota)+'</div>':'')+'</div><div style="font-weight:800;font-size:14px;white-space:nowrap">'+esc(x.h)+'</div></div>'; }).join(''); return '<div style="padding:2px 0"><div style="font-weight:900;font-size:16px;margin:4px 0 10px">🕒 Horarios especiales de Navidad</div>'+rows+'<div style="font-size:11px;color:#64748b;margin-top:4px">Horarios válidos únicamente en las fechas indicadas.</div></div>'; }
+function _navCountdownHTML(c){ if(!c.countdown_fecha) return ''; return '<div id="navcount" style="margin:4px 0 14px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#7f1d1d,#b91c1c);color:#fff;text-align:center"></div>'; }
+function _startCountdown(c){ var el=document.getElementById('navcount'); if(!el||!c.countdown_fecha) return; var target=new Date(c.countdown_fecha).getTime(); var titulo=esc(c.countdown_titulo||'La Gran Noche'); (function tick(){ var e=document.getElementById('navcount'); if(!e) return; var diff=target-Date.now(); if(diff<=0){ e.innerHTML='<div style="font-size:12px;letter-spacing:1.5px;opacity:.9">🎄 ¡YA EMPEZÓ!</div><div style="font-size:22px;font-weight:900;margin-top:4px">'+titulo+'</div>'; return; } var s=Math.floor(diff/1000),d=Math.floor(s/86400),hh=Math.floor((s%86400)/3600),mm=Math.floor((s%3600)/60),ss=s%60; var cell=function(n,l){ return '<div style="min-width:56px"><div style="font-size:30px;font-weight:900;line-height:1">'+String(n).padStart(2,'0')+'</div><div style="font-size:10px;letter-spacing:1px;opacity:.85">'+l+'</div></div>'; }; e.innerHTML='<div style="font-size:12px;letter-spacing:1.5px;opacity:.9;text-transform:uppercase">Faltan para</div><div style="font-size:18px;font-weight:900;margin:2px 0 10px">🎄 '+titulo+'</div><div style="display:flex;gap:8px;justify-content:center">'+cell(d,'DÍAS')+cell(hh,'HS')+cell(mm,'MIN')+cell(ss,'SEG')+'</div>'; setTimeout(tick,1000); })(); }
+function abrirCampania(){ CAMP_FILTRO={max:null,min:null,oferta:false}; pintarCampania(); const v=$('campview'); if(v){ v.classList.add('on'); document.body.style.overflow='hidden'; } }
+function cerrarCampania(){ const v=$('campview'); if(v){ v.classList.remove('on'); document.body.style.overflow=''; } }
+function campFiltrar(tipo,min,max,btn){ if(tipo==='todos'){ CAMP_FILTRO={max:null,min:null,oferta:false}; } else if(tipo==='oferta'){ CAMP_FILTRO={max:null,min:null,oferta:true}; } else if(tipo==='precio'){ CAMP_FILTRO={min:min,max:max,oferta:false}; } document.querySelectorAll('.cv-filtros button').forEach(b=>b.classList.remove('on')); if(btn)btn.classList.add('on'); _campGrid(); }
+function pintarCampania(){
+  const camp=DATA.campania; if(!camp) return; const v=$('campview'); if(!v) return;
+  const rangos=String(camp.rangos_precio||'20000,40000,60000').split(',').map(x=>Number(x.trim())||0).filter(Boolean);
+  let chips='<button class="on" onclick="campFiltrar(\'todos\',null,null,this)">Todos</button>';
+  chips+='<button onclick="campFiltrar(\'oferta\',null,null,this)">🏷️ Ofertas</button>';
+  let prev=0; rangos.forEach(r=>{ chips+='<button onclick="campFiltrar(\'precio\','+prev+','+r+',this)">Hasta '+money(r)+'</button>'; prev=r; });
+  if(prev)chips+='<button onclick="campFiltrar(\'precio\','+prev+',null,this)">Más de '+money(prev)+'</button>';
+  var extra=_navCountdownHTML(camp)+_navHorariosHTML(camp)+(camp.programa_html?('<div style="margin-top:12px;white-space:pre-line">'+camp.programa_html+'</div>'):'')+(camp.evento_html?('<div style="margin-top:12px">'+camp.evento_html+'</div>'):'')+(_campItems().length?('<button onclick="var g=document.getElementById(\'cvgrid\');if(g)g.scrollIntoView({behavior:\'smooth\'})" style="margin-top:16px;width:100%;background:'+esc(camp.color||'#b91c1c')+';color:#fff;border:none;border-radius:999px;padding:13px;font-weight:800;font-size:15px;cursor:pointer">🎁 '+esc(camp.cta_texto||'Encontrá tu regalo')+'</button>'):'');
+  v.innerHTML='<div class="cv-head" style="--cc:'+esc(camp.color||'#e11d48')+'"><button class="cv-x" onclick="cerrarCampania()">✕</button><div class="cv-t">🎄 '+esc(camp.titulo_publico||'Campaña')+'</div></div>'+
+    '<div class="ev-wrap" style="--cc:'+esc(camp.color||'#b91c1c')+'">'+extra+'</div>'+
+    (_campItems().length?('<div class="cv-filtros" style="--cc:'+esc(camp.color||'#e11d48')+'">'+chips+'</div><div class="cv-grid" id="cvgrid"></div>'):'');
+  if(_campItems().length) _campGrid();
+  _startCountdown(camp);
+}
+function _campGrid(){
+  const camp=DATA.campania; const g=$('cvgrid'); if(!g) return; let items=_campItems();
+  if(CAMP_FILTRO.oferta) items=items.filter(p=>p.es_oferta);
+  if(CAMP_FILTRO.max!=null) items=items.filter(p=>p.precio_camp<=CAMP_FILTRO.max && (CAMP_FILTRO.min?p.precio_camp>CAMP_FILTRO.min:true));
+  else if(CAMP_FILTRO.min!=null) items=items.filter(p=>p.precio_camp>CAMP_FILTRO.min);
+  if(!items.length){ g.innerHTML='<div style="grid-column:1/-1;text-align:center;color:#888;padding:30px">No hay productos en este filtro.</div>'; return; }
+  g.innerHTML=items.map(p=>{ const msg='Hola, vi *'+p.titulo+'* en el Especial '+(camp.titulo_publico||'')+' de Feria del Litoral y quería consultar disponibilidad.'; let n=String(p.whatsapp||'').replace(/[^0-9]/g,''); if(n&&n.length<=11)n='549'+n.replace(/^0/,''); const wa=n?('https://wa.me/'+n+'?text='+encodeURIComponent(msg)):('/l/'+p.local+'/'+p.id); const ofer=(p.precio_camp<p.precio_lista&&p.precio_lista>0); return '<div class="cv-card"><div class="cv-ph" style="background-image:url(\''+esc(p.foto_url)+'\')"></div><div class="cv-body">'+(p.es_oferta?'<span class="cv-oferta" style="background:'+esc(camp.color||'#e11d48')+'">OFERTA</span><br>':'')+'<div class="cv-nom">'+esc(p.titulo)+'</div><div class="cv-loc">📍 '+esc(p.tienda_nombre)+'</div><div class="cv-pre">'+money(p.precio_camp)+(ofer?'<span class="cv-ant">'+money(p.precio_lista)+'</span>':'')+'</div></div><a class="cv-wa" href="'+wa+'" target="_blank">💬 Consultar</a></div>'; }).join('');
+}
+function _ytId(u){ const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([\w-]{11})/); return m?m[1]:''; }
+function mostrarPopupBienvenida(){
+  const c=_campActiva(); if(!c||!c.popup_activo) return;
+  try{ if(sessionStorage.getItem('wpop_'+c.id)) return; }catch(e){}
+  const box=$('wpop'); if(!box) return; let media='';
+  if(c.popup_video){ const yt=_ytId(c.popup_video); if(yt){ media='<iframe class="wpop-vid" src="https://www.youtube.com/embed/'+yt+'?rel=0" allow="autoplay;encrypted-media" allowfullscreen></iframe>'; } else { media='<video class="wpop-vid" src="'+esc(c.popup_video)+'" controls playsinline></video>'; } }
+  else if(c.popup_imagen){ media='<img class="wpop-img" src="'+esc(c.popup_imagen)+'" alt="">'; }
+  box.innerHTML='<div class="wpop-box" style="--ac:'+esc(c.color||'#e11d48')+'"><button class="wpop-x" onclick="cerrarPopup()">✕</button>'+media+'<div class="wpop-body">'+(c.popup_titulo?'<div class="wpop-tit">'+esc(c.popup_titulo)+'</div>':'')+(c.popup_texto?'<div class="wpop-txt">'+esc(c.popup_texto)+'</div>':'')+'<button class="wpop-cta" onclick="cerrarPopup();abrirCampania();">'+esc(c.cta_texto||'Ver productos')+' →</button></div></div>';
+  box.classList.add('on'); try{ sessionStorage.setItem('wpop_'+c.id,'1'); }catch(e){}
+}
+function cerrarPopup(){ const b=$('wpop'); if(b)b.classList.remove('on'); }
 
+/* ═══════════════ HORARIOS REALES + ESTADO ═══════════════ */
+function fmtH(x){ if(x>=24) return '00:00'; var h=Math.floor(x),m=Math.round((x-h)*60); return h+':'+String(m).padStart(2,'0'); }
+function horarioDe(dt){
+  var y=dt.getFullYear(),m=dt.getMonth()+1,d=dt.getDate(),dow=dt.getDay();
+  if(y===2026&&m===12){ if(d>=19&&d<=22)return{o:10,c:21}; if(d===23)return{o:10,c:24}; if(d===24)return{o:10,c:18.5}; }
+  if(dow===1||dow===2) return null;            // lun, mar: cerrado
+  if(dow>=3&&dow<=5) return {o:15,c:21};        // mié-vie
+  return {o:10,c:21};                           // sáb, dom
+}
+function proxApertura(now){ var dias=['dom','lun','mar','mié','jue','vie','sáb']; for(var i=1;i<=7;i++){ var dt=new Date(now); dt.setDate(now.getDate()+i); dt.setHours(0,0,0,0); var hd=horarioDe(dt); if(hd) return (i===1?'mañana':dias[dt.getDay()])+' '+fmtH(hd.o)+' hs'; } return ''; }
+function estadoFeria(){ var now=new Date(),h=now.getHours()+now.getMinutes()/60,hd=horarioDe(now); var abierto=hd&&h>=hd.o&&h<hd.c; var d=now.getDate(),m=now.getMonth()+1; var esp=(now.getFullYear()===2026&&m===12&&d>=19&&d<=24); return {abierto:abierto,sub:abierto?('Cierra '+fmtH(hd.c)+' hs'):('Abre '+proxApertura(now)),esp:esp}; }
 
-  function _ytId(u){ const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([\w-]{11})/); return m?m[1]:''; }
-  function mostrarPopupBienvenida(){
-    const c=_campActiva(); if(!c||!c.popup_activo) return;
-    try{ if(sessionStorage.getItem('wpop_'+c.id)) return; }catch(e){}
-    const box=$('wpop'); if(!box) return;
-    let media='';
-    if(c.popup_video){ const yt=_ytId(c.popup_video); if(yt){ media='<iframe class="wpop-vid" src="https://www.youtube.com/embed/'+yt+'?rel=0" allow="autoplay;encrypted-media" allowfullscreen></iframe>'; } else { media='<video class="wpop-vid" src="'+esc(c.popup_video)+'" controls playsinline></video>'; } }
-    else if(c.popup_imagen){ media='<img class="wpop-img" src="'+esc(c.popup_imagen)+'" alt="">'; }
-    box.innerHTML='<div class="wpop-box" style="--ac:'+esc(c.color||'#e11d48')+'"><button class="wpop-x" onclick="cerrarPopup()">✕</button>'+media+
-      '<div class="wpop-body">'+
-        (c.popup_titulo?'<div class="wpop-tit">'+esc(c.popup_titulo)+'</div>':'')+
-        (c.popup_texto?'<div class="wpop-txt">'+esc(c.popup_texto)+'</div>':'')+
-        '<button class="wpop-cta" onclick="cerrarPopup();abrirCampania();">'+esc(c.cta_texto||'Ver productos')+' →</button>'+
-      '</div></div>';
-    box.classList.add('on');
-    try{ sessionStorage.setItem('wpop_'+c.id,'1'); }catch(e){}
-  }
-  function cerrarPopup(){ const b=$('wpop'); if(b)b.classList.remove('on'); }
+/* ═══════════════ RENDER (diseño nuevo, datos reales) ═══════════════ */
+// ── Agrupación de los rubros de la base en pocas categorías grandes ──
+// (el orden importa: se evalúa de arriba hacia abajo)
+const GRUPOS=[
+ {k:'calzado',    l:'Calzado',        f:'calzado',     re:/calzado|zapat|botin/i},
+ {k:'deportiva',  l:'Ropa deportiva', f:'deportes',    re:/deportiv|deporte/i},
+ {k:'indumentaria',l:'Indumentaria',  f:'indumentaria',re:/indument|lencer|media|pantufla|gorros|boxer|talles|ropa/i},
+ {k:'accesorios', l:'Accesorios',     f:'accesorios',  re:/accesorio|anteojo|reloj|acero|oro|bijou|joy/i},
+ {k:'tecnologia', l:'Tecnología',     f:'tecnologia',  re:/tecnolog|tel[eé]fono|celular|electro/i},
+ {k:'belleza',    l:'Belleza',        f:'belleza',     re:/perfum|belleza|cosm|maquilla/i},
+ {k:'jugueteria', l:'Juguetería',     f:'juguetes',    re:/juguet|librer/i},
+ {k:'hogar',      l:'Hogar',          f:'hogar',       re:/hogar|blanco|blanqueria|bazar|deco|mueble|cocina/i},
+ {k:'varios',     l:'Varios',         f:'regalos',     re:/.*/ }
+];
+function grupoDeRubro(r){ for(var i=0;i<GRUPOS.length;i++){ if(GRUPOS[i].re.test(r||'')) return GRUPOS[i].k; } return 'varios'; }
+function grupoObj(k){ for(var i=0;i<GRUPOS.length;i++){ if(GRUPOS[i].k===k) return GRUPOS[i]; } return null; }
 
-  function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } }
-  function waLink(wa,prod,num,id){ const t='¡Hola! Vi *'+prod+'* en la Feria del Litoral online 👋 ¿Está disponible?'; let n=String(wa||'').replace(/[^0-9]/g,''); if(n&&n.length<=11)n='549'+n.replace(/^0/,''); return n?('https://wa.me/'+n+'?text='+encodeURIComponent(t)):('/l/'+num+'/'+id); }
-  const tiendaLink=num=>location.origin+'/l/'+num;
-  const prodLink=(num,id)=>location.origin+'/l/'+num+'/'+id;
-  function render(){
-    if(!DATA||!DATA.ok){ $('app').innerHTML='<div class="empty">La feria no está disponible en este momento.</div>'; return; }
-    const cfg=DATA.config||{}, tiendas=DATA.tiendas||[], prods=DATA.productos||[], promos=DATA.promos||[], locales=DATA.locales||[];
-    // ===== SISTEMA DE TEMA (todo configurable) =====
-    const TEMAS={
-      clasico:{ac:'#ff5747',bg:'#f6f6f8',ink:'#0f1115',card:'#fff'},
-      oscuro:{ac:'#ff5747',bg:'#0f1115',ink:'#000',card:'#1b1e26'},
-      fiesta:{ac:'#ff2d78',bg:'#fff0f6',ink:'#2d0b3a',card:'#fff'},
-      verano:{ac:'#00b8d9',bg:'#eefcff',ink:'#003a4d',card:'#fff'},
-      elegante:{ac:'#c9a227',bg:'#faf8f3',ink:'#1a1a1a',card:'#fff'},
-      navidad:{ac:'#e63946',bg:'#f1faee',ink:'#1d3557',card:'#fff'}
-    };
-    const baseT=TEMAS[cfg.tema]||TEMAS.clasico;
-    const cAc=cfg.color_principal||baseT.ac, cBg=cfg.color_fondo||baseT.bg, cInk=cfg.color_header||baseT.ink, cCard=cfg.color_tarjetas||baseT.card;
-    let _sv=':root{--ac:'+cAc+';--bg:'+cBg+';--ink:'+cInk+';--card:'+cCard+';}';
-    _sv+='body{background:'+cBg+';color:'+(cfg.tema==='oscuro'?'#e8e8ea':'#14161b')+'}';
-    if(cfg.tema==='oscuro'){ _sv+='.p .nm,.shead .t{color:#f0f0f2}.p{border-color:#2a2d36}'; }
-    const rad=cfg.radio_bordes!=null&&cfg.radio_bordes!==''?Number(cfg.radio_bordes):null;
-    if(rad!=null){ _sv+='.p,.promo,.search,.hslide{border-radius:'+rad+'px}'; }
-    if(cfg.fuente==='redonda'){ _sv+="body,.brand .bt,.hslide .nm{font-family:'Nunito',system-ui,sans-serif}"; }
-    if(cfg.fuente==='seria'){ _sv+="body{font-family:Georgia,serif}"; }
-    document.head.insertAdjacentHTML('beforeend','<style id="temaPortal">'+_sv+'</style>');
-    // flags de secciones (mostrar/ocultar)
-    const verHero=String(cfg.mostrar_hero)!=='false';
-    const verMarq=String(cfg.mostrar_marquesina)!=='false';
-    const verTiendas=String(cfg.mostrar_tiendas)!=='false';
-    const tituloProd=cfg.titulo_productos||'Todos los productos';
-    const tituloTiendas=cfg.titulo_tiendas||'Todas las tiendas';
-    const titulo=cfg.titulo||'Feria del Litoral';
-    const slogan=(cfg.subtitulo!==undefined&&cfg.subtitulo!=='')?cfg.subtitulo:'Comprá online y recibí en el día 🛵';
-    const promoTexto=(cfg.banner_texto||cfg.promo_texto||'').trim();
-    const promoOn=(String(cfg.banner_on)!=='false')&&promoTexto;
-    const _wP=tiendas.filter(t=>t.portada_url), _nP=tiendas.filter(t=>!t.portada_url); shuffle(_wP); shuffle(_nP); const heroT=_wP.concat(_nP).slice(0,8);
-    let html='';
-    if(promoOn){ html+=`<div class="promobar"><span>${esc(promoTexto)}</span></div>`; }
-    html+=`<div class="top"><div class="wrap brandrow"><div class="brand"><span class="bt">${esc(titulo)}</span>${slogan?`<span class="bs">${esc(slogan)}</span>`:''}</div></div><div class="wrap searchrow"><div class="search">🔎 <input placeholder="Buscá productos, tiendas, marcas..." oninput="buscar(this.value)"></div></div></div>`;
-    if(verHero&&heroT.length){
-      html+=`<div class="hero"><div class="hcarru" id="hcarru">`+heroT.map(t=>{
-        const bgc=t.portada_url?`background-image:url('${esc(t.portada_url)}')`:`background:linear-gradient(135deg,${esc(t.color||'#1b1e26')},#0f1115)`;
-        return `<a class="hslide" href="${tiendaLink(t.num)}" style="${bgc}"><div class="ov"></div><div class="in"><div class="lg" style="${t.logo_url?`background-image:url('${esc(t.logo_url)}')`:''}">${t.logo_url?'':'🛍️'}</div><div class="txt"><div class="kick">${esc((t.rubros&&t.rubros[0])||'Tienda de la feria')}</div><div class="nm">${esc(t.nombre)}</div><div class="rb">${t.n} productos · envío en el día 🛵</div></div><span class="cta">Ver tienda →</span></div></a>`;
-      }).join('')+`</div><div class="hdots" id="hdots">`+heroT.map((_,k)=>`<i class="${k===0?'on':''}"></i>`).join('')+`</div></div>`;
-    }
-    const marqItems=tiendas.filter(t=>t.nombre).map(t=>{const ig=(t.instagram||'').replace(/^@/,'').trim();const href=ig?('https://instagram.com/'+ig):tiendaLink(t.num);const et=ig?('@'+ig):esc(t.nombre);return `<a href="${href}"${ig?' target="_blank"':''}><span class="d"></span>${et}</a>`;}).join('');
-    if(verMarq&&marqItems){ html+=`<div class="marq"><div class="track">${marqItems}${marqItems}</div></div>`; }
-    const _camp=_campActiva();
-    if(_camp){
-      const _burl=_camp.banner_url||'';
-      if(_burl){
-        html+=`<div class="campbanner campbanner-img" onclick="abrirCampania()" style="--cc:${esc(_camp.color||'#e11d48')};background-image:url('${esc(_burl)}')"><button class="cb-cta">${esc(_camp.cta_texto||'Ver evento')} →</button></div><div class="cb-bar" onclick="abrirCampania()">🎄 ${esc(_camp.cta_texto||'Ver el evento')} →</div>`;
-      } else {
-        html+=`<div class="campbanner" onclick="abrirCampania()" style="--cc:${esc(_camp.color||'#e11d48')}"><div class="wrap"><div class="cb-tag">🎄 ${esc(String(_camp.titulo_publico||'').toUpperCase())}</div><div class="cb-tit">${esc(_camp.titulo_publico||'')}</div><div class="cb-baj">${esc(_camp.bajada||'')}</div><button class="cb-cta">${esc(_camp.cta_texto||'Ver evento')} →</button></div></div>`;
-      }
-      if(_tieneHorarios(_camp)){ html+=`<div class="wrap"><button onclick="abrirCampania()" style="width:100%;margin-top:10px;background:#fff;border:1.5px solid ${esc(_camp.color||'#b91c1c')};color:${esc(_camp.color||'#b91c1c')};border-radius:12px;padding:12px;font-weight:800;font-size:14px;cursor:pointer">🕒 Horarios especiales de Navidad →</button></div>`; }
-    }
-    html+=`<div class="wrap">`;
-    const rubrosSet=[...new Set(prods.flatMap(p=>p.rubros||[]))].sort((a,b)=>a.localeCompare(b));
-    const chips=rubrosSet.length?`<div class="rubros" id="rubros"><button class="rchip on" onclick="setRubro('',this)">Todos</button>`+rubrosSet.map(r=>`<button class="rchip" onclick="setRubro('${esc(r).replace(/'/g,'&#39;')}',this)">${esc(r)}</button>`).join('')+`</div>`:'';
-    if(verTiendas&&tiendas.length){ html+=`<div class="section" style="padding-top:8px"><div class="shead"><div class="t">🏬 ${esc(tituloTiendas)}</div><div class="c">${tiendas.length} tiendas</div></div><div class="tgrid">`+tiendas.map(t=>tcard(t)).join('')+`</div></div>`; }
-    html+=`<div class="section"><div class="shead"><div class="t">🛍️ ${esc(tituloProd)}</div><div class="c">${prods.length} artículos · ${tiendas.length} tiendas</div></div>${chips}<div class="pgrid" id="pgrid"></div></div></div>`;
-    if(false){ html+=`<div class="tstrip" id="tiendasFull"><div class="wrap"><div class="section"><div class="shead"><div class="t">🏬 ${esc(tituloTiendas)}</div></div><div class="tgrid">`+tiendas.map(t=>tcard(t)).join('')+`</div></div>
-      <div class="lito-sec"><div class="em2">🤖</div><div class="k">Asistente de la feria</div><h3>¿Buscás algo? Preguntale a Lito</h3><p>Lito es la inteligencia artificial de la Feria del Litoral. Escribile como si fuera un WhatsApp y te ayuda a encontrar lo que buscás entre todos los locales.</p><a href="javascript:void(0)" onclick="if(window.voiceflow&&window.voiceflow.chat)window.voiceflow.chat.open()">💬 Consultar con Lito</a></div>
-    </div></div>`;
-    }
-    html+=`<div class="foot"><div class="fb">${esc(titulo)}</div>${esc(cfg.cierre_texto||'Comprá por WhatsApp y recibí en el día 🛵')}</div>`;
-    html+=`${''}<a class="lito-fab" href="${esc(LITO_URL)}" target="_blank"><span class="av">🤖</span><span class="lbl">Consultá con Lito</span></a>`;
-    $('app').innerHTML=html; pintarGrid(); heroAuto();
-  }
-  function pcard(p){ const agot=p.stock==='AGOTADO';
-    return `<div class="p"><div class="ph" data-bg="${p.foto_url?esc(p.foto_url):''}" onclick="location.href='${prodLink(p.tienda_num,p.id)}'">${p.descuento>0?`<span class="tag">-${p.descuento}%</span>`:(agot?`<span class="tag ag">Agotado</span>`:'')}</div><div class="info"><div class="nm">${esc(p.titulo)}</div><div class="pr">${p.precio>0?`<span class="now">${money(p.precio)}</span>`:''}${p.precio_antes>p.precio?`<span class="old">${money(p.precio_antes)}</span>`:''}</div><div class="st"><span class="dot" style="background:${esc(p.color||'#888')}"></span>${esc(p.tienda_nombre)}</div><a class="buy" href="${waLink(p.whatsapp,p.titulo,p.tienda_num,p.id)}" target="_blank">💬 Comprar</a></div></div>`; }
-  function lcard(t){ const img=t.logo_url||t.portada_url; return `<a class="lc" href="${tiendaLink(t.num)}"><div class="lclogo" style="${img?`background-image:url('${esc(img)}')`:`background:linear-gradient(135deg,${esc(t.color||'#1b1e26')},#0f1115)`}">${img?'':'🛍️'}</div><div class="lcnm">${esc(t.nombre)}</div></a>`; }
-  function tcard(t){ return `<a class="t" href="${tiendaLink(t.num)}"><div class="cov" style="${t.portada_url?`background-image:url('${esc(t.portada_url)}')`:`background:linear-gradient(135deg,${esc(t.color||'#1b1e26')},#0f1115)`}"><div class="lg" style="${t.logo_url?`background-image:url('${esc(t.logo_url)}')`:''}">${t.logo_url?'':'🛍️'}</div></div><div class="bd"><div class="nm">${esc(t.nombre)}</div><div class="rb2">${esc((t.rubros||[]).join(' · ')||'Tienda de la feria')}</div><div class="np">${t.n} productos · Ver →</div></div></a>`; }
-  function visibles(){ const f=FILTRO.toLowerCase().trim(); return (DATA.productos||[]).filter(p=> (!RUBRO_SEL||(p.rubros||[]).indexOf(RUBRO_SEL)>=0) && (!f || (p.titulo||'').toLowerCase().indexOf(f)>=0 || (p.tienda_nombre||'').toLowerCase().indexOf(f)>=0) ); }
-  function setRubro(r,el){ RUBRO_SEL=r; document.querySelectorAll('.rchip').forEach(c=>c.classList.remove('on')); if(el)el.classList.add('on'); pintarGrid(); const g=document.getElementById('pgrid'); if(g&&g.scrollIntoView)g.scrollIntoView({behavior:'smooth',block:'start'}); }
-  
-  function _lazyImgs(){
-    try{
-      const els=document.querySelectorAll('.ph[data-bg]');
-      if(!els.length) return;
-      if(!('IntersectionObserver' in window)){ els.forEach(function(e){ const u=e.getAttribute('data-bg'); if(u){ e.style.backgroundImage="url('"+u+"')"; } e.removeAttribute('data-bg'); }); return; }
-      const io=new IntersectionObserver(function(entries){
-        entries.forEach(function(en){ if(en.isIntersecting){ const e=en.target; const u=e.getAttribute('data-bg'); if(u){ e.style.backgroundImage="url('"+u+"')"; } e.removeAttribute('data-bg'); io.unobserve(e); } });
-      },{rootMargin:'300px'});
-      els.forEach(function(e){ io.observe(e); });
-      // RED DE SEGURIDAD: a los 4s, cargar lo que quede sin cargar
-      setTimeout(function(){ document.querySelectorAll('.ph[data-bg]').forEach(function(e){ const u=e.getAttribute('data-bg'); if(u){ e.style.backgroundImage="url('"+u+"')"; } e.removeAttribute('data-bg'); }); },4000);
-    }catch(e){ document.querySelectorAll('.ph[data-bg]').forEach(function(x){ const u=x.getAttribute('data-bg'); if(u)x.style.backgroundImage="url('"+u+"')"; x.removeAttribute('data-bg'); }); }
-  }
+function render(){
+  if(!DATA||!DATA.ok){ $('app').innerHTML='<div class="empty">La feria no está disponible en este momento.</div>'; return; }
+  const cfg=DATA.config||{}, tiendas=DATA.tiendas||[], prods=DATA.productos||[];
+  const st=estadoFeria();
+  const camp=_campActiva();
+  const BANNER='/navidad-banner-v2.jpg';
+  const CD_FECHA=(camp&&camp.countdown_fecha)||'2026-12-23T20:00:00-03:00';
+  const CD_TIT=(camp&&camp.countdown_titulo)||'La Gran Noche de Navidad';
+  // rubros reales
+  const rubrosSet=[...new Set(prods.flatMap(p=>p.rubros||[]))].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  const gruposPresentes=GRUPOS.filter(g=>prods.some(p=>(p.rubros||[]).some(r=>grupoDeRubro(r)===g.k)));
+  // tiendas con portada primero (destacadas)
+  const _wP=tiendas.filter(t=>t.portada_url), _nP=tiendas.filter(t=>!t.portada_url); const destac=_wP.slice(0,10);
 
-  function pintarGrid(){ const g=$('pgrid'); if(!g)return; const v=visibles(); g.innerHTML=v.length?v.map(pcard).join(''):'<div class="empty">No encontramos productos con esa búsqueda.</div>'; setTimeout(_lazyImgs,30); }
-  function buscar(q){ FILTRO=q; pintarGrid(); }
-  function heroAuto(){ const t=$('hcarru'),dots=$('hdots'); if(!t)return; if(_hTimer)clearInterval(_hTimer); const n=t.querySelectorAll('.hslide').length; if(n<2)return;
-    t.addEventListener('scroll',()=>{ const i=Math.round(t.scrollLeft/t.clientWidth); if(dots)Array.prototype.forEach.call(dots.children,(el,k)=>el.className=k===i?'on':''); },{passive:true});
-    _hTimer=setInterval(()=>{ if(!document.body.contains(t)){clearInterval(_hTimer);return;} _hIdx=(_hIdx+1)%n; t.scrollTo({left:_hIdx*t.clientWidth,behavior:'smooth'}); },4500); }
+  let h='';
+  // barra estado
+  h+=`<div class="statusbar"><div class="wrap"><span class="dot" style="background:${st.abierto?'var(--ok)':'var(--muted)'}"></span><span class="st-main">${st.abierto?'Abierto ahora':'Cerrado'}</span><span class="st-sub">· ${esc(st.sub)}</span>${st.esp?'<span class="st-nav"><svg class="ico"><use href="#i-gift"/></svg> Horarios especiales de Navidad</span>':''}</div></div>`;
+  // header
+  h+=`<header class="top"><div class="wrap"><a class="brand" href="#"><img src="/logo-feria-nav.png" alt="Feria del Litoral"></a><label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="gbuscar" placeholder="Buscar productos, locales u ofertas…" oninput="buscar(this.value)"></label><nav class="top-links"><a class="tl" href="#locales"><svg class="ico"><use href="#i-store"/></svg>Locales</a><a class="tl" href="#productos"><svg class="ico"><use href="#i-tag"/></svg>Productos</a><a class="tl" href="#horarios"><svg class="ico"><use href="#i-clock"/></svg>Horarios</a></nav><button class="hamb" onclick="mtoggle()" aria-label="Menú"><svg class="ico"><use href="#i-menu"/></svg></button></div></header>`;
+  h+=`<div class="mmenu" id="mmenu"><div class="wrap"><a href="#locales" onclick="mtoggle()"><svg class="ico"><use href="#i-store"/></svg>Locales</a><a href="#productos" onclick="mtoggle()"><svg class="ico"><use href="#i-tag"/></svg>Productos</a><a href="#regalos" onclick="mtoggle()"><svg class="ico"><use href="#i-gift"/></svg>Encontrá tu regalo</a><a href="#horarios" onclick="mtoggle()"><svg class="ico"><use href="#i-clock"/></svg>Horarios</a></div></div>`;
+  // banner + countdown
+  h+=`<section class="campaign"><div class="wrap"><div class="banner-img" ${camp?'onclick="abrirCampania()"':''}><img src="${BANNER}" alt="Navidad en Feria del Litoral"></div><div class="b-cta"><a class="bbtn p" href="#regalos"><svg class="ico"><use href="#i-gift"/></svg> Encontrá tu regalo</a><button class="bbtn g" ${camp&&_tieneHorarios(camp)?'onclick="abrirCampania()"':'onclick="document.getElementById(\'horarios\').scrollIntoView({behavior:\'smooth\'})"'}><svg class="ico"><use href="#i-clock"/></svg> Consultar horarios</button></div><div class="cdbar"><div class="cd-cap"><span class="em"><svg class="ico"><use href="#i-gift"/></svg></span><span>${esc(CD_TIT)}<small>Miércoles 23 · arranca 20:00 hs</small></span></div><div class="count" id="count"><div class="u"><div class="n" id="cd">00</div><div class="l">días</div></div><div class="u"><div class="n" id="ch">00</div><div class="l">hs</div></div><div class="u"><div class="n" id="cm">00</div><div class="l">min</div></div><div class="u"><div class="n" id="cs">00</div><div class="l">seg</div></div></div></div></div></section>`;
+  // categorias
+  if(gruposPresentes.length){ h+=`<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>Categorías</h2><p>Encontrá rápido lo que buscás</p></div></div><div class="cats">`+gruposPresentes.map(g=>`<button class="cat" data-grupo="${g.k}" onclick="setGrupo('${g.k}',this,true)"><picture><source srcset="/ic/${g.f}.webp" type="image/webp"><img class="cimg" src="/ic/${g.f}.png" alt="${esc(g.l)}" loading="lazy"></picture><span>${esc(g.l)}</span></button>`).join('')+`</div></div></section>`; }
+  // regalos (campaña)
+  const gifts=_campItems();
+  if(gifts.length){ h+=`<section class="sec" id="regalos"><div class="wrap"><div class="sec-h"><div><h2>Encontrá tu regalo de Navidad</h2><p>Seleccionados por los comercios de la Feria</p></div><button class="see" onclick="abrirCampania()">Ver todo <svg class="ico"><use href="#i-arrow"/></svg></button></div><div class="pgrid">`+gifts.slice(0,10).map(giftCard).join('')+`</div></div></section>`; }
+  // carrusel locales destacados
+  if(destac.length){ h+=`<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>Locales destacados</h2><p>Comercios recomendados de la Feria</p></div><div class="rail-nav"><button class="rnav" onclick="railMove(-1)"><svg class="ico"><use href="#i-chevl"/></svg></button><button class="rnav" onclick="railMove(1)"><svg class="ico"><use href="#i-chevr"/></svg></button></div></div><div class="rail" id="rail">`+destac.map(lcardRail).join('')+`</div></div></section>`; }
+  // productos (catálogo completo con chips + búsqueda)
+  h+=`<section class="sec" id="productos"><div class="wrap"><div class="sec-h"><div><h2>Todos los productos</h2><p>${prods.length} artículos · ${tiendas.length} locales</p></div></div>`;
+  if(gruposPresentes.length){ h+=`<div class="chips" id="rubros"><button class="chip on" data-grupo="" onclick="setGrupo('',this)">Todos</button>`+gruposPresentes.map(g=>`<button class="chip" data-grupo="${g.k}" onclick="setGrupo('${g.k}',this)">${esc(g.l)}</button>`).join('')+`</div>`; }
+  h+=`<div class="pgrid" id="pgrid"></div></div></section>`;
+  // directorio
+  h+=`<section class="sec" id="locales"><div class="wrap"><div class="sec-h"><div><h2>Todos los locales</h2><p>El directorio completo de la Feria del Litoral</p></div></div><div class="dgrid">`+tiendas.map(dcard).join('')+`</div></div></section>`;
+  // footer
+  h+=`<footer class="inst" id="horarios"><div class="wrap"><div class="fgrid"><div><img class="flogo" src="/logo-feria-nav.png" alt="Feria del Litoral"><p class="addr">Av. Aristóbulo del Valle 8505, Santa Fe · El paseo de compras más grande del litoral.</p><div class="social"><a href="#" aria-label="Instagram"><svg class="ico"><use href="#i-ig"/></svg></a><a href="#" aria-label="Facebook"><svg class="ico"><use href="#i-fb"/></svg></a><a href="#" aria-label="WhatsApp"><svg class="ico"><use href="#i-wsp"/></svg></a></div></div><div class="fcol"><h4>Horarios</h4><span>Mié a Vie · 15 a 21 hs</span><span>Sáb y Dom · 10 a 21 hs</span><span>Lun y Mar · Cerrado</span><span style="color:var(--fucsia);font-weight:700">Navidad 19–24 · ampliados</span></div><div class="fcol"><h4>Servicios</h4><a href="#"><svg class="ico"><use href="#i-coffee"/></svg>Patio gastronómico</a><a href="#"><svg class="ico"><use href="#i-game"/></svg>Sala de juegos</a></div><div class="fcol"><h4>Visitanos</h4><a href="#"><svg class="ico"><use href="#i-pin"/></svg>Cómo llegar</a><a href="#" onclick="litoAbrir();return false"><svg class="ico"><use href="#i-spark"/></svg>Consultá con Lito</a></div></div><div class="fbot"><span>© 2026 Feria del Litoral · Santa Fe</span><span>Hecho con <span style="color:var(--fucsia)">♥</span> para nuestros locatarios</span></div></div></footer>`;
+
+  $('app').innerHTML=h;
+  pintarGrid(); startCountdownBar(CD_FECHA); setTimeout(_lazyImgs,30);
+  if(camp) setTimeout(mostrarPopupBienvenida,700);
+}
+
+function pcard(p){ const agot=p.stock==='AGOTADO';
+  return `<article class="pcard"><div class="pthumb" data-bg="${p.foto_url?esc(p.foto_url):''}" onclick="location.href='${prodLink(p.tienda_num,p.id)}'">${p.descuento>0?`<span class="tag">-${p.descuento}%</span>`:(agot?`<span class="tag ag">Agotado</span>`:'')}</div><div class="pbody"><div class="pname">${esc(p.titulo)}</div><div class="pprice">${p.precio>0?money(p.precio):''}${p.precio_antes>p.precio?`<span class="old">${money(p.precio_antes)}</span>`:''}</div><div class="ploc"><span class="d" style="background:${esc(p.color||'#888')}"></span>${esc(p.tienda_nombre)}</div><div class="pacts"><a class="pbtn wsp" href="${waLink(p.whatsapp,p.titulo,p.tienda_num,p.id)}" target="_blank"><svg class="ico" style="width:15px;height:15px"><use href="#i-wsp"/></svg>Consultar</a><a class="pbtn store" href="${prodLink(p.tienda_num,p.id)}">Ver</a></div></div></article>`; }
+function giftCard(p){ const ofer=(p.precio_camp<p.precio_lista&&p.precio_lista>0);
+  return `<article class="pcard"><div class="pthumb" data-bg="${p.foto_url?esc(p.foto_url):''}" onclick="location.href='${prodLink(p.tienda_num,p.id)}'">${p.es_oferta?`<span class="tag">OFERTA</span>`:''}</div><div class="pbody"><div class="pname">${esc(p.titulo)}</div><div class="pprice">${money(p.precio_camp)}${ofer?`<span class="old">${money(p.precio_lista)}</span>`:''}</div><div class="ploc"><span class="d" style="background:${esc(p.color||'#888')}"></span>${esc(p.tienda_nombre)}</div><div class="pacts"><a class="pbtn wsp" href="${waLink(p.whatsapp,p.titulo,p.tienda_num,p.id)}" target="_blank"><svg class="ico" style="width:15px;height:15px"><use href="#i-wsp"/></svg>Consultar</a><a class="pbtn store" href="${prodLink(p.tienda_num,p.id)}">Ver</a></div></div></article>`; }
+function lcardRail(t){ return `<a class="lcard" href="${tiendaLink(t.num)}"><div class="lcover" style="${t.portada_url?`background-image:url('${esc(t.portada_url)}')`:`background:linear-gradient(135deg,${esc(t.color||'#E80B5E')},#B80A4C)`}"><div class="llogo" style="${t.logo_url?`background-image:url('${esc(t.logo_url)}')`:''}">${t.logo_url?'':'<svg class=\'ico\' style=\'width:24px;height:24px;stroke:var(--fucsia)\'><use href=\'#i-store\'/></svg>'}</div></div><div class="lbody"><h3>${esc(t.nombre)}</h3><div class="lcat">${esc((t.rubros||[]).join(' · ')||'Local de la Feria')}</div><span class="pbtn store"><svg class="ico" style="width:15px;height:15px"><use href="#i-store"/></svg>Ver tienda</span></div></a>`; }
+function dcard(t){ let n=String(t.whatsapp||'').replace(/[^0-9]/g,''); if(n&&n.length<=11)n='549'+n.replace(/^0/,''); const wa=n?('https://wa.me/'+n):tiendaLink(t.num);
+  return `<article class="dcard"><div class="dcover" style="${t.portada_url?`background-image:url('${esc(t.portada_url)}')`:`background:linear-gradient(135deg,${esc(t.color||'#E80B5E')},#B80A4C)`}"></div><div class="dhead"><div class="dlogo" style="${t.logo_url?`background-image:url('${esc(t.logo_url)}')`:''}">${t.logo_url?'':'<svg class=\'ico\' style=\'width:24px;height:24px;stroke:var(--fucsia)\'><use href=\'#i-store\'/></svg>'}</div><span class="dnum">L-${esc(t.num)}</span></div><div class="dbody"><h3>${esc(t.nombre)}</h3><div class="dmeta"><span>${esc((t.rubros||[])[0]||'Local de la Feria')}</span><span class="sep"></span><span>${t.n} productos</span></div><div class="dacts"><a class="pbtn store" style="flex:1" href="${tiendaLink(t.num)}"><svg class="ico" style="width:15px;height:15px"><use href="#i-store"/></svg>Ver tienda</a><a class="pbtn wsp" style="flex:none;width:42px;padding:9px 0" href="${wa}" target="_blank"><svg class="ico" style="width:16px;height:16px"><use href="#i-wsp"/></svg></a></div></div></article>`; }
+
+function visibles(){ const f=FILTRO.toLowerCase().trim(); return (DATA.productos||[]).filter(p=> (!GRUPO_SEL||(p.rubros||[]).some(r=>grupoDeRubro(r)===GRUPO_SEL)) && (!f || (p.titulo||'').toLowerCase().indexOf(f)>=0 || (p.tienda_nombre||'').toLowerCase().indexOf(f)>=0) ); }
+function pintarGrid(){ const g=$('pgrid'); if(!g)return; const v=visibles(); g.innerHTML=v.length?v.map(pcard).join(''):'<div class="empty">No encontramos productos con esa búsqueda.</div>'; setTimeout(_lazyImgs,30); }
+function buscar(q){ FILTRO=q; pintarGrid(); }
+function setGrupo(k,el,scroll){ GRUPO_SEL=k||''; document.querySelectorAll('.chip,.cat').forEach(c=>c.classList.remove('on')); document.querySelectorAll('[data-grupo]').forEach(c=>{ if((c.getAttribute('data-grupo')||'')===GRUPO_SEL) c.classList.add('on'); }); pintarGrid(); if(scroll){ const g=$('productos'); if(g)g.scrollIntoView({behavior:'smooth',block:'start'}); } }
+function railMove(d){ const r=$('rail'); if(r)r.scrollBy({left:d*(r.clientWidth*.85),behavior:'smooth'}); }
+function mtoggle(){ const m=$('mmenu'); if(m)m.classList.toggle('open'); }
+function startCountdownBar(fecha){ var target=new Date(fecha).getTime(); (function tick(){ var box=$('count'); if(!box) return; var d=target-Date.now(); if(d<=0){ box.innerHTML='<div style="font-family:var(--head);font-weight:800;font-size:18px;color:var(--fucsia)">¡YA EMPEZÓ! 🎄</div>'; return; } var s=Math.floor(d/1000),dd=Math.floor(s/86400),hh=Math.floor(s%86400/3600),mm=Math.floor(s%3600/60),ss=s%60,p=function(n){return String(n).padStart(2,'0');}; var cd=$('cd'),ch=$('ch'),cm=$('cm'),cs=$('cs'); if(cd)cd.textContent=p(dd); if(ch)ch.textContent=p(hh); if(cm)cm.textContent=p(mm); if(cs)cs.textContent=p(ss); setTimeout(tick,1000); })(); }
+function _lazyImgs(){ try{ const els=document.querySelectorAll('.pthumb[data-bg]'); if(!els.length) return; if(!('IntersectionObserver' in window)){ els.forEach(e=>{ const u=e.getAttribute('data-bg'); if(u)e.style.backgroundImage="url('"+u+"')"; e.removeAttribute('data-bg'); }); return; } const io=new IntersectionObserver(ents=>{ ents.forEach(en=>{ if(en.isIntersecting){ const e=en.target,u=e.getAttribute('data-bg'); if(u)e.style.backgroundImage="url('"+u+"')"; e.removeAttribute('data-bg'); io.unobserve(e); } }); },{rootMargin:'300px'}); els.forEach(e=>io.observe(e)); setTimeout(()=>{ document.querySelectorAll('.pthumb[data-bg]').forEach(e=>{ const u=e.getAttribute('data-bg'); if(u)e.style.backgroundImage="url('"+u+"')"; e.removeAttribute('data-bg'); }); },4000); }catch(e){} }
+
+/* ═══════════════ ARRANQUE ═══════════════ */
+feriaPortalSB().then(d=>{ DATA=d; if(DATA&&DATA.productos) shuffle(DATA.productos); render(); try{ _sb.rpc('inc_visita_portal'); }catch(e){} }).catch(()=>{ $('app').innerHTML='<div class="empty">No se pudo cargar la feria. Probá de nuevo.</div>'; });
 </script>
+
+<!-- Lito (Voiceflow) -->
 <script type="text/javascript">
   (function(d, t) {
       var v = d.createElement(t), s = d.getElementsByTagName(t)[0];
       v.onload = function() {
-        window.voiceflow.chat.load({
-          verify: { projectID: '6934971c774816d337b25210' },
-          url: 'https://general-runtime.voiceflow.com',
-          versionID: 'production',
-          voice: { url: "https://runtime-api.voiceflow.com" }
-        });
+        window.voiceflow.chat.load({ verify:{projectID:'6934971c774816d337b25210'}, url:'https://general-runtime.voiceflow.com', versionID:'production', voice:{url:"https://runtime-api.voiceflow.com"} });
       }
-      v.src = "https://cdn.voiceflow.com/widget-next/bundle.mjs"; v.type = "text/javascript"; s.parentNode.insertBefore(v, s);
+      v.src="https://cdn.voiceflow.com/widget-next/bundle.mjs"; v.type="text/javascript"; s.parentNode.insertBefore(v, s);
   })(document, 'script');
 </script>
-<div class="campview" id="campview"></div>
-<div class="wpop" id="wpop"></div>
 </body>
 </html>
