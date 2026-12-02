@@ -389,7 +389,8 @@ async function portalPost(accion, body={}){
       const camp=(c.data&&c.data[0])||null;
       if(!camp) return {ok:true,campania:null,adherido:false};
       const a=await _sb.from('campania_adheridos').select('id').eq('campania_id',camp.id).eq('local',num).maybeSingle();
-      return {ok:true,campania:camp,adherido:!!(a.data)};
+      const pc=await _sb.from('campania_productos').select('producto_id').eq('campania_id',camp.id).eq('local',num);
+      return {ok:true,campania:camp,adherido:!!(a.data),prod_count:(pc.data||[]).length};
     }
     if(accion==='campania_adherir'){
       const c=await _sb.from('campanias').select('id').eq('activa',true).limit(1);
@@ -580,10 +581,30 @@ async function cargarCampBanner(){
             + '</div>'
             + '<button onclick="verEventoLocal()" style="width:100%;background:transparent;color:'+col+';border:none;padding:10px;font-size:13px;font-weight:700;cursor:pointer;margin-top:4px;text-decoration:underline">👁️ Ver detalles del evento</button>'
         )+
+        _miLocalExtra(c, r)+
       '</div>'+
     '</div>';
   window._campActual = c;
 }
+function _miLocalExtra(c, r){
+  var out='';
+  if(_tieneHorariosML(c)){ out+='<button onclick="verHorariosNav()" style="width:100%;margin-top:8px;background:#fff7ed;border:1.5px solid #fed7aa;color:#9a3412;border-radius:10px;padding:11px;font-size:14px;font-weight:800;cursor:pointer">🕒 Horarios especiales de Navidad</button>'; }
+  var mat=[]; try{ mat=JSON.parse(c.material_json||'[]'); }catch(e){}
+  if(mat.length){ out+='<button onclick="verMaterialNav()" style="width:100%;margin-top:8px;background:#eff6ff;border:1.5px solid #bfdbfe;color:#1e40af;border-radius:10px;padding:11px;font-size:14px;font-weight:800;cursor:pointer">📲 Material para compartir ('+mat.length+')</button>'; }
+  var pc=(r&&r.prod_count)||0;
+  out+='<div style="margin-top:10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:11px 13px">'+
+    '<div style="font-size:13px;color:#166534;font-weight:800">🎁 Tus productos en la campaña: '+pc+'</div>'+
+    '<div style="font-size:12px;color:#15803d;margin-top:2px">Cuantos más productos navideños cargues, más te ven en el portal. '+(pc===0?'¡Cargá el primero!':'¡Seguí sumando!')+'</div>'+
+    '<button onclick="var s=document.getElementById(\'secTienda\');if(s){s.scrollIntoView({behavior:\'smooth\'})}else{alert(\'Activá tu tienda online más abajo para cargar productos.\')}" style="width:100%;margin-top:8px;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:800;cursor:pointer">➕ Cargar mis productos navideños</button>'+
+  '</div>';
+  return out;
+}
+function _tieneHorariosML(c){ try{ return (JSON.parse(c.horarios_json||'[]')).length>0; }catch(e){ return false; } }
+function _fmtFechaLargaML(d){ try{ var p=String(d).split('-'); var dt=new Date(Number(p[0]),Number(p[1])-1,Number(p[2])); var dias=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado']; return dias[dt.getDay()]+' '+p[2]+'/'+p[1]; }catch(e){ return d; } }
+function _navHorariosML(c){ var h=[]; try{ h=JSON.parse(c.horarios_json||'[]'); }catch(e){} if(!h.length) return '<div style="padding:10px;color:#64748b">Sin horarios cargados.</div>'; var hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Cordoba'}).format(new Date()); return h.map(function(x){ var es=(x.d===hoy); var bg=x.destacado?'background:#fef3c7;border:1.5px solid #f59e0b;':(es?'background:#dcfce7;border:1.5px solid #22c55e;':'background:#f8fafc;border:1px solid #e2e8f0;'); return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border-radius:10px;margin-bottom:6px;'+bg+'"><div><div style="font-weight:800;font-size:14px">'+esc(_fmtFechaLargaML(x.d))+(es?' <span style="color:#16a34a;font-size:11px">· HOY</span>':'')+'</div>'+(x.nota?'<div style="font-size:11px;color:#b45309;font-weight:700">🎄 '+esc(x.nota)+'</div>':'')+'</div><div style="font-weight:800;font-size:14px;white-space:nowrap">'+esc(x.h)+'</div></div>'; }).join(''); }
+function _overlayNav(inner){ var ov=document.createElement('div'); ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;overflow-y:auto;padding:16px'; ov.onclick=function(e){ if(e.target===ov) ov.remove(); }; ov.innerHTML='<div style="max-width:560px;margin:24px auto;background:#fff;border-radius:18px;overflow:hidden;position:relative"><button onclick="this.closest(\'div\').parentElement.remove()" style="position:absolute;top:10px;right:10px;background:#0f172a;color:#fff;border:none;width:34px;height:34px;border-radius:50%;font-size:17px;cursor:pointer;z-index:2">✕</button><div style="padding:18px 16px">'+inner+'</div></div>'; document.body.appendChild(ov); return ov; }
+function verHorariosNav(){ var c=window._campActual; if(!c) return; _overlayNav('<div style="font-weight:900;font-size:19px;margin-bottom:12px">🕒 Horarios especiales de Navidad</div>'+_navHorariosML(c)+'<div style="font-size:12px;color:#64748b;margin-top:6px">Organizá a tu equipo. Válidos solo en esas fechas.</div>'); }
+function verMaterialNav(){ var c=window._campActual; if(!c) return; var mat=[]; try{ mat=JSON.parse(c.material_json||'[]'); }catch(e){} var cards=mat.map(function(u){ return '<div style="margin-bottom:14px"><img src="'+esc(u)+'" style="width:100%;border-radius:12px;display:block"><div style="display:flex;gap:8px;margin-top:8px"><a href="'+esc(u)+'" download target="_blank" style="flex:1;text-align:center;text-decoration:none;background:#2563eb;color:#fff;border-radius:10px;padding:11px;font-weight:800;font-size:13px">⬇️ Descargar</a><a href="https://wa.me/?text='+encodeURIComponent(u)+'" target="_blank" style="flex:1;text-align:center;text-decoration:none;background:#22c55e;color:#fff;border-radius:10px;padding:11px;font-weight:800;font-size:13px">📲 WhatsApp</a></div></div>'; }).join(''); _overlayNav('<div style="font-weight:900;font-size:19px;margin-bottom:6px">📲 Material para compartir</div><div style="font-size:13px;color:#475569;margin-bottom:14px">Descargá las imágenes y compartilas en tus redes y grupos de WhatsApp.</div>'+(cards||'<div style="color:#64748b">Todavía no hay material cargado.</div>')); }
 async function toggleAdherir(sumar){
   const btns = document.querySelectorAll('#campBanner button'); btns.forEach(function(b){b.disabled=true;});
   const r = await portalPost('campania_adherir', {num:SES.num, clave:SES.clave, sumar:sumar?1:0});

@@ -501,10 +501,10 @@ const _supaGet={
     if(t && !t.startsWith('54')) t='549'+t.replace(/^0/,'').replace(/^15/,'');
     return {ok:true,mensaje:msg,telefono:t,link:t?('https://wa.me/'+t+'?text='+encodeURIComponent(msg)):''};
   },
-  'campanias_list':async()=>{ const r=await _sb.from('campanias').select('*').order('orden',{ascending:true}); return {ok:true,data:r.data||[]}; },
+  'campanias_list':async()=>{ const r=await _sb.from('campanias').select('*').order('orden',{ascending:true}); const camps=r.data||[]; try{ const [ad,pr]=await Promise.all([_sb.from('campania_adheridos').select('campania_id'),_sb.from('campania_productos').select('campania_id')]); const ca={},cp={}; (ad.data||[]).forEach(x=>{ca[x.campania_id]=(ca[x.campania_id]||0)+1;}); (pr.data||[]).forEach(x=>{cp[x.campania_id]=(cp[x.campania_id]||0)+1;}); camps.forEach(c=>{c._adheridos=ca[c.id]||0;c._productos=cp[c.id]||0;}); }catch(e){} return {ok:true,data:camps}; },
   'campania_activa':async()=>{ const r=await _sb.from('campanias').select('*').eq('activa',true).order('orden',{ascending:true}).limit(1); return {ok:true,data:(r.data&&r.data[0])||null}; },
   'campania_guardar':async(b)=>{
-    const campo={nombre_interno:b.nombre_interno||'',titulo_publico:b.titulo_publico||'',bajada:b.bajada||'',banner_url:b.banner_url||'',cta_texto:b.cta_texto||'Ver productos',color:b.color||'#e11d48',fecha_inicio:b.fecha_inicio||null,fecha_fin:b.fecha_fin||null,orden:Number(b.orden)||0,rangos_precio:b.rangos_precio||'20000,40000,60000',popup_activo:!!b.popup_activo,popup_titulo:b.popup_titulo||'',popup_texto:b.popup_texto||'',popup_imagen:b.popup_imagen||'',popup_video:b.popup_video||''};
+    const campo={nombre_interno:b.nombre_interno||'',titulo_publico:b.titulo_publico||'',bajada:b.bajada||'',banner_url:b.banner_url||'',cta_texto:b.cta_texto||'Ver productos',color:b.color||'#e11d48',fecha_inicio:b.fecha_inicio||null,fecha_fin:b.fecha_fin||null,orden:Number(b.orden)||0,rangos_precio:b.rangos_precio||'20000,40000,60000',popup_activo:!!b.popup_activo,popup_titulo:b.popup_titulo||'',popup_texto:b.popup_texto||'',popup_imagen:b.popup_imagen||'',popup_video:b.popup_video||'',horarios_json:(b.horarios_json!==undefined?b.horarios_json:null),countdown_fecha:b.countdown_fecha||null,countdown_titulo:b.countdown_titulo||'',programa_html:(b.programa_html!==undefined?b.programa_html:null),material_json:(b.material_json!==undefined?b.material_json:null)};
     if(b.id){ const r=await _sb.from('campanias').update(campo).eq('id',b.id).select(); if(r.error)return{ok:false,error:r.error.message}; return {ok:true,id:b.id}; }
     const r=await _sb.from('campanias').insert(campo).select(); if(r.error)return{ok:false,error:r.error.message}; return {ok:true,id:r.data&&r.data[0]&&r.data[0].id};
   },
@@ -4894,15 +4894,15 @@ async function rPushEstado(){
     </div>
   `);
 }
-function pushTodosActivados(){
+function pushTodosActivados(tit, txt){
   const n=(state._pushActivados||[]).length;
   if(!n){ toast('Todavía ningún local activó los avisos','co'); return; }
   modal(`<h3>📣 Aviso a todos los locales</h3>
     <div style="font-size:13px;color:var(--gr);margin-bottom:10px">Le llega a los <b>${n}</b> locales que tienen los avisos activados.</div>
     <label style="font-size:11px;color:var(--gr)">Título</label>
-    <input type="text" id="ptTit" value="🎃 ¡Gracias por un Halloween increíble!" style="margin-bottom:8px">
+    <input type="text" id="ptTit" value="${tit?escapeHTML(tit):'🎃 ¡Gracias por un Halloween increíble!'}" style="margin-bottom:8px">
     <label style="font-size:11px;color:var(--gr)">Mensaje</label>
-    <textarea id="ptMsg" rows="7">La Feria se llenó de magia y fue gracias a ustedes. Gracias por decorar, por ponerle onda y por bancar este proyecto. Sabemos que hay momentos difíciles, y es justo ahí donde más unidos tenemos que estar para crecer y buscar nuevas alternativas 💪 Esto recién arranca… ¡ya nos preparamos para la Navidad! 🎄 Gracias por ser parte de la familia de la Feria del Litoral.</textarea>
+    <textarea id="ptMsg" rows="7">${txt?escapeHTML(txt):'La Feria se llenó de magia y fue gracias a ustedes. Gracias por decorar, por ponerle onda y por bancar este proyecto. Sabemos que hay momentos difíciles, y es justo ahí donde más unidos tenemos que estar para crecer y buscar nuevas alternativas 💪 Esto recién arranca… ¡ya nos preparamos para la Navidad! 🎄 Gracias por ser parte de la familia de la Feria del Litoral.'}</textarea>
     <button class="btn pri" style="width:100%;margin-top:12px" onclick="confPushTodos()">📣 Enviar a los ${n} locales</button>
     <div style="font-size:11px;color:var(--gr);margin-top:8px;text-align:center">Solo le llega a los que tienen los avisos activados en Mi Local.</div>`);
 }
@@ -4933,6 +4933,7 @@ async function rCampaniasAdmin(){
           <div>
             <div style="font-weight:800;font-size:15px">${escapeHTML(c.titulo_publico||c.nombre_interno||'(sin título)')} ${c.activa?'<span style="color:#22c55e;font-size:11px">● ACTIVA</span>':'<span style="color:#9ca3af;font-size:11px">inactiva</span>'}</div>
             <div style="font-size:12px;color:var(--gr)">${escapeHTML(c.bajada||'')}</div>
+            <div style="font-size:12px;color:var(--gr);margin-top:4px">👥 <b>${c._adheridos||0}</b> locales participan · 🎁 <b>${c._productos||0}</b> productos en campaña</div>
           </div>
         </div>
         <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
@@ -4940,6 +4941,7 @@ async function rCampaniasAdmin(){
             ? `<button class="btn ol" onclick="activarCampania(${c.id},false)">⏸️ Desactivar</button>`
             : `<button class="btn do" onclick="activarCampania(${c.id},true)">▶️ Activar</button>`}
           <button class="btn ve" onclick="editarCampania(${c.id})">✏️ Editar</button>
+          <button class="btn" onclick="avisarCampaniaPush(${c.id})" style="background:#dbeafe;color:#1e40af">📣 Avisar a todos</button>
           <button class="btn" onclick="verAdheridos(${c.id})" style="background:#eef2ff;color:#4338ca">👥 Adheridos</button>
           <button class="btn" onclick="borrarCampania(${c.id})" style="background:#fee2e2;color:#dc2626">🗑️</button>
         </div>
@@ -4977,10 +4979,26 @@ async function quitarAdherido(loc){
   const r=await apiPost('campania_adherir_admin',{id:state._campAdhId,local:loc,sumar:0});
   if(r&&r.ok){ toast('Local quitado','ve'); verAdheridos(state._campAdhId); } else { toast((r&&r.error)||'Error','co'); }
 }
+function _fmtFechaCorta(d){ try{ const p=String(d).split('-'); const dt=new Date(Number(p[0]),Number(p[1])-1,Number(p[2])); const dias=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']; return dias[dt.getDay()]+' '+p[2]+'/'+p[1]; }catch(e){ return d; } }
+async function avisarCampaniaPush(id){
+  const c=(state._camps||[]).find(x=>x.id===id)||{};
+  const r=await apiGet('push_estado');
+  const data=(r&&r.data)||[];
+  state._pushActivados=data.filter(l=>l.activo).map(l=>l.local);
+  if(!state._pushActivados.length){ toast('Todavía ningún local activó los avisos','co'); return; }
+  let horTxt='';
+  try{ const h=JSON.parse(c.horarios_json||'[]'); if(h.length){ horTxt='\n\n🕒 Horarios especiales:\n'+h.map(x=>'· '+_fmtFechaCorta(x.d)+': '+x.h).join('\n'); } }catch(e){}
+  const tit='🎄 '+(c.titulo_publico||'Navidad en la Feria');
+  const txt=(c.bajada||'Esta Navidad, encontrá tu regalo en Feria del Litoral.')+horTxt+'\n\n🎁 ¡Cargá tus productos y ofertas navideñas desde Mi Local para aparecer en el portal!';
+  pushTodosActivados(tit, txt);
+}
 function nuevaCampania(){ _formCampania({}); }
 function editarCampania(id){ const c=(state._camps||[]).find(x=>x.id===id)||{}; _formCampania(c); }
 function _formCampania(c){
   const d=document.getElementById('campForm'); if(!d)return;
+  state._caMaterial=(function(){try{return JSON.parse(c.material_json||'[]');}catch(e){return [];}})();
+  const _horLines=(function(){try{const a=JSON.parse(c.horarios_json||'[]');return a.map(x=>x.d+' | '+x.h+(x.nota?(' | '+x.nota):'')).join('\n');}catch(e){return '';}})();
+  const _countVal=(function(){if(!c.countdown_fecha)return '';try{return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Argentina/Cordoba',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(c.countdown_fecha)).replace(' ','T').slice(0,16);}catch(e){return String(c.countdown_fecha).slice(0,16);}})();
   d.innerHTML=`
     <div class="detail" style="border:2px solid var(--az)">
       <h3>${c.id?'✏️ Editar campaña':'➕ Nueva campaña'}</h3>
@@ -5014,13 +5032,28 @@ function _formCampania(c){
         <label style="font-size:11px;color:var(--gr);margin-top:8px;display:block">Video (link de YouTube o URL) — opcional</label>
         <input type="text" id="caPopVid" value="${escapeHTML(c.popup_video||'')}" placeholder="https://youtube.com/...">
       </div>
+      <div style="margin-top:14px;padding:12px;border-radius:12px;background:#fff7ed;border:1.5px solid #fed7aa">
+        <div style="font-weight:800;font-size:14px;margin-bottom:8px">🎄 Evento especial (horarios / cuenta regresiva)</div>
+        <label style="font-size:11px;color:var(--gr);display:block">Horarios especiales — una línea por día: <b>AÑO-MES-DÍA | horario | nota (opcional)</b></label>
+        <textarea id="caHorarios" rows="7" placeholder="2026-12-19 | 10 a 21 hs&#10;2026-12-23 | 10 a 00 hs | La Gran Noche de Navidad" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;box-sizing:border-box;font-family:monospace">${escapeHTML(_horLines)}</textarea>
+        <div style="font-size:10px;color:var(--gr);margin-top:3px">Se anuncian desde ya y se resalta el día cuando llega. Dejá vacío para que no se muestren.</div>
+        <label style="font-size:11px;color:var(--gr);margin-top:10px;display:block">Cuenta regresiva — fecha y hora</label>
+        <input type="datetime-local" id="caCountFecha" value="${_countVal}" style="width:100%">
+        <label style="font-size:11px;color:var(--gr);margin-top:8px;display:block">Título de la cuenta regresiva</label>
+        <input type="text" id="caCountTit" value="${escapeHTML(c.countdown_titulo||'')}" placeholder="La Gran Noche de Navidad">
+        <label style="font-size:11px;color:var(--gr);margin-top:10px;display:block">Programa del evento (opcional — dejalo vacío hasta definir las actividades)</label>
+        <textarea id="caPrograma" rows="3" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;box-sizing:border-box;font-family:inherit">${escapeHTML(c.programa_html||'')}</textarea>
+        <label style="font-size:11px;color:var(--gr);margin-top:10px;display:block">Material publicitario (imágenes para descargar y compartir)</label>
+        <input type="file" accept="image/jpeg,image/png,image/webp" onchange="_subirMaterial(this)" style="width:100%;font-size:13px;margin-top:3px">
+        <div id="caMaterialPrev" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+      </div>
       <div style="display:flex;gap:8px;margin-top:8px">
         <div style="flex:1"><label style="font-size:11px;color:var(--gr)">Inicio</label><input type="date" id="caIni" value="${c.fecha_inicio||''}" style="width:100%"></div>
         <div style="flex:1"><label style="font-size:11px;color:var(--gr)">Fin</label><input type="date" id="caFin" value="${c.fecha_fin||''}" style="width:100%"></div>
       </div>
       <button class="btn pri" onclick="guardarCampania()" style="width:100%;margin-top:14px">💾 Guardar campaña</button>
     </div>`;
-  setTimeout(function(){ _preverImgCamp('caBanner','caBannerPrev'); _preverImgCamp('caPopImg','caPopImgPrev'); },50);
+  setTimeout(function(){ _preverImgCamp('caBanner','caBannerPrev'); _preverImgCamp('caPopImg','caPopImgPrev'); _renderMaterial(); },50);
   d.scrollIntoView({behavior:'smooth'});
 }
 async function _subirImgCamp(inputFile,urlInputId,previewId){
@@ -5045,12 +5078,39 @@ function _preverImgCamp(urlInputId,previewId){
   prev.innerHTML=u?'<img src="'+u+'" style="max-width:100%;max-height:150px;border-radius:10px;margin-top:8px;display:block"><button type="button" onclick="_quitarImgCamp(\''+urlInputId+'\',\''+previewId+'\')" style="margin-top:5px;background:#fee2e2;color:#dc2626;border:none;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;font-weight:700">🗑️ Quitar imagen</button>':'';
 }
 function _quitarImgCamp(urlInputId,previewId){ const inp=document.getElementById(urlInputId); if(inp)inp.value=''; _preverImgCamp(urlInputId,previewId); }
+async function _subirMaterial(inputFile){
+  const f=inputFile.files&&inputFile.files[0]; if(!f) return;
+  if(!/image\/(jpeg|jpg|png|webp)/.test(f.type)){ alert('Solo JPG, PNG o WebP'); return; }
+  const prev=document.getElementById('caMaterialPrev');
+  if(prev) prev.insertAdjacentHTML('beforeend','<div id="matload" style="font-size:12px;color:#888;align-self:center">⏳ Subiendo...</div>');
+  try{
+    const buf=await f.arrayBuffer(); const bytes=new Uint8Array(buf);
+    const ext=f.type.indexOf('png')>=0?'png':(f.type.indexOf('webp')>=0?'webp':'jpg');
+    const path='campanias/material_'+Date.now()+'_'+Math.random().toString(36).slice(2,6)+'.'+ext;
+    const up=await _sb.storage.from('productos').upload(path,bytes,{contentType:f.type,upsert:true});
+    const ld=document.getElementById('matload'); if(ld)ld.remove();
+    if(up.error){ alert('No se pudo subir: '+up.error.message); return; }
+    const url=_sb.storage.from('productos').getPublicUrl(path).data.publicUrl;
+    state._caMaterial=state._caMaterial||[]; state._caMaterial.push(url);
+    _renderMaterial();
+  }catch(e){ alert('Error: '+e.message); }
+  inputFile.value='';
+}
+function _renderMaterial(){
+  const prev=document.getElementById('caMaterialPrev'); if(!prev) return;
+  prev.innerHTML=(state._caMaterial||[]).map((u,i)=>'<div style="position:relative"><img src="'+u+'" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0"><button type="button" onclick="_quitarMaterial('+i+')" style="position:absolute;top:-6px;right:-6px;background:#dc2626;color:#fff;border:none;border-radius:50%;width:22px;height:22px;font-size:12px;cursor:pointer;line-height:1">✕</button></div>').join('');
+}
+function _quitarMaterial(i){ (state._caMaterial||[]).splice(i,1); _renderMaterial(); }
 async function guardarCampania(){
   const g=id=>{const e=document.getElementById(id);return e?(e.value||'').trim():'';};
   const titulo=g('caTitulo')||g('caNombre');
   if(!titulo){ toast('Poné un nombre o título','co'); return; }
   const ck=id=>{const e=document.getElementById(id);return e?e.checked:false;};
-  const body={id:g('caId')||null,nombre_interno:g('caNombre')||titulo,titulo_publico:titulo,bajada:g('caBajada'),cta_texto:g('caCta')||'Ver regalos',banner_url:g('caBanner'),color:g('caColor')||'#e11d48',rangos_precio:g('caRangos')||'20000,40000,60000',fecha_inicio:g('caIni')||null,fecha_fin:g('caFin')||null,popup_activo:ck('caPopup'),popup_titulo:g('caPopTit'),popup_texto:g('caPopTxt'),popup_imagen:g('caPopImg'),popup_video:g('caPopVid')};
+  // Horarios especiales: cada línea "YYYY-MM-DD | horario | nota(opcional)"
+  const parseHor=()=>{const t=g('caHorarios');if(t===''&&document.getElementById('caHorarios'))return '[]';if(!document.getElementById('caHorarios'))return undefined;const lines=t.split('\n').map(x=>x.trim()).filter(Boolean);const arr=lines.map(ln=>{const p=ln.split('|').map(x=>x.trim());const o={d:p[0]||'',h:p[1]||''};if(p[2]){o.nota=p[2];o.destacado=true;}return o;}).filter(x=>x.d&&x.h);return JSON.stringify(arr);};
+  const cf=g('caCountFecha'); // datetime-local -> ISO con -03:00
+  const countIso=cf?(cf.length===16?cf+':00-03:00':cf):null;
+  const body={id:g('caId')||null,nombre_interno:g('caNombre')||titulo,titulo_publico:titulo,bajada:g('caBajada'),cta_texto:g('caCta')||'Ver regalos',banner_url:g('caBanner'),color:g('caColor')||'#e11d48',rangos_precio:g('caRangos')||'20000,40000,60000',fecha_inicio:g('caIni')||null,fecha_fin:g('caFin')||null,popup_activo:ck('caPopup'),popup_titulo:g('caPopTit'),popup_texto:g('caPopTxt'),popup_imagen:g('caPopImg'),popup_video:g('caPopVid'),horarios_json:parseHor(),countdown_fecha:countIso,countdown_titulo:g('caCountTit'),programa_html:(document.getElementById('caPrograma')?g('caPrograma'):undefined),material_json:JSON.stringify(state._caMaterial||[])};
   const btn=event&&event.target; if(btn){ btn.disabled=true; btn.textContent='Guardando...'; }
   const r=await apiPost('campania_guardar',body);
   if(btn){ btn.disabled=false; btn.textContent='💾 Guardar campaña'; }

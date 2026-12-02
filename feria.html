@@ -240,6 +240,13 @@
     const map={}; (DATA.campProds||[]).forEach(cp=>{ map[String(cp.producto_id)]=cp; });
     return (DATA.productos||[]).filter(p=>map[String(p.id)]).map(p=>{ const cp=map[String(p.id)]; const pe=Number(cp.precio_especial)||0; return Object.assign({},p,{precio_camp:pe>0?pe:p.precio,es_oferta:!!cp.es_oferta,precio_lista:p.precio}); });
   }
+  function _campViva(c){ if(!c) return false; try{ if(c.fecha_fin){ var end=new Date(c.fecha_fin+'T18:30:00-03:00'); if(Date.now()>end.getTime()) return false; } if(c.fecha_inicio){ var ini=new Date(c.fecha_inicio+'T00:00:00-03:00'); if(Date.now()<ini.getTime()) return false; } }catch(e){} return true; }
+  function _campActiva(){ var c=DATA&&DATA.campania; return _campViva(c)?c:null; }
+  function _tieneHorarios(c){ try{ return (JSON.parse(c.horarios_json||'[]')).length>0; }catch(e){ return false; } }
+  function _fmtFechaLarga(d){ try{ var p=String(d).split('-'); var dt=new Date(Number(p[0]),Number(p[1])-1,Number(p[2])); var dias=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado']; return dias[dt.getDay()]+' '+p[2]+'/'+p[1]; }catch(e){ return d; } }
+  function _navHorariosHTML(c){ var h=[]; try{ h=JSON.parse(c.horarios_json||'[]'); }catch(e){} if(!h.length) return ''; var hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Cordoba'}).format(new Date()); var rows=h.map(function(x){ var es=(x.d===hoy); var bg=x.destacado?'background:#fef3c7;border:1.5px solid #f59e0b;':(es?'background:#dcfce7;border:1.5px solid #22c55e;':'background:#f8fafc;border:1px solid #e2e8f0;'); return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;margin-bottom:6px;'+bg+'"><div><div style="font-weight:800;font-size:14px">'+esc(_fmtFechaLarga(x.d))+(es?' <span style="color:#16a34a;font-size:11px">· HOY</span>':'')+'</div>'+(x.nota?'<div style="font-size:11px;color:#b45309;font-weight:700">🎄 '+esc(x.nota)+'</div>':'')+'</div><div style="font-weight:800;font-size:14px;white-space:nowrap">'+esc(x.h)+'</div></div>'; }).join(''); return '<div style="padding:2px 0"><div style="font-weight:900;font-size:16px;margin:4px 0 10px">🕒 Horarios especiales de Navidad</div>'+rows+'<div style="font-size:11px;color:#64748b;margin-top:4px">Horarios válidos únicamente en las fechas indicadas.</div></div>'; }
+  function _navCountdownHTML(c){ if(!c.countdown_fecha) return ''; return '<div id="navcount" style="margin:4px 0 14px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#7f1d1d,#b91c1c);color:#fff;text-align:center"></div>'; }
+  function _startCountdown(c){ var el=document.getElementById('navcount'); if(!el||!c.countdown_fecha) return; var target=new Date(c.countdown_fecha).getTime(); var titulo=esc(c.countdown_titulo||'La Gran Noche'); (function tick(){ var e=document.getElementById('navcount'); if(!e) return; var diff=target-Date.now(); if(diff<=0){ e.innerHTML='<div style="font-size:12px;letter-spacing:1.5px;opacity:.9">🎄 ¡YA EMPEZÓ!</div><div style="font-size:22px;font-weight:900;margin-top:4px">'+titulo+'</div><div style="font-size:13px;margin-top:4px;opacity:.95">¡Te esperamos en la Feria!</div>'; return; } var s=Math.floor(diff/1000),d=Math.floor(s/86400),hh=Math.floor((s%86400)/3600),mm=Math.floor((s%3600)/60),ss=s%60; var cell=function(n,l){ return '<div style="min-width:56px"><div style="font-size:30px;font-weight:900;line-height:1">'+String(n).padStart(2,'0')+'</div><div style="font-size:10px;letter-spacing:1px;opacity:.85">'+l+'</div></div>'; }; e.innerHTML='<div style="font-size:12px;letter-spacing:1.5px;opacity:.9;text-transform:uppercase">Faltan para</div><div style="font-size:18px;font-weight:900;margin:2px 0 10px">🎄 '+titulo+'</div><div style="display:flex;gap:8px;justify-content:center">'+cell(d,'DÍAS')+cell(hh,'HS')+cell(mm,'MIN')+cell(ss,'SEG')+'</div>'; setTimeout(tick,1000); })(); }
   function abrirCampania(){ CAMP_FILTRO={max:null,min:null,oferta:false}; pintarCampania(); const v=$('campview'); if(v){ v.classList.add('on'); document.body.style.overflow='hidden'; } }
   function cerrarCampania(){ const v=$('campview'); if(v){ v.classList.remove('on'); document.body.style.overflow=''; } }
   function campFiltrar(tipo,min,max,btn){
@@ -259,10 +266,12 @@
     let prev=0;
     rangos.forEach(r=>{ chips+='<button onclick="campFiltrar(\'precio\','+prev+','+r+',this)">Hasta '+money(r)+'</button>'; prev=r; });
     if(prev)chips+='<button onclick="campFiltrar(\'precio\','+prev+',null,this)">Más de '+money(prev)+'</button>';
-    v.innerHTML='<div class="cv-head" style="--cc:'+esc(camp.color||'#e11d48')+'"><button class="cv-x" onclick="cerrarCampania()">✕</button><div class="cv-t">❤️ '+esc(camp.titulo_publico||'Campaña')+'</div></div>'+
-      (camp.evento_html?('<div class="ev-wrap" style="--cc:'+esc(camp.color||'#f97316')+'">'+camp.evento_html+'</div>'):'')+
+    var extra=_navCountdownHTML(camp)+_navHorariosHTML(camp)+(camp.programa_html?('<div style="margin-top:12px;white-space:pre-line">'+camp.programa_html+'</div>'):'')+(camp.evento_html?('<div style="margin-top:12px">'+camp.evento_html+'</div>'):'')+(_campItems().length?('<button onclick="var g=document.getElementById(\'cvgrid\');if(g)g.scrollIntoView({behavior:\'smooth\'})" style="margin-top:16px;width:100%;background:'+esc(camp.color||'#b91c1c')+';color:#fff;border:none;border-radius:999px;padding:13px;font-weight:800;font-size:15px;cursor:pointer">🎁 '+esc(camp.cta_texto||'Encontrá tu regalo')+'</button>'):'');
+    v.innerHTML='<div class="cv-head" style="--cc:'+esc(camp.color||'#e11d48')+'"><button class="cv-x" onclick="cerrarCampania()">✕</button><div class="cv-t">🎄 '+esc(camp.titulo_publico||'Campaña')+'</div></div>'+
+      '<div class="ev-wrap" style="--cc:'+esc(camp.color||'#b91c1c')+'">'+extra+'</div>'+
       (_campItems().length?('<div class="cv-filtros" style="--cc:'+esc(camp.color||'#e11d48')+'">'+chips+'</div><div class="cv-grid" id="cvgrid"></div>'):'');
     if(_campItems().length) _campGrid();
+    _startCountdown(camp);
   }
   function _campGrid(){
     const camp=DATA.campania; const g=$('cvgrid'); if(!g) return;
@@ -292,7 +301,7 @@
 
   function _ytId(u){ const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([\w-]{11})/); return m?m[1]:''; }
   function mostrarPopupBienvenida(){
-    const c=DATA&&DATA.campania; if(!c||!c.popup_activo) return;
+    const c=_campActiva(); if(!c||!c.popup_activo) return;
     try{ if(sessionStorage.getItem('wpop_'+c.id)) return; }catch(e){}
     const box=$('wpop'); if(!box) return;
     let media='';
@@ -357,14 +366,15 @@
     }
     const marqItems=tiendas.filter(t=>t.nombre).map(t=>{const ig=(t.instagram||'').replace(/^@/,'').trim();const href=ig?('https://instagram.com/'+ig):tiendaLink(t.num);const et=ig?('@'+ig):esc(t.nombre);return `<a href="${href}"${ig?' target="_blank"':''}><span class="d"></span>${et}</a>`;}).join('');
     if(verMarq&&marqItems){ html+=`<div class="marq"><div class="track">${marqItems}${marqItems}</div></div>`; }
-    const _camp=DATA.campania;
+    const _camp=_campActiva();
     if(_camp){
       const _burl=_camp.banner_url||'';
       if(_burl){
-        html+=`<div class="campbanner campbanner-img" onclick="abrirCampania()" style="--cc:${esc(_camp.color||'#e11d48')};background-image:url('${esc(_burl)}')"><button class="cb-cta">${esc(_camp.cta_texto||'Ver evento')} →</button></div><div class="cb-bar" onclick="abrirCampania()">📣 ${esc(_camp.cta_texto||'Ver el evento')} →</div>`;
+        html+=`<div class="campbanner campbanner-img" onclick="abrirCampania()" style="--cc:${esc(_camp.color||'#e11d48')};background-image:url('${esc(_burl)}')"><button class="cb-cta">${esc(_camp.cta_texto||'Ver evento')} →</button></div><div class="cb-bar" onclick="abrirCampania()">🎄 ${esc(_camp.cta_texto||'Ver el evento')} →</div>`;
       } else {
-        html+=`<div class="campbanner" onclick="abrirCampania()" style="--cc:${esc(_camp.color||'#e11d48')}"><div class="wrap"><div class="cb-tag">📣 ${esc(String(_camp.titulo_publico||'').toUpperCase())}</div><div class="cb-tit">${esc(_camp.titulo_publico||'')}</div><div class="cb-baj">${esc(_camp.bajada||'')}</div><button class="cb-cta">${esc(_camp.cta_texto||'Ver evento')} →</button></div></div>`;
+        html+=`<div class="campbanner" onclick="abrirCampania()" style="--cc:${esc(_camp.color||'#e11d48')}"><div class="wrap"><div class="cb-tag">🎄 ${esc(String(_camp.titulo_publico||'').toUpperCase())}</div><div class="cb-tit">${esc(_camp.titulo_publico||'')}</div><div class="cb-baj">${esc(_camp.bajada||'')}</div><button class="cb-cta">${esc(_camp.cta_texto||'Ver evento')} →</button></div></div>`;
       }
+      if(_tieneHorarios(_camp)){ html+=`<div class="wrap"><button onclick="abrirCampania()" style="width:100%;margin-top:10px;background:#fff;border:1.5px solid ${esc(_camp.color||'#b91c1c')};color:${esc(_camp.color||'#b91c1c')};border-radius:12px;padding:12px;font-weight:800;font-size:14px;cursor:pointer">🕒 Horarios especiales de Navidad →</button></div>`; }
     }
     html+=`<div class="wrap">`;
     const rubrosSet=[...new Set(prods.flatMap(p=>p.rubros||[]))].sort((a,b)=>a.localeCompare(b));

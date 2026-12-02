@@ -253,6 +253,7 @@ async function cargar(){
     if(!d.ok || !d.autorizado){ $('app').innerHTML=vacio('🛍️','Tienda no disponible','Esta tienda no está activa por ahora.'); return; }
     aplicarTema(d.config||{});
     render(d);
+    cargarNavidadTienda();
     setupWa(d);
     tickEntrega(); setInterval(tickEntrega,30000);
     const pid=getParams().prod; if(pid){ const i=(d.productos||[]).findIndex(x=>x.id===pid); if(i>=0) setTimeout(()=>abrir(i),250); }
@@ -287,6 +288,35 @@ function tickEntrega(){
   box.innerHTML = `<span class="live ${e.abierto?'':'off'}"><span class="dot"></span>🛵 ${esc(e.texto)}</span>`;
 }
 
+function _navLive(c){ try{ if(c.fecha_fin){ if(Date.now()>new Date(c.fecha_fin+'T18:30:00-03:00').getTime()) return false; } if(c.fecha_inicio){ if(Date.now()<new Date(c.fecha_inicio+'T00:00:00-03:00').getTime()) return false; } }catch(e){} return true; }
+async function cargarNavidadTienda(){
+  try{
+    var c=await _sb.from('campanias').select('*').eq('activa',true).limit(1);
+    var camp=(c.data&&c.data[0])||null;
+    if(!camp || !_navLive(camp)) return;
+    var h=[]; try{ h=JSON.parse(camp.horarios_json||'[]'); }catch(e){}
+    if(!h.length) return;
+    window._campNav=camp;
+    var tb=document.querySelector('.topbar');
+    var bar=document.createElement('div');
+    bar.style.cssText='background:linear-gradient(135deg,#7f1d1d,'+(camp.color||'#b91c1c')+');color:#fff;padding:11px 16px;text-align:center;cursor:pointer;font-weight:800;font-size:14px';
+    bar.innerHTML='🎄 Horarios especiales de Navidad · tocá para ver';
+    bar.onclick=verHorariosTienda;
+    if(tb&&tb.parentNode){ tb.parentNode.insertBefore(bar, tb.nextSibling); } else { var ap=document.querySelector('.app'); if(ap) ap.insertAdjacentElement('afterbegin',bar); }
+  }catch(e){}
+}
+function verHorariosTienda(){
+  var c=window._campNav; if(!c) return;
+  var h=[]; try{ h=JSON.parse(c.horarios_json||'[]'); }catch(e){}
+  var hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Cordoba'}).format(new Date());
+  var dias=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  var rows=h.map(function(x){ var p=String(x.d).split('-'); var dt=new Date(Number(p[0]),Number(p[1])-1,Number(p[2])); var fl=dias[dt.getDay()]+' '+p[2]+'/'+p[1]; var es=(x.d===hoy); var bg=x.destacado?'background:#fef3c7;border:1.5px solid #f59e0b;':(es?'background:#dcfce7;border:1.5px solid #22c55e;':'background:#f8fafc;border:1px solid #e2e8f0;'); return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border-radius:10px;margin-bottom:6px;'+bg+'"><div><div style="font-weight:800;font-size:14px;color:#0f172a">'+esc(fl)+(es?' <span style="color:#16a34a;font-size:11px">· HOY</span>':'')+'</div>'+(x.nota?'<div style="font-size:11px;color:#b45309;font-weight:700">🎄 '+esc(x.nota)+'</div>':'')+'</div><div style="font-weight:800;font-size:14px;color:#0f172a;white-space:nowrap">'+esc(x.h)+'</div></div>'; }).join('');
+  var ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;overflow-y:auto;padding:16px';
+  ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+  ov.innerHTML='<div style="max-width:520px;margin:30px auto;background:#fff;border-radius:18px;position:relative;padding:18px 16px"><button onclick="this.closest(\'div\').parentElement.remove()" style="position:absolute;top:10px;right:10px;background:#0f172a;color:#fff;border:none;width:34px;height:34px;border-radius:50%;font-size:17px;cursor:pointer">✕</button><div style="font-weight:900;font-size:19px;margin-bottom:10px;color:#0f172a">🕒 Horarios especiales de Navidad</div>'+rows+'<div style="font-size:11px;color:#64748b;margin-top:6px">Horarios de la Feria del Litoral, válidos solo en esas fechas.</div></div>';
+  document.body.appendChild(ov);
+}
 function render(d){
   const cfg=d.config||{}; const prods=d.productos||[];
   const titulo=(cfg.titulo||d.nombre||('Local '+d.local));
