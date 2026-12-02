@@ -108,11 +108,12 @@ header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--b
 .cats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(94px,1fr);gap:11px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
 .cats::-webkit-scrollbar{display:none}
 @media(min-width:760px){.cats{grid-auto-flow:row;grid-template-columns:repeat(8,1fr);overflow:visible}}
-.cat{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px 8px;text-align:center;transition:.15s}
-.cat:hover,.cat.on{transform:translateY(-3px);border-color:var(--fucsia);box-shadow:var(--shadow-sm)}
-.cat .ci{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--fucsia) 10%,var(--card));color:var(--fucsia)}
-.cat.on .ci{background:var(--fucsia);color:#fff}
-.cat span{font-size:12px;font-weight:600}
+.cat{display:flex;flex-direction:column;align-items:center;gap:9px;background:none;border:0;padding:8px 4px 10px;text-align:center;transition:transform .15s;cursor:pointer}
+.cat:hover,.cat.on{transform:translateY(-4px)}
+.cat .cimg{width:66px;height:66px;object-fit:contain;display:block;filter:drop-shadow(0 4px 9px rgba(0,0,0,.14));transition:filter .15s}
+.cat.on .cimg{filter:drop-shadow(0 7px 15px color-mix(in srgb,var(--fucsia) 45%,transparent))}
+.cat span{font-size:12.5px;font-weight:600}
+.cat.on span{color:var(--fucsia)}
 
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-bottom:15px}
 .chips::-webkit-scrollbar{display:none}
@@ -388,18 +389,18 @@ function proxApertura(now){ var dias=['dom','lun','mar','mié','jue','vie','sáb
 function estadoFeria(){ var now=new Date(),h=now.getHours()+now.getMinutes()/60,hd=horarioDe(now); var abierto=hd&&h>=hd.o&&h<hd.c; var d=now.getDate(),m=now.getMonth()+1; var esp=(now.getFullYear()===2026&&m===12&&d>=19&&d<=24); return {abierto:abierto,sub:abierto?('Cierra '+fmtH(hd.c)+' hs'):('Abre '+proxApertura(now)),esp:esp}; }
 
 /* ═══════════════ RENDER (diseño nuevo, datos reales) ═══════════════ */
-const RUB_MAP=[
- [/indument|ropa|moda|urban|remer|vestid|jean/i,{i:'i-shirt',c:'#7C3AED'}],
- [/calzado|zapat|zapatilla|botin|sandalia/i,{i:'i-shoe',c:'#0EA5E9'}],
- [/juguet|niñ|infant|peluche|bebe/i,{i:'i-toy',c:'#F59E0B'}],
- [/tecno|celular|electro|compu|gamer|audio/i,{i:'i-tech',c:'#2563EB'}],
- [/accesori|reloj|joy|bijou|carter|mochila|anteojo/i,{i:'i-acc',c:'#DB2777'}],
- [/belleza|perfum|cosm|makeup|maquilla|uña|pelu/i,{i:'i-beauty',c:'#E11D48'}],
- [/hogar|bazar|deco|casa|mueble|blanqueria|cocina/i,{i:'i-home2',c:'#059669'}],
- [/regalo|navidad|souvenir/i,{i:'i-gift',c:'#DC2626'}],
- [/deporte|fitness|futbol|gym/i,{i:'i-toy',c:'#16A34A'}]
+const RUB_FILE=[
+ [/indument|ropa|moda|urban|remer|vestid|jean|camis/i,'indumentaria'],
+ [/calzado|zapat|zapatilla|botin|sandalia|zapato/i,'calzado'],
+ [/juguet|niñ|infant|peluche|bebe/i,'juguetes'],
+ [/tecno|celular|electro|compu|gamer|audio|notebook/i,'tecnologia'],
+ [/accesori|reloj|joy|bijou|carter|mochila|anteojo|lentes/i,'accesorios'],
+ [/belleza|perfum|cosm|makeup|maquilla|uña|pelu|estetica/i,'belleza'],
+ [/hogar|bazar|deco|casa|mueble|blanqueria|cocina|textil/i,'hogar'],
+ [/regalo|navidad|souvenir|libreria|varios/i,'regalos'],
+ [/deporte|fitness|futbol|gym|camping/i,'deportes']
 ];
-function rubStyle(r){ for(var i=0;i<RUB_MAP.length;i++){ if(RUB_MAP[i][0].test(r)) return RUB_MAP[i][1]; } return {i:'i-tag',c:'#E80B5E'}; }
+function rubIconFile(r){ for(var i=0;i<RUB_FILE.length;i++){ if(RUB_FILE[i][0].test(r)) return RUB_FILE[i][1]; } return 'regalos'; }
 
 function render(){
   if(!DATA||!DATA.ok){ $('app').innerHTML='<div class="empty">La feria no está disponible en este momento.</div>'; return; }
@@ -423,7 +424,7 @@ function render(){
   // banner + countdown
   h+=`<section class="campaign"><div class="wrap"><div class="banner-img" ${camp?'onclick="abrirCampania()"':''}><img src="${BANNER}" alt="Navidad en Feria del Litoral"></div><div class="b-cta"><a class="bbtn p" href="#regalos"><svg class="ico"><use href="#i-gift"/></svg> Encontrá tu regalo</a><button class="bbtn g" ${camp&&_tieneHorarios(camp)?'onclick="abrirCampania()"':'onclick="document.getElementById(\'horarios\').scrollIntoView({behavior:\'smooth\'})"'}><svg class="ico"><use href="#i-clock"/></svg> Consultar horarios</button></div><div class="cdbar"><div class="cd-cap"><span class="em"><svg class="ico"><use href="#i-gift"/></svg></span><span>${esc(CD_TIT)}<small>Miércoles 23 · arranca 20:00 hs</small></span></div><div class="count" id="count"><div class="u"><div class="n" id="cd">00</div><div class="l">días</div></div><div class="u"><div class="n" id="ch">00</div><div class="l">hs</div></div><div class="u"><div class="n" id="cm">00</div><div class="l">min</div></div><div class="u"><div class="n" id="cs">00</div><div class="l">seg</div></div></div></div></div></section>`;
   // categorias
-  if(rubrosSet.length){ h+=`<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>Categorías</h2><p>Encontrá rápido lo que buscás</p></div></div><div class="cats">`+rubrosSet.slice(0,16).map(r=>{const s=rubStyle(r);return `<button class="cat" onclick="setRubro('${esc(r).replace(/'/g,'&#39;')}',this,true)"><span class="ci" style="background:${s.c};color:#fff;box-shadow:0 5px 14px color-mix(in srgb,${s.c} 34%,transparent)"><svg class="ico"><use href="#${s.i}"/></svg></span><span>${esc(r)}</span></button>`;}).join('')+`</div></div></section>`; }
+  if(rubrosSet.length){ h+=`<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>Categorías</h2><p>Encontrá rápido lo que buscás</p></div></div><div class="cats">`+rubrosSet.slice(0,16).map(r=>`<button class="cat" onclick="setRubro('${esc(r).replace(/'/g,'&#39;')}',this,true)"><picture><source srcset="/ic/${rubIconFile(r)}.webp" type="image/webp"><img class="cimg" src="/ic/${rubIconFile(r)}.png" alt="${esc(r)}" loading="lazy"></picture><span>${esc(r)}</span></button>`).join('')+`</div></div></section>`; }
   // regalos (campaña)
   const gifts=_campItems();
   if(gifts.length){ h+=`<section class="sec" id="regalos"><div class="wrap"><div class="sec-h"><div><h2>Encontrá tu regalo de Navidad</h2><p>Seleccionados por los comercios de la Feria</p></div><button class="see" onclick="abrirCampania()">Ver todo <svg class="ico"><use href="#i-arrow"/></svg></button></div><div class="pgrid">`+gifts.slice(0,10).map(giftCard).join('')+`</div></div></section>`; }
