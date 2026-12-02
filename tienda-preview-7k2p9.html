@@ -327,7 +327,7 @@ async function cargarNavidadTienda(){
     window._campNav=camp;
     var tb=document.querySelector('.topbar');
     var bar=document.createElement('div');
-    bar.style.cssText='background:linear-gradient(135deg,#7f1d1d,'+(camp.color||'#b91c1c')+');color:#fff;padding:11px 16px;text-align:center;cursor:pointer;font-weight:800;font-size:14px';
+    bar.style.cssText='background:linear-gradient(135deg,#E80B5E,#B80A4C);color:#fff;padding:12px 16px;text-align:center;cursor:pointer;font-weight:700;font-size:14px;font-family:Poppins,system-ui,sans-serif';
     bar.innerHTML='🎄 Horarios especiales de Navidad · tocá para ver';
     bar.onclick=verHorariosTienda;
     if(tb&&tb.parentNode){ tb.parentNode.insertBefore(bar, tb.nextSibling); } else { var ap=document.querySelector('.app'); if(ap) ap.insertAdjacentElement('afterbegin',bar); }
