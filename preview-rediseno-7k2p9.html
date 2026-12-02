@@ -322,7 +322,7 @@ const LITO_URL='https://tinyurl.com/FeriadelLitoralAI';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+(Number(n)||0).toLocaleString('es-AR');
-let DATA=null, FILTRO='', RUBRO_SEL='';
+let DATA=null, FILTRO='', GRUPO_SEL='';
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } }
 function waLink(wa,prod,num,id){ const t='¡Hola! Vi *'+prod+'* en la Feria del Litoral online 👋 ¿Está disponible?'; let n=String(wa||'').replace(/[^0-9]/g,''); if(n&&n.length<=11)n='549'+n.replace(/^0/,''); return n?('https://wa.me/'+n+'?text='+encodeURIComponent(t)):('/l/'+num+'/'+id); }
 const tiendaLink=num=>location.origin+'/l/'+num;
@@ -389,18 +389,21 @@ function proxApertura(now){ var dias=['dom','lun','mar','mié','jue','vie','sáb
 function estadoFeria(){ var now=new Date(),h=now.getHours()+now.getMinutes()/60,hd=horarioDe(now); var abierto=hd&&h>=hd.o&&h<hd.c; var d=now.getDate(),m=now.getMonth()+1; var esp=(now.getFullYear()===2026&&m===12&&d>=19&&d<=24); return {abierto:abierto,sub:abierto?('Cierra '+fmtH(hd.c)+' hs'):('Abre '+proxApertura(now)),esp:esp}; }
 
 /* ═══════════════ RENDER (diseño nuevo, datos reales) ═══════════════ */
-const RUB_FILE=[
- [/indument|ropa|moda|urban|remer|vestid|jean|camis/i,'indumentaria'],
- [/calzado|zapat|zapatilla|botin|sandalia|zapato/i,'calzado'],
- [/juguet|niñ|infant|peluche|bebe/i,'juguetes'],
- [/tecno|celular|electro|compu|gamer|audio|notebook/i,'tecnologia'],
- [/accesori|reloj|joy|bijou|carter|mochila|anteojo|lentes/i,'accesorios'],
- [/belleza|perfum|cosm|makeup|maquilla|uña|pelu|estetica/i,'belleza'],
- [/hogar|bazar|deco|casa|mueble|blanqueria|cocina|textil/i,'hogar'],
- [/regalo|navidad|souvenir|libreria|varios/i,'regalos'],
- [/deporte|fitness|futbol|gym|camping/i,'deportes']
+// ── Agrupación de los rubros de la base en pocas categorías grandes ──
+// (el orden importa: se evalúa de arriba hacia abajo)
+const GRUPOS=[
+ {k:'calzado',    l:'Calzado',        f:'calzado',     re:/calzado|zapat|botin/i},
+ {k:'deportiva',  l:'Ropa deportiva', f:'deportes',    re:/deportiv|deporte/i},
+ {k:'indumentaria',l:'Indumentaria',  f:'indumentaria',re:/indument|lencer|media|pantufla|gorros|boxer|talles|ropa/i},
+ {k:'accesorios', l:'Accesorios',     f:'accesorios',  re:/accesorio|anteojo|reloj|acero|oro|bijou|joy/i},
+ {k:'tecnologia', l:'Tecnología',     f:'tecnologia',  re:/tecnolog|tel[eé]fono|celular|electro/i},
+ {k:'belleza',    l:'Belleza',        f:'belleza',     re:/perfum|belleza|cosm|maquilla/i},
+ {k:'jugueteria', l:'Juguetería',     f:'juguetes',    re:/juguet|librer/i},
+ {k:'hogar',      l:'Hogar',          f:'hogar',       re:/hogar|blanco|blanqueria|bazar|deco|mueble|cocina/i},
+ {k:'varios',     l:'Varios',         f:'regalos',     re:/.*/ }
 ];
-function rubIconFile(r){ for(var i=0;i<RUB_FILE.length;i++){ if(RUB_FILE[i][0].test(r)) return RUB_FILE[i][1]; } return 'regalos'; }
+function grupoDeRubro(r){ for(var i=0;i<GRUPOS.length;i++){ if(GRUPOS[i].re.test(r||'')) return GRUPOS[i].k; } return 'varios'; }
+function grupoObj(k){ for(var i=0;i<GRUPOS.length;i++){ if(GRUPOS[i].k===k) return GRUPOS[i]; } return null; }
 
 function render(){
   if(!DATA||!DATA.ok){ $('app').innerHTML='<div class="empty">La feria no está disponible en este momento.</div>'; return; }
@@ -412,6 +415,7 @@ function render(){
   const CD_TIT=(camp&&camp.countdown_titulo)||'La Gran Noche de Navidad';
   // rubros reales
   const rubrosSet=[...new Set(prods.flatMap(p=>p.rubros||[]))].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  const gruposPresentes=GRUPOS.filter(g=>prods.some(p=>(p.rubros||[]).some(r=>grupoDeRubro(r)===g.k)));
   // tiendas con portada primero (destacadas)
   const _wP=tiendas.filter(t=>t.portada_url), _nP=tiendas.filter(t=>!t.portada_url); const destac=_wP.slice(0,10);
 
@@ -424,7 +428,7 @@ function render(){
   // banner + countdown
   h+=`<section class="campaign"><div class="wrap"><div class="banner-img" ${camp?'onclick="abrirCampania()"':''}><img src="${BANNER}" alt="Navidad en Feria del Litoral"></div><div class="b-cta"><a class="bbtn p" href="#regalos"><svg class="ico"><use href="#i-gift"/></svg> Encontrá tu regalo</a><button class="bbtn g" ${camp&&_tieneHorarios(camp)?'onclick="abrirCampania()"':'onclick="document.getElementById(\'horarios\').scrollIntoView({behavior:\'smooth\'})"'}><svg class="ico"><use href="#i-clock"/></svg> Consultar horarios</button></div><div class="cdbar"><div class="cd-cap"><span class="em"><svg class="ico"><use href="#i-gift"/></svg></span><span>${esc(CD_TIT)}<small>Miércoles 23 · arranca 20:00 hs</small></span></div><div class="count" id="count"><div class="u"><div class="n" id="cd">00</div><div class="l">días</div></div><div class="u"><div class="n" id="ch">00</div><div class="l">hs</div></div><div class="u"><div class="n" id="cm">00</div><div class="l">min</div></div><div class="u"><div class="n" id="cs">00</div><div class="l">seg</div></div></div></div></div></section>`;
   // categorias
-  if(rubrosSet.length){ h+=`<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>Categorías</h2><p>Encontrá rápido lo que buscás</p></div></div><div class="cats">`+rubrosSet.slice(0,16).map(r=>`<button class="cat" onclick="setRubro('${esc(r).replace(/'/g,'&#39;')}',this,true)"><picture><source srcset="/ic/${rubIconFile(r)}.webp" type="image/webp"><img class="cimg" src="/ic/${rubIconFile(r)}.png" alt="${esc(r)}" loading="lazy"></picture><span>${esc(r)}</span></button>`).join('')+`</div></div></section>`; }
+  if(gruposPresentes.length){ h+=`<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>Categorías</h2><p>Encontrá rápido lo que buscás</p></div></div><div class="cats">`+gruposPresentes.map(g=>`<button class="cat" data-grupo="${g.k}" onclick="setGrupo('${g.k}',this,true)"><picture><source srcset="/ic/${g.f}.webp" type="image/webp"><img class="cimg" src="/ic/${g.f}.png" alt="${esc(g.l)}" loading="lazy"></picture><span>${esc(g.l)}</span></button>`).join('')+`</div></div></section>`; }
   // regalos (campaña)
   const gifts=_campItems();
   if(gifts.length){ h+=`<section class="sec" id="regalos"><div class="wrap"><div class="sec-h"><div><h2>Encontrá tu regalo de Navidad</h2><p>Seleccionados por los comercios de la Feria</p></div><button class="see" onclick="abrirCampania()">Ver todo <svg class="ico"><use href="#i-arrow"/></svg></button></div><div class="pgrid">`+gifts.slice(0,10).map(giftCard).join('')+`</div></div></section>`; }
@@ -432,7 +436,7 @@ function render(){
   if(destac.length){ h+=`<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>Locales destacados</h2><p>Comercios recomendados de la Feria</p></div><div class="rail-nav"><button class="rnav" onclick="railMove(-1)"><svg class="ico"><use href="#i-chevl"/></svg></button><button class="rnav" onclick="railMove(1)"><svg class="ico"><use href="#i-chevr"/></svg></button></div></div><div class="rail" id="rail">`+destac.map(lcardRail).join('')+`</div></div></section>`; }
   // productos (catálogo completo con chips + búsqueda)
   h+=`<section class="sec" id="productos"><div class="wrap"><div class="sec-h"><div><h2>Todos los productos</h2><p>${prods.length} artículos · ${tiendas.length} locales</p></div></div>`;
-  if(rubrosSet.length){ h+=`<div class="chips" id="rubros"><button class="chip on" onclick="setRubro('',this)">Todos</button>`+rubrosSet.map(r=>`<button class="chip" onclick="setRubro('${esc(r).replace(/'/g,'&#39;')}',this)">${esc(r)}</button>`).join('')+`</div>`; }
+  if(gruposPresentes.length){ h+=`<div class="chips" id="rubros"><button class="chip on" data-grupo="" onclick="setGrupo('',this)">Todos</button>`+gruposPresentes.map(g=>`<button class="chip" data-grupo="${g.k}" onclick="setGrupo('${g.k}',this)">${esc(g.l)}</button>`).join('')+`</div>`; }
   h+=`<div class="pgrid" id="pgrid"></div></div></section>`;
   // directorio
   h+=`<section class="sec" id="locales"><div class="wrap"><div class="sec-h"><div><h2>Todos los locales</h2><p>El directorio completo de la Feria del Litoral</p></div></div><div class="dgrid">`+tiendas.map(dcard).join('')+`</div></div></section>`;
@@ -452,10 +456,10 @@ function lcardRail(t){ return `<a class="lcard" href="${tiendaLink(t.num)}"><div
 function dcard(t){ let n=String(t.whatsapp||'').replace(/[^0-9]/g,''); if(n&&n.length<=11)n='549'+n.replace(/^0/,''); const wa=n?('https://wa.me/'+n):tiendaLink(t.num);
   return `<article class="dcard"><div class="dcover" style="${t.portada_url?`background-image:url('${esc(t.portada_url)}')`:`background:linear-gradient(135deg,${esc(t.color||'#E80B5E')},#B80A4C)`}"></div><div class="dhead"><div class="dlogo" style="${t.logo_url?`background-image:url('${esc(t.logo_url)}')`:''}">${t.logo_url?'':'<svg class=\'ico\' style=\'width:24px;height:24px;stroke:var(--fucsia)\'><use href=\'#i-store\'/></svg>'}</div><span class="dnum">L-${esc(t.num)}</span></div><div class="dbody"><h3>${esc(t.nombre)}</h3><div class="dmeta"><span>${esc((t.rubros||[])[0]||'Local de la Feria')}</span><span class="sep"></span><span>${t.n} productos</span></div><div class="dacts"><a class="pbtn store" style="flex:1" href="${tiendaLink(t.num)}"><svg class="ico" style="width:15px;height:15px"><use href="#i-store"/></svg>Ver tienda</a><a class="pbtn wsp" style="flex:none;width:42px;padding:9px 0" href="${wa}" target="_blank"><svg class="ico" style="width:16px;height:16px"><use href="#i-wsp"/></svg></a></div></div></article>`; }
 
-function visibles(){ const f=FILTRO.toLowerCase().trim(); return (DATA.productos||[]).filter(p=> (!RUBRO_SEL||(p.rubros||[]).indexOf(RUBRO_SEL)>=0) && (!f || (p.titulo||'').toLowerCase().indexOf(f)>=0 || (p.tienda_nombre||'').toLowerCase().indexOf(f)>=0) ); }
+function visibles(){ const f=FILTRO.toLowerCase().trim(); return (DATA.productos||[]).filter(p=> (!GRUPO_SEL||(p.rubros||[]).some(r=>grupoDeRubro(r)===GRUPO_SEL)) && (!f || (p.titulo||'').toLowerCase().indexOf(f)>=0 || (p.tienda_nombre||'').toLowerCase().indexOf(f)>=0) ); }
 function pintarGrid(){ const g=$('pgrid'); if(!g)return; const v=visibles(); g.innerHTML=v.length?v.map(pcard).join(''):'<div class="empty">No encontramos productos con esa búsqueda.</div>'; setTimeout(_lazyImgs,30); }
 function buscar(q){ FILTRO=q; pintarGrid(); }
-function setRubro(r,el,scroll){ RUBRO_SEL=r; document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on')); document.querySelectorAll('.cat').forEach(c=>c.classList.remove('on')); if(el){ el.classList.add('on'); } if(!el||el.classList.contains('cat')){ var chips=document.querySelectorAll('#rubros .chip'); chips.forEach(c=>{ if(c.textContent.trim()===r||(!r&&c.textContent.trim()==='Todos'))c.classList.add('on'); }); } pintarGrid(); if(scroll){ const g=$('productos'); if(g)g.scrollIntoView({behavior:'smooth',block:'start'}); } }
+function setGrupo(k,el,scroll){ GRUPO_SEL=k||''; document.querySelectorAll('.chip,.cat').forEach(c=>c.classList.remove('on')); document.querySelectorAll('[data-grupo]').forEach(c=>{ if((c.getAttribute('data-grupo')||'')===GRUPO_SEL) c.classList.add('on'); }); pintarGrid(); if(scroll){ const g=$('productos'); if(g)g.scrollIntoView({behavior:'smooth',block:'start'}); } }
 function railMove(d){ const r=$('rail'); if(r)r.scrollBy({left:d*(r.clientWidth*.85),behavior:'smooth'}); }
 function mtoggle(){ const m=$('mmenu'); if(m)m.classList.toggle('open'); }
 function startCountdownBar(fecha){ var target=new Date(fecha).getTime(); (function tick(){ var box=$('count'); if(!box) return; var d=target-Date.now(); if(d<=0){ box.innerHTML='<div style="font-family:var(--head);font-weight:800;font-size:18px;color:var(--fucsia)">¡YA EMPEZÓ! 🎄</div>'; return; } var s=Math.floor(d/1000),dd=Math.floor(s/86400),hh=Math.floor(s%86400/3600),mm=Math.floor(s%3600/60),ss=s%60,p=function(n){return String(n).padStart(2,'0');}; var cd=$('cd'),ch=$('ch'),cm=$('cm'),cs=$('cs'); if(cd)cd.textContent=p(dd); if(ch)ch.textContent=p(hh); if(cm)cm.textContent=p(mm); if(cs)cs.textContent=p(ss); setTimeout(tick,1000); })(); }
