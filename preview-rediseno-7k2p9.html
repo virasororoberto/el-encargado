@@ -67,14 +67,10 @@ header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--b
 .btn-lito img{width:22px;height:22px;border-radius:50%;background:#fff}
 .hamb{display:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);flex:none}
 @media(max-width:979px){.hamb{display:inline-flex}}
-.msearch{border-bottom:1px solid var(--line);background:var(--bg)}
-.msearch .wrap{padding-block:10px}
-@media(min-width:760px){.msearch{display:none}}
 @media(max-width:759px){
-  .top .wrap{justify-content:space-between;gap:10px}
-  .top>.wrap>.search{display:none}
+  .top .wrap{flex-wrap:wrap;justify-content:space-between;gap:10px}
+  .top>.wrap>.search{order:3;flex-basis:100%;max-width:none}
   .brand img{height:50px}
-  .btn-lito{display:none}
 }
 .mmenu{display:none;border-bottom:1px solid var(--line);background:var(--bg)}
 .mmenu.open{display:block}
@@ -86,7 +82,8 @@ header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--b
 .campaign{padding-block:16px 4px}
 .banner-img{display:block;width:100%;border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow);cursor:pointer;line-height:0}
 .banner-img img{width:100%;height:auto;display:block}
-.b-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.b-cta{display:flex;gap:10px;margin-top:12px}
+.b-cta .bbtn{flex:1;justify-content:center}
 .bbtn{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:14.5px;padding:12px 20px;border-radius:100px;border:0}
 .bbtn.p{background:var(--fucsia);color:#fff}.bbtn.p:hover{background:var(--fucsia-deep)}
 .bbtn.g{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}.bbtn.g:hover{border-color:var(--fucsia);color:var(--fucsia)}
@@ -231,7 +228,7 @@ footer.inst{background:var(--surface);border-top:1px solid var(--line);margin-to
 <!-- GATE -->
 <div id="gate">
   <div class="gbox">
-    <img src="/logo-feria.png" alt="Feria del Litoral">
+    <img src="/logo-feria-nav.png" alt="Feria del Litoral">
     <h2>Vista previa privada</h2>
     <p>Ingresá la contraseña para ver el nuevo portal con datos reales.</p>
     <input id="gpass" type="password" placeholder="Contraseña" autocomplete="off" onkeydown="if(event.key==='Enter')gateTry()">
@@ -390,8 +387,18 @@ function proxApertura(now){ var dias=['dom','lun','mar','mié','jue','vie','sáb
 function estadoFeria(){ var now=new Date(),h=now.getHours()+now.getMinutes()/60,hd=horarioDe(now); var abierto=hd&&h>=hd.o&&h<hd.c; var d=now.getDate(),m=now.getMonth()+1; var esp=(now.getFullYear()===2026&&m===12&&d>=19&&d<=24); return {abierto:abierto,sub:abierto?('Cierra '+fmtH(hd.c)+' hs'):('Abre '+proxApertura(now)),esp:esp}; }
 
 /* ═══════════════ RENDER (diseño nuevo, datos reales) ═══════════════ */
-const RUB_ICONS=[[/indument|ropa|moda|urban/i,'i-shirt'],[/calzado|zapat|zapatilla/i,'i-shoe'],[/juguet|niñ|infant/i,'i-toy'],[/tecno|celular|electro|compu/i,'i-tech'],[/accesori|reloj|joy|bijou/i,'i-acc'],[/belleza|perfum|cosm|makeup|maquilla/i,'i-beauty'],[/hogar|bazar|deco|casa|mueble/i,'i-home2'],[/regalo|navidad/i,'i-gift']];
-function rubIcon(r){ for(var i=0;i<RUB_ICONS.length;i++){ if(RUB_ICONS[i][0].test(r)) return RUB_ICONS[i][1]; } return 'i-tag'; }
+const RUB_MAP=[
+ [/indument|ropa|moda|urban|remer|vestid|jean/i,{i:'i-shirt',c:'#7C3AED'}],
+ [/calzado|zapat|zapatilla|botin|sandalia/i,{i:'i-shoe',c:'#0EA5E9'}],
+ [/juguet|niñ|infant|peluche|bebe/i,{i:'i-toy',c:'#F59E0B'}],
+ [/tecno|celular|electro|compu|gamer|audio/i,{i:'i-tech',c:'#2563EB'}],
+ [/accesori|reloj|joy|bijou|carter|mochila|anteojo/i,{i:'i-acc',c:'#DB2777'}],
+ [/belleza|perfum|cosm|makeup|maquilla|uña|pelu/i,{i:'i-beauty',c:'#E11D48'}],
+ [/hogar|bazar|deco|casa|mueble|blanqueria|cocina/i,{i:'i-home2',c:'#059669'}],
+ [/regalo|navidad|souvenir/i,{i:'i-gift',c:'#DC2626'}],
+ [/deporte|fitness|futbol|gym/i,{i:'i-toy',c:'#16A34A'}]
+];
+function rubStyle(r){ for(var i=0;i<RUB_MAP.length;i++){ if(RUB_MAP[i][0].test(r)) return RUB_MAP[i][1]; } return {i:'i-tag',c:'#E80B5E'}; }
 
 function render(){
   if(!DATA||!DATA.ok){ $('app').innerHTML='<div class="empty">La feria no está disponible en este momento.</div>'; return; }
@@ -410,13 +417,12 @@ function render(){
   // barra estado
   h+=`<div class="statusbar"><div class="wrap"><span class="dot" style="background:${st.abierto?'var(--ok)':'var(--muted)'}"></span><span class="st-main">${st.abierto?'Abierto ahora':'Cerrado'}</span><span class="st-sub">· ${esc(st.sub)}</span>${st.esp?'<span class="st-nav"><svg class="ico"><use href="#i-gift"/></svg> Horarios especiales de Navidad</span>':''}</div></div>`;
   // header
-  h+=`<header class="top"><div class="wrap"><a class="brand" href="#"><img src="/logo-feria.png" alt="Feria del Litoral"></a><label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="gbuscar" placeholder="Buscar productos, locales u ofertas…" oninput="buscar(this.value)"></label><nav class="top-links"><a class="tl" href="#locales"><svg class="ico"><use href="#i-store"/></svg>Locales</a><a class="tl" href="#productos"><svg class="ico"><use href="#i-tag"/></svg>Productos</a><a class="tl" href="#horarios"><svg class="ico"><use href="#i-clock"/></svg>Horarios</a></nav><button class="btn-lito" onclick="litoAbrir()"><img src="/lito.png" alt="">Buscá con Lito</button><button class="hamb" onclick="mtoggle()" aria-label="Menú"><svg class="ico"><use href="#i-menu"/></svg></button></div></header>`;
+  h+=`<header class="top"><div class="wrap"><a class="brand" href="#"><img src="/logo-feria-nav.png" alt="Feria del Litoral"></a><label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="gbuscar" placeholder="Buscar productos, locales u ofertas…" oninput="buscar(this.value)"></label><nav class="top-links"><a class="tl" href="#locales"><svg class="ico"><use href="#i-store"/></svg>Locales</a><a class="tl" href="#productos"><svg class="ico"><use href="#i-tag"/></svg>Productos</a><a class="tl" href="#horarios"><svg class="ico"><use href="#i-clock"/></svg>Horarios</a></nav><button class="hamb" onclick="mtoggle()" aria-label="Menú"><svg class="ico"><use href="#i-menu"/></svg></button></div></header>`;
   h+=`<div class="mmenu" id="mmenu"><div class="wrap"><a href="#locales" onclick="mtoggle()"><svg class="ico"><use href="#i-store"/></svg>Locales</a><a href="#productos" onclick="mtoggle()"><svg class="ico"><use href="#i-tag"/></svg>Productos</a><a href="#regalos" onclick="mtoggle()"><svg class="ico"><use href="#i-gift"/></svg>Encontrá tu regalo</a><a href="#horarios" onclick="mtoggle()"><svg class="ico"><use href="#i-clock"/></svg>Horarios</a></div></div>`;
-  h+=`<div class="msearch"><div class="wrap"><label class="search"><svg class="ico"><use href="#i-search"/></svg><input placeholder="Buscar en la Feria…" oninput="buscar(this.value)"></label></div></div>`;
   // banner + countdown
   h+=`<section class="campaign"><div class="wrap"><div class="banner-img" ${camp?'onclick="abrirCampania()"':''}><img src="${BANNER}" alt="Navidad en Feria del Litoral"></div><div class="b-cta"><a class="bbtn p" href="#regalos"><svg class="ico"><use href="#i-gift"/></svg> Encontrá tu regalo</a><button class="bbtn g" ${camp&&_tieneHorarios(camp)?'onclick="abrirCampania()"':'onclick="document.getElementById(\'horarios\').scrollIntoView({behavior:\'smooth\'})"'}><svg class="ico"><use href="#i-clock"/></svg> Consultar horarios</button></div><div class="cdbar"><div class="cd-cap"><span class="em"><svg class="ico"><use href="#i-gift"/></svg></span><span>${esc(CD_TIT)}<small>Miércoles 23 · arranca 20:00 hs</small></span></div><div class="count" id="count"><div class="u"><div class="n" id="cd">00</div><div class="l">días</div></div><div class="u"><div class="n" id="ch">00</div><div class="l">hs</div></div><div class="u"><div class="n" id="cm">00</div><div class="l">min</div></div><div class="u"><div class="n" id="cs">00</div><div class="l">seg</div></div></div></div></div></section>`;
   // categorias
-  if(rubrosSet.length){ h+=`<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>Categorías</h2><p>Encontrá rápido lo que buscás</p></div></div><div class="cats">`+rubrosSet.slice(0,16).map(r=>`<button class="cat" onclick="setRubro('${esc(r).replace(/'/g,'&#39;')}',this,true)"><span class="ci"><svg class="ico"><use href="#${rubIcon(r)}"/></svg></span><span>${esc(r)}</span></button>`).join('')+`</div></div></section>`; }
+  if(rubrosSet.length){ h+=`<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>Categorías</h2><p>Encontrá rápido lo que buscás</p></div></div><div class="cats">`+rubrosSet.slice(0,16).map(r=>{const s=rubStyle(r);return `<button class="cat" onclick="setRubro('${esc(r).replace(/'/g,'&#39;')}',this,true)"><span class="ci" style="background:color-mix(in srgb,${s.c} 14%,#fff);color:${s.c}"><svg class="ico"><use href="#${s.i}"/></svg></span><span>${esc(r)}</span></button>`;}).join('')+`</div></div></section>`; }
   // regalos (campaña)
   const gifts=_campItems();
   if(gifts.length){ h+=`<section class="sec" id="regalos"><div class="wrap"><div class="sec-h"><div><h2>Encontrá tu regalo de Navidad</h2><p>Seleccionados por los comercios de la Feria</p></div><button class="see" onclick="abrirCampania()">Ver todo <svg class="ico"><use href="#i-arrow"/></svg></button></div><div class="pgrid">`+gifts.slice(0,10).map(giftCard).join('')+`</div></div></section>`; }
@@ -429,7 +435,7 @@ function render(){
   // directorio
   h+=`<section class="sec" id="locales"><div class="wrap"><div class="sec-h"><div><h2>Todos los locales</h2><p>El directorio completo de la Feria del Litoral</p></div></div><div class="dgrid">`+tiendas.map(dcard).join('')+`</div></div></section>`;
   // footer
-  h+=`<footer class="inst" id="horarios"><div class="wrap"><div class="fgrid"><div><img class="flogo" src="/logo-feria.png" alt="Feria del Litoral"><p class="addr">Av. Aristóbulo del Valle 8505, Santa Fe · El paseo de compras más grande del litoral.</p><div class="social"><a href="#" aria-label="Instagram"><svg class="ico"><use href="#i-ig"/></svg></a><a href="#" aria-label="Facebook"><svg class="ico"><use href="#i-fb"/></svg></a><a href="#" aria-label="WhatsApp"><svg class="ico"><use href="#i-wsp"/></svg></a></div></div><div class="fcol"><h4>Horarios</h4><span>Mié a Vie · 15 a 21 hs</span><span>Sáb y Dom · 10 a 21 hs</span><span>Lun y Mar · Cerrado</span><span style="color:var(--fucsia);font-weight:700">Navidad 19–24 · ampliados</span></div><div class="fcol"><h4>Servicios</h4><a href="#"><svg class="ico"><use href="#i-coffee"/></svg>Patio gastronómico</a><a href="#"><svg class="ico"><use href="#i-game"/></svg>Sala de juegos</a></div><div class="fcol"><h4>Visitanos</h4><a href="#"><svg class="ico"><use href="#i-pin"/></svg>Cómo llegar</a><a href="#" onclick="litoAbrir();return false"><svg class="ico"><use href="#i-spark"/></svg>Consultá con Lito</a></div></div><div class="fbot"><span>© 2026 Feria del Litoral · Santa Fe</span><span>Hecho con 💗 para nuestros locatarios</span></div></div></footer>`;
+  h+=`<footer class="inst" id="horarios"><div class="wrap"><div class="fgrid"><div><img class="flogo" src="/logo-feria-nav.png" alt="Feria del Litoral"><p class="addr">Av. Aristóbulo del Valle 8505, Santa Fe · El paseo de compras más grande del litoral.</p><div class="social"><a href="#" aria-label="Instagram"><svg class="ico"><use href="#i-ig"/></svg></a><a href="#" aria-label="Facebook"><svg class="ico"><use href="#i-fb"/></svg></a><a href="#" aria-label="WhatsApp"><svg class="ico"><use href="#i-wsp"/></svg></a></div></div><div class="fcol"><h4>Horarios</h4><span>Mié a Vie · 15 a 21 hs</span><span>Sáb y Dom · 10 a 21 hs</span><span>Lun y Mar · Cerrado</span><span style="color:var(--fucsia);font-weight:700">Navidad 19–24 · ampliados</span></div><div class="fcol"><h4>Servicios</h4><a href="#"><svg class="ico"><use href="#i-coffee"/></svg>Patio gastronómico</a><a href="#"><svg class="ico"><use href="#i-game"/></svg>Sala de juegos</a></div><div class="fcol"><h4>Visitanos</h4><a href="#"><svg class="ico"><use href="#i-pin"/></svg>Cómo llegar</a><a href="#" onclick="litoAbrir();return false"><svg class="ico"><use href="#i-spark"/></svg>Consultá con Lito</a></div></div><div class="fbot"><span>© 2026 Feria del Litoral · Santa Fe</span><span>Hecho con 💗 para nuestros locatarios</span></div></div></footer>`;
 
   $('app').innerHTML=h;
   pintarGrid(); startCountdownBar(CD_FECHA); setTimeout(_lazyImgs,30);
