@@ -141,7 +141,10 @@ input:focus{border-color:var(--nav2)}
         <div class="nom" id="tNombre"></div>
         <div class="fecha" id="tFecha"></div>
       </div>
-      <button class="salir" onclick="salir()">Salir</button>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button id="bellBtn" onclick="irNotif()" aria-label="Notificaciones" style="display:none;position:relative;background:transparent;border:1px solid var(--bd);border-radius:12px;width:40px;height:38px;font-size:17px;cursor:pointer;line-height:1">🔔<span id="bellBadge" style="position:absolute;top:-6px;right:-6px;background:var(--co);color:#fff;font-size:10px;font-weight:800;min-width:17px;height:17px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 3px">0</span></button>
+        <button class="salir" onclick="salir()">Salir</button>
+      </div>
     </div>
   </div>
   <div class="wrap">
@@ -359,6 +362,12 @@ async function portalGet(accion, params={}){
         cat:p.cat,CAT:p.cat,subcat:p.subcat,SUBCAT:p.subcat,stock:p.stock||'DISPONIBLE',STOCK:p.stock||'DISPONIBLE',orden:p.orden||0,ORDEN:p.orden||0
       }));
       const categorias=(cat.data||[]).map(c=>({id:c.id,ID:c.id,local:c.local,LOCAL:c.local,nombre:c.nombre,NOMBRE:c.nombre,padre:c.padre,PADRE:c.padre,orden:c.orden,ORDEN:c.orden}));
+      let notificaciones=[];
+      try{
+        const _h90=new Date(Date.now()-90*864e5).toISOString();
+        const _no=await _sb.from('notificaciones').select('*').eq('local',num).gte('fecha',_h90).order('fecha',{ascending:false}).limit(60);
+        if(_no && !_no.error) notificaciones=(_no.data||[]).map(n=>({id:n.id,titulo:n.titulo,cuerpo:n.cuerpo,fecha:n.fecha}));
+      }catch(e){}
       return {
         ok:true, local:num, nombre:l.nombre, alquiler:alq, alias:'feriadellitoral', clave:_limpiarNum(l.clave),
         pagado, deuda, mora, mora_original:mora, mora_saldo:mora, intereses:interes, sin_interes:sinInt,
@@ -366,6 +375,7 @@ async function portalGet(accion, params={}){
         pagos:(pg.data||[]).map(p=>{const f=p.fecha?new Date(p.fecha).toLocaleDateString('es-AR'):'';return {fecha:f,FECHA:f,monto:Number(p.monto)||0,MONTO:Number(p.monto)||0,metodo:p.metodo,METODO:p.metodo,observaciones:p.observaciones,OBSERVACIONES:p.observaciones};}),
         comprobantes:(co.data||[]).map(c=>{const f=c.fecha?new Date(c.fecha).toLocaleDateString('es-AR'):'';return {id:c.id,ID:c.id,url:c.url,URL:c.url,fecha:f,FECHA:f,estado:c.estado||'PENDIENTE',ESTADO:c.estado||'PENDIENTE',monto:Number(c.monto)||0,MONTO:Number(c.monto)||0,obs:c.obs,OBS:c.obs};}),
         avisos:(av.data||[]).map(a=>({MENSAJE:a.mensaje,FECHA:a.fecha})),
+        notificaciones,
         rubro:(ru.data&&ru.data.rubro)||'', rubro_detalle:(ru.data&&ru.data.detalle)||'', rubros:(ru.data&&ru.data.rubro)?String(ru.data.rubro).split(',').map(x=>x.trim()):[],
         promo:'', info:{},
         telefono:_limpiarNum(t.whatsapp),
@@ -534,6 +544,8 @@ function salir(){
   $('login').classList.remove('hidden');
   $('inClave').value='';
 }
+function fmtFechaNotif(iso){ try{ const d=new Date(iso); const hoy=new Date(); const hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0'); if(d.toDateString()===hoy.toDateString()) return 'Hoy '+hh+':'+mm; const ay=new Date(hoy); ay.setDate(hoy.getDate()-1); if(d.toDateString()===ay.toDateString()) return 'Ayer '+hh+':'+mm; return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})+' '+hh+':'+mm; }catch(e){ return ''; } }
+function irNotif(){ var s=document.getElementById('notifSec'); if(s) s.scrollIntoView({behavior:'smooth',block:'start'}); }
 
 // ======== RENDER ESTADO ========
 async function cargarCampBanner(){
@@ -801,6 +813,22 @@ function mostrar(d){
         + `</div></details></div>`;
     }
     try{ const nv={}; d.avisos.forEach(a=>nv[a.id]=1); localStorage.setItem('avisos_vistos_'+d.local, JSON.stringify(nv)); }catch(e){}
+  }
+
+  // 🔔 NOTIFICACIONES push (historial, últimos 3 meses)
+  if(d.notificaciones && d.notificaciones.length){
+    let nvistas={}; try{ nvistas=JSON.parse(localStorage.getItem('notif_vistas_'+d.local)||'{}'); }catch(e){}
+    const nuevas=d.notificaciones.filter(n=>!nvistas[n.id]).length;
+    html += `<div class="sec" id="notifSec" style="margin-top:16px"><div class="sec-t">🔔 Tus notificaciones${nuevas?` <span style="background:var(--co);color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;margin-left:4px">${nuevas} nueva${nuevas>1?'s':''}</span>`:''}</div>`;
+    html += '<div style="max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch">'+
+      d.notificaciones.map(function(n){ const esNueva=!nvistas[n.id]; return `<div style="background:${esNueva?'#fffbeb':'#fff'};border:1px solid ${esNueva?'#fcd34d':'var(--bd)'};border-left:4px solid ${esNueva?'#f59e0b':'#cbd5e1'};border-radius:12px;padding:12px 14px">
+        ${n.titulo?`<div style="font-weight:700;font-size:14.5px;color:var(--nav);margin-bottom:2px">${esNueva?'🔔 ':''}${esc(n.titulo)}</div>`:''}
+        <div style="font-size:14px;color:#334155;white-space:pre-wrap">${esc(n.cuerpo||'')}</div>
+        <div style="font-size:11px;color:var(--gr);margin-top:5px">${esc(fmtFechaNotif(n.fecha))}</div>
+      </div>`; }).join('')+'</div>';
+    html += '<div style="font-size:11px;color:var(--gr);text-align:center;margin-top:8px">Se guardan las notificaciones de los últimos 3 meses.</div></div>';
+    try{ const nv={}; d.notificaciones.forEach(n=>nv[n.id]=1); localStorage.setItem('notif_vistas_'+d.local, JSON.stringify(nv)); }catch(e){}
+    try{ var _bb=document.getElementById('bellBtn'), _bd=document.getElementById('bellBadge'); if(_bb){ _bb.style.display='block'; if(_bd){ if(nuevas>0){ _bd.textContent=nuevas; _bd.style.display='flex'; } else { _bd.style.display='none'; } } } }catch(e){}
   }
 
   // HERO estado

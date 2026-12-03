@@ -50,5 +50,21 @@ module.exports = async (req, res) => {
       }
     }
   }
+  // Guardar historial de notificaciones por local (para verlas en Mi Local)
+  try {
+    const nowIso = new Date().toISOString();
+    const rows = locales.map(x => parseInt(x)).filter(x => !isNaN(x)).map(l => ({
+      id: (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)),
+      local: l, titulo: titulo, cuerpo: mensaje, url: url, fecha: nowIso
+    }));
+    if (rows.length) {
+      await fetch(SUPA_URL + '/rest/v1/notificaciones', {
+        method: 'POST',
+        headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify(rows)
+      });
+    }
+  } catch (e) {}
+
   res.status(200).json({ ok:true, enviados: ok, fallidos: fail, total: subs.length });
 };
