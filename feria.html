@@ -172,10 +172,6 @@ footer.inst{background:var(--surface);border-top:1px solid var(--line);margin-to
 .social a:hover{background:var(--fucsia);border-color:var(--fucsia);color:#fff}
 .fbot{border-top:1px solid var(--line);margin-top:24px;padding-top:16px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 
-.lito-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:50}
-@media(min-width:760px){.lito-fab{bottom:calc(22px + env(safe-area-inset-bottom,0px))}}
-.lito-btn{width:62px;height:62px;border-radius:50%;background:var(--fucsia);border:3px solid #fff;box-shadow:0 10px 26px color-mix(in srgb,var(--fucsia) 42%,transparent);display:grid;place-items:center;padding:4px}
-.lito-btn img{width:100%;height:100%;object-fit:contain}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:45;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding:8px max(8px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px))}
 @media(min-width:760px){.bnav{display:none}}
 .bnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:10.5px;font-weight:600;padding:4px}
@@ -219,9 +215,6 @@ footer.inst{background:var(--surface);border-top:1px solid var(--line);margin-to
 <body>
 
 <div id="app"><div class="loading">Cargando la feria… 🛍️</div></div>
-
-<!-- Lito -->
-<div class="lito-fab"><button class="lito-btn" onclick="litoAbrir()" aria-label="Buscá con Lito"><img src="/lito.png" alt="Lito"></button></div>
 
 <!-- bottom nav -->
 <nav class="bnav">
