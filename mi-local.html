@@ -201,12 +201,46 @@ input:focus{border-color:var(--nav2)}
       <button onclick="cerrarConfigTienda()" style="background:#f1f5f9;border:none;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer">✕</button>
     </div>
     <div style="font-size:12px;color:#64748b;margin-bottom:12px">Así se ve tu tienda para los clientes. Ponele tu marca.</div>
-    <div id="cfgPortadaWrap" style="width:100%;aspect-ratio:16/7;border:2px dashed #cbd5e1;border-radius:14px;background:#f8fafc center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:14px;cursor:pointer;text-align:center;overflow:hidden" onclick="document.getElementById('cfgFile').click()">🖼️ Foto de portada (opcional)</div>
-    <input type="file" id="cfgFile" accept="image/*" style="display:none" onchange="previewPortada(this)">
-    <div id="cfgPosWrap" style="display:none;align-items:center;gap:10px;margin-top:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px 12px">
-      <span style="font-size:12px;color:#475569;font-weight:700;white-space:nowrap">↕ Encuadre</span>
-      <input type="range" id="cfgPos" min="0" max="100" value="50" step="1" style="flex:1;accent-color:#E80B5E" oninput="ajustarEncuadre(this.value)">
-      <span style="font-size:11px;color:#94a3b8;white-space:nowrap">Movés la foto para que no se corte</span>
+    <div id="cfgPortadaWrap" style="width:100%;aspect-ratio:16/7;border:2px dashed #cbd5e1;border-radius:14px;background:#f8fafc center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:14px;cursor:pointer;text-align:center;overflow:hidden" onclick="abrirEditorPortada()">🖼️ Foto de portada (opcional)</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <span style="font-size:11.5px;color:#94a3b8;font-weight:600">📐 Tamaño ideal: 1600 × 500 px (horizontal)</span>
+      <button type="button" onclick="abrirEditorPortada()" style="background:#E80B5E;color:#fff;border:none;border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer">✏️ Preparar portada</button>
+    </div>
+    <div id="edModal" style="position:fixed;inset:0;background:rgba(10,22,40,.55);z-index:100000;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:14px">
+      <div style="background:#fff;border-radius:18px;max-width:560px;width:100%;margin:18px auto;padding:18px 16px 20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+          <div style="font-weight:800;font-size:17px;color:#0a1628">✏️ Preparar portada</div>
+          <button type="button" onclick="cerrarEditorPortada()" style="background:#f1f5f9;border:none;width:32px;height:32px;border-radius:50%;font-size:15px;cursor:pointer">✕</button>
+        </div>
+        <div style="font-size:12px;color:#64748b;margin-bottom:10px">Tamaño ideal <b>1600 × 500 px</b> (horizontal). Movés la foto y hacés zoom: lo que ves es como se va a publicar.</div>
+        <canvas id="edCanvas" width="1600" height="500" style="width:100%;height:auto;display:block;border-radius:12px;background:#eef2f7;touch-action:none;cursor:grab;border:1px solid #e2e8f0"></canvas>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+          <span style="font-size:17px">🔍</span>
+          <input type="range" id="edZoom" min="0" max="100" value="50" style="flex:1;accent-color:#E80B5E" oninput="edZoom(this.value)">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button type="button" onclick="document.getElementById('edFile').click()" style="background:#0a1628;color:#fff;border:none;border-radius:9px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer">📷 Subir foto</button>
+          <button type="button" onclick="edFit('cover')" style="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:9px;padding:9px 12px;font-size:12.5px;font-weight:700;cursor:pointer">Llenar</button>
+          <button type="button" onclick="edFit('contain')" style="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:9px;padding:9px 12px;font-size:12.5px;font-weight:700;cursor:pointer">Imagen completa</button>
+        </div>
+        <input type="file" id="edFile" accept="image/*" style="display:none" onchange="edUpload(this)">
+        <div style="margin-top:13px">
+          <div style="font-size:12px;color:#64748b;font-weight:600;margin-bottom:5px">Color de fondo (para imágenes que no llenan el banner)</div>
+          <div id="edBgs" style="display:flex;gap:7px;flex-wrap:wrap"></div>
+        </div>
+        <div style="margin-top:14px">
+          <div style="font-size:12px;color:#64748b;font-weight:600;margin-bottom:6px">Vista previa</div>
+          <div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap">
+            <div><div id="edPvPc" style="width:240px;max-width:60vw;aspect-ratio:16/5;border-radius:8px;background:#eef2f7 center/cover no-repeat;border:1px solid #e2e8f0"></div><div style="font-size:10px;color:#94a3b8;text-align:center;margin-top:3px">💻 Computadora</div></div>
+            <div><div id="edPvCel" style="width:120px;aspect-ratio:16/5;border-radius:8px;background:#eef2f7 center/cover no-repeat;border:1px solid #e2e8f0"></div><div style="font-size:10px;color:#94a3b8;text-align:center;margin-top:3px">📱 Celular</div></div>
+          </div>
+        </div>
+        <div id="edMsg" style="font-size:12px;color:#64748b;margin-top:10px;min-height:14px"></div>
+        <div style="display:flex;gap:9px;margin-top:8px">
+          <button type="button" onclick="cerrarEditorPortada()" style="flex:0 0 auto;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:11px;padding:12px 16px;font-size:14px;font-weight:700;cursor:pointer">Cancelar</button>
+          <button type="button" id="edSave" onclick="guardarEditorPortada()" style="flex:1;background:#16a34a;color:#fff;border:none;border-radius:11px;padding:12px;font-size:15px;font-weight:800;cursor:pointer">Usar esta portada</button>
+        </div>
+      </div>
     </div>
     <div style="display:flex;align-items:center;gap:12px;margin-top:12px">
       <div id="cfgLogoWrap" style="width:74px;height:74px;flex:0 0 74px;border:2px dashed #cbd5e1;border-radius:14px;background:#f8fafc center/contain no-repeat;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:22px;cursor:pointer;overflow:hidden" onclick="document.getElementById('cfgLogoFile').click()">🅰️</div>
@@ -477,8 +511,6 @@ async function portalPost(accion, body={}){
       if(b.logo_quitar) upd.logo=null;
       const rr=await _sb.from('tiendas').update(upd).eq('local',num);
       if(rr.error) return {ok:false,error:rr.error.message};
-      // Encuadre de portada (columna opcional; si no existe, no rompe el guardado)
-      if(b.portada_pos!==undefined){ try{ const pr=await _sb.from('tiendas').update({portada_pos:String(b.portada_pos)}).eq('local',num); if(pr&&pr.error){} }catch(e){} }
       return {ok:true};
     }
     if(accion==='tienda_whatsapp'){ await _sb.from('tiendas').update({whatsapp:body.whatsapp}).eq('local',num); return {ok:true}; }
@@ -1116,12 +1148,7 @@ function abrirConfigTienda(){
   const pw=$('cfgPortadaWrap');
   if(c.portada_url){ pw.style.backgroundImage="url('"+c.portada_url+"')"; pw.textContent=''; }
   else { pw.style.backgroundImage=''; pw.textContent='🖼️ Foto de portada (opcional)'; }
-  // Encuadre de la portada
-  var _pos=parseInt(String(c.portada_pos||'50').replace('%',''),10); if(isNaN(_pos))_pos=50;
-  CFG_POS=_pos+'%';
-  if($('cfgPos')) $('cfgPos').value=_pos;
-  pw.style.backgroundPositionY=_pos+'%';
-  if($('cfgPosWrap')) $('cfgPosWrap').style.display = c.portada_url?'flex':'none';
+  pw.style.backgroundPositionY='center';
   const lw=$('cfgLogoWrap');
   if(lw){ if(c.logo_url){ lw.style.backgroundImage="url('"+c.logo_url+"')"; lw.textContent=''; } else { lw.style.backgroundImage=''; lw.textContent='🅰️'; } }
   CFG_LOGO_QUITAR=false;
@@ -1177,7 +1204,27 @@ async function previewLogo(input){
     m.textContent='';
   }catch(e){ m.style.color='var(--co)'; m.textContent='No pude procesar el logo. Probá otro.'; }
 }
-function ajustarEncuadre(v){ CFG_POS=(v||50)+'%'; var pw=$('cfgPortadaWrap'); if(pw) pw.style.backgroundPositionY=CFG_POS; }
+/* ───── Editor de portada (genera imagen horizontal 1600×500) ───── */
+var ED={img:null,scale:1,x:0,y:0,bg:'#ffffff',coverScale:1,containScale:1,drag:null};
+var ED_BGS=['#ffffff','#f1f5f9','#0a1628','#111827','#E80B5E','#1b7a3d','#FFCE1F'];
+function edPintarBgs(){ var w=$('edBgs'); if(!w)return; w.innerHTML=ED_BGS.map(function(c){ return '<div onclick="edSetBg(\''+c+'\')" style="width:30px;height:30px;border-radius:50%;background:'+c+';cursor:pointer;border:3px solid '+((ED.bg||'').toLowerCase()===c.toLowerCase()?'#0a1628':'#fff')+';box-shadow:0 0 0 1px #e2e8f0"></div>'; }).join(''); }
+function edSetBg(c){ ED.bg=c; edPintarBgs(); edDraw(); }
+function _edBind(){ var cv=$('edCanvas'); if(!cv||cv._bound)return; cv._bound=true;
+  cv.addEventListener('pointerdown',function(e){ if(!ED.img)return; ED.drag={sx:e.clientX,sy:e.clientY,ox:ED.x,oy:ED.y}; cv.style.cursor='grabbing'; try{cv.setPointerCapture(e.pointerId);}catch(_){} });
+  cv.addEventListener('pointermove',function(e){ if(!ED.drag)return; var f=1600/(cv.clientWidth||1); ED.x=ED.drag.ox+(e.clientX-ED.drag.sx)*f; ED.y=ED.drag.oy+(e.clientY-ED.drag.sy)*f; edDraw(); });
+  var up=function(){ ED.drag=null; cv.style.cursor='grab'; }; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+}
+function abrirEditorPortada(){ var m=$('edModal'); if(!m)return; if(m.parentNode!==document.body){ document.body.appendChild(m); } m.style.display='flex'; document.body.style.overflow='hidden'; edPintarBgs(); _edBind(); if(!ED.img){ if($('edMsg'))$('edMsg').textContent='Subí una foto para empezar.'; } edDraw(); }
+function cerrarEditorPortada(){ var m=$('edModal'); if(m)m.style.display='none'; document.body.style.overflow='hidden'; /* el modal de config sigue abierto */ }
+function edUpload(input){ var f=input.files&&input.files[0]; input.value=''; if(!f)return; if($('edMsg'))$('edMsg').textContent='Cargando foto...'; var fr=new FileReader(); fr.onload=function(){ var im=new Image(); im.onload=function(){ ED.img=im; ED.coverScale=Math.max(1600/im.naturalWidth,500/im.naturalHeight); ED.containScale=Math.min(1600/im.naturalWidth,500/im.naturalHeight); var r=im.naturalWidth/im.naturalHeight; edFit(r>=2.3?'cover':'contain'); if($('edMsg'))$('edMsg').textContent=(r>=2.3?'':'Imagen no horizontal: la centramos con fondo. Elegí un color de fondo o ajustá el zoom.'); }; im.onerror=function(){ if($('edMsg'))$('edMsg').textContent='No pude leer la imagen. Probá otra.'; }; im.src=fr.result; }; fr.readAsDataURL(f); }
+function edFit(mode){ if(!ED.img)return; ED.scale=(mode==='contain')?ED.containScale:ED.coverScale; var iw=ED.img.naturalWidth, ih=ED.img.naturalHeight; ED.x=(1600-iw*ED.scale)/2; ED.y=(500-ih*ED.scale)/2; _edSyncZoom(); edDraw(); }
+function _edRange(){ var mn=ED.containScale*0.5, mx=ED.coverScale*3; if(mx<=mn)mx=mn+1; return [mn,mx]; }
+function _edSyncZoom(){ var r=_edRange(); var v=Math.round((ED.scale-r[0])/(r[1]-r[0])*100); if(v<0)v=0; if(v>100)v=100; if($('edZoom'))$('edZoom').value=v; }
+function edZoom(v){ if(!ED.img)return; var r=_edRange(); var ns=r[0]+(Number(v)/100)*(r[1]-r[0]); var cx=800,cy=250; var ix=(cx-ED.x)/ED.scale, iy=(cy-ED.y)/ED.scale; ED.scale=ns; ED.x=cx-ix*ED.scale; ED.y=cy-iy*ED.scale; edDraw(); }
+var _edPvT=null;
+function edDraw(){ var cv=$('edCanvas'); if(!cv)return; var c=cv.getContext('2d'); c.clearRect(0,0,1600,500); c.fillStyle=ED.bg||'#fff'; c.fillRect(0,0,1600,500); if(ED.img){ c.drawImage(ED.img,ED.x,ED.y,ED.img.naturalWidth*ED.scale,ED.img.naturalHeight*ED.scale); } if(_edPvT)clearTimeout(_edPvT); _edPvT=setTimeout(_edPreviews,120); }
+function _edPreviews(){ var cv=$('edCanvas'); if(!cv)return; var u; try{ u=cv.toDataURL('image/jpeg',0.8); }catch(e){ return; } if($('edPvPc'))$('edPvPc').style.backgroundImage="url('"+u+"')"; if($('edPvCel'))$('edPvCel').style.backgroundImage="url('"+u+"')"; }
+function guardarEditorPortada(){ var cv=$('edCanvas'); if(!ED.img){ if($('edMsg'))$('edMsg').textContent='Primero subí una foto.'; return; } var durl; try{ durl=cv.toDataURL('image/jpeg',0.85); }catch(e){ if($('edMsg'))$('edMsg').textContent='No pude preparar la imagen. Subila de nuevo.'; return; } CFG_FOTO={base64:durl.split(',')[1],mime:'image/jpeg'}; var pw=$('cfgPortadaWrap'); if(pw){ pw.style.backgroundImage="url('"+durl+"')"; pw.style.backgroundPositionY='center'; pw.textContent=''; } cerrarEditorPortada(); var m=$('cfgMsg'); if(m){ m.style.color='var(--gr)'; m.textContent='Portada lista ✓ Tocá "Guardar mi página" para publicarla.'; } }
 function quitarLogo(){
   CFG_LOGO=null; CFG_LOGO_QUITAR=true;
   const lw=$('cfgLogoWrap'); if(lw){ lw.style.backgroundImage=''; lw.textContent='🅰️'; }
@@ -1195,8 +1242,7 @@ async function guardarConfigTienda(){
     cierre_tit: ($('cfgCierreTit').value||'').trim(),
     cierre_sub: ($("cfgCierreSub").value||"").trim(), carrusel_seg: Number($("cfgCarrusel").value),
     mostrar_nombre: $("cfgMostrarNombre")?$("cfgMostrarNombre").checked:true,
-    formas_pago: $("cfgFormasPago")?($("cfgFormasPago").value||"").trim():"",
-    portada_pos: CFG_POS||'50%' };
+    formas_pago: $("cfgFormasPago")?($("cfgFormasPago").value||"").trim():"" };
   if(CFG_LOGO_QUITAR) body.logo_quitar=true;
   if(CFG_FOTO){ body.base64=CFG_FOTO.base64; body.mime=CFG_FOTO.mime; }
   if(CFG_LOGO){ body.logo_base64=CFG_LOGO.base64; body.logo_mime=CFG_LOGO.mime; }
