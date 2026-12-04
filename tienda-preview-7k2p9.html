@@ -286,6 +286,33 @@ img{max-width:100%}
 @media(min-width:720px){.botnav{display:none}}
 @media(max-width:719px){.wafab{display:none!important}.app{padding-bottom:72px}}
 
+/* ═══════ Ambientación Navidad — se activa SOLO con la campaña viva (body.xmas) ═══════ */
+body.xmas{background:#FCFAF5 url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27220%27%20height%3D%27220%27%20viewBox%3D%270%200%20220%20220%27%3E%3Cg%20opacity%3D%270.07%27%3E%3Cg%20stroke%3D%27%231C5438%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20fill%3D%27none%27%3E%3Cpath%20d%3D%27M40%2060%20H92%27%2F%3E%3Cpath%20d%3D%27M52%2060%20L46%2052%20M52%2060%20L46%2068%20M64%2060%20L58%2050%20M64%2060%20L58%2070%20M76%2060%20L70%2050%20M76%2060%20L70%2070%20M88%2060%20L82%2052%20M88%2060%20L82%2068%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2798%27%20cy%3D%2760%27%20r%3D%273.2%27%20fill%3D%27%23C9A227%27%2F%3E%3C%2Fg%3E%3Cg%20opacity%3D%270.06%27%3E%3Cg%20stroke%3D%27%231C5438%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20fill%3D%27none%27%3E%3Cpath%20d%3D%27M150%20165%20H198%27%2F%3E%3Cpath%20d%3D%27M160%20165%20L154%20157%20M160%20165%20L154%20173%20M172%20165%20L166%20155%20M172%20165%20L166%20175%20M184%20165%20L178%20155%20M184%20165%20L178%20175%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%27146%27%20cy%3D%27165%27%20r%3D%273%27%20fill%3D%27%23C9A227%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") repeat}
+body.xmas .app{background:#FCFAF5}
+/* guirnalda de pino con luces cálidas en el encabezado (altura mínima) */
+.xgarland{display:none}
+body.xmas .xgarland{display:block;height:11px;margin-top:-1px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%2720%27%20viewBox%3D%270%200%20160%2020%27%3E%3Cpath%20d%3D%27M0%200%20H160%20V7%20Q150%2017%20140%207%20Q130%2017%20120%207%20Q110%2017%20100%207%20Q90%2017%2080%207%20Q70%2017%2060%207%20Q50%2017%2040%207%20Q30%2017%2020%207%20Q10%2017%200%207%20Z%27%20fill%3D%27%231C5438%27%2F%3E%3Cpath%20d%3D%27M0%200%20H160%20V5%20Q150%2013%20140%205%20Q130%2013%20120%205%20Q110%2013%20100%205%20Q90%2013%2080%205%20Q70%2013%2060%205%20Q50%2013%2040%205%20Q30%2013%2020%205%20Q10%2013%200%205%20Z%27%20fill%3D%27%232E7247%27%2F%3E%3Cg%20fill%3D%27%23F0C85A%27%3E%3Ccircle%20cx%3D%2710%27%20cy%3D%2713%27%20r%3D%271.9%27%2F%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2713%27%20r%3D%271.9%27%2F%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2713%27%20r%3D%271.9%27%2F%3E%3Ccircle%20cx%3D%2770%27%20cy%3D%2713%27%20r%3D%271.9%27%2F%3E%3Ccircle%20cx%3D%2790%27%20cy%3D%2713%27%20r%3D%271.9%27%2F%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%2713%27%20r%3D%271.9%27%2F%3E%3Ccircle%20cx%3D%27130%27%20cy%3D%2713%27%20r%3D%271.9%27%2F%3E%3Ccircle%20cx%3D%27150%27%20cy%3D%2713%27%20r%3D%271.9%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") repeat-x center/auto 20px}
+/* detalle navideño sutil en encabezados de secciones de productos */
+body.xmas .sechead h2::before,
+body.xmas .hslider .hlabel::before{content:"";display:inline-block;width:22px;height:16px;margin-right:9px;vertical-align:-2px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2722%27%20height%3D%2716%27%20viewBox%3D%270%200%2022%2016%27%3E%3Cg%20stroke%3D%27%231C5438%27%20stroke-width%3D%271.5%27%20stroke-linecap%3D%27round%27%20fill%3D%27none%27%3E%3Cpath%20d%3D%27M2%208%20H17%27%2F%3E%3Cpath%20d%3D%27M6%208%20L3.5%204.5%20M6%208%20L3.5%2011.5%20M10%208%20L7.5%203.5%20M10%208%20L7.5%2012.5%20M14%208%20L11.5%203.5%20M14%208%20L11.5%2012.5%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2719%27%20cy%3D%278%27%20r%3D%272.2%27%20fill%3D%27%23C9A227%27%2F%3E%3C%2Fsvg%3E") no-repeat center/contain}
+/* etiqueta navideña elegante en productos de la campaña */
+.xtag{position:absolute;left:9px;bottom:9px;z-index:3;display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#ECD892,#C9A227);color:#143D29;font-size:10.5px;font-weight:800;padding:3px 10px 3px 7px;border-radius:100px;box-shadow:0 2px 6px rgba(20,61,41,.25);letter-spacing:.2px}
+.xtag svg{width:12px;height:12px}
+/* barra de horarios de Navidad — verde pino, dorado y blanco */
+.xmasbar{background:#fff;border-top:2px solid #1C5438;border-bottom:1px solid #EADFBE;padding:9px 16px;text-align:center;cursor:pointer;font-weight:700;font-size:13.5px;font-family:Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;line-height:1.3;color:#1C5438}
+.xmasbar .xb-ic{width:16px;height:16px;flex:none;color:#1C5438}
+.xmasbar b{color:#1C5438;font-weight:800}
+.xmasbar .xb-dates{color:#9A7B22;font-weight:600}
+.xmasbar .xb-link{color:#B88A1E;text-decoration:underline;font-weight:800}
+.xmasbar.hoy{background:linear-gradient(90deg,#1C5438,#2E7247);color:#fff;border-top-color:#C9A227}
+.xmasbar.hoy .xb-ic{color:#F0C85A}
+.xmasbar.hoy b{color:#fff}
+.xmasbar.hoy .xb-link{color:#F0C85A}
+/* remate navideño elegante del pie */
+body.xmas .inst{position:relative}
+body.xmas .inst::before{content:"";position:absolute;top:-9px;left:50%;transform:translateX(-50%);width:120px;height:18px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27120%27%20height%3D%2718%27%20viewBox%3D%270%200%20120%2018%27%3E%3Cline%20x1%3D%278%27%20y1%3D%279%27%20x2%3D%2750%27%20y2%3D%279%27%20stroke%3D%27%23C9A227%27%20stroke-width%3D%271%27%2F%3E%3Cline%20x1%3D%2770%27%20y1%3D%279%27%20x2%3D%27112%27%20y2%3D%279%27%20stroke%3D%27%23C9A227%27%20stroke-width%3D%271%27%2F%3E%3Ccircle%20cx%3D%278%27%20cy%3D%279%27%20r%3D%271.4%27%20fill%3D%27%23C9A227%27%2F%3E%3Ccircle%20cx%3D%27112%27%20cy%3D%279%27%20r%3D%271.4%27%20fill%3D%27%23C9A227%27%2F%3E%3Cpath%20d%3D%27M60%202%20L55%2013%20H65%20Z%27%20fill%3D%27%231C5438%27%2F%3E%3Cpath%20d%3D%27M60%206%20L56.5%2013%20H63.5%20Z%27%20fill%3D%27%232E7247%27%2F%3E%3Ccircle%20cx%3D%2760%27%20cy%3D%2714.5%27%20r%3D%271.5%27%20fill%3D%27%23C9A227%27%2F%3E%3C%2Fsvg%3E") no-repeat center;background-color:#FCFAF5;padding:0 8px}
+body.xmas .instsep{background:linear-gradient(90deg,transparent,#C9A227,transparent)}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -365,6 +392,9 @@ function lighten(hex,p){try{hex=hex.replace('#','');if(hex.length===3)hex=hex.sp
 // Config de entregas: días miércoles(3) a domingo(0), corte 17hs.
 const ENTREGA={dias:[3,4,5,6,0], corte:17};
 let DATA=null, CART={}, FILTRO='', FILTRO_CAT='', FILTRO_SUB='', FILTRO_OFERTAS=false, FILTRO_DEST=false, FILTRO_NOV=false, ORDEN='';
+var CAMP_SET={};
+function _esCamp(id){ return !!CAMP_SET[String(id).replace(/\.0$/,'')]; }
+var PINE12='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 L6 11 H9 L4 18 H11 V22 H13 V18 H20 L15 11 H18 Z"></path></svg>';
 function compartirTienda(){
   const cfg=(DATA&&DATA.config)||{}; const nombre=cfg.titulo||('Local '+LOCAL);
   const url=location.origin+'/l/'+encodeURIComponent(LOCAL);
@@ -441,41 +471,32 @@ async function cargarNavidadTienda(){
     var camp=(c.data&&c.data[0])||null;
     if(!camp || !_navLive(camp)) return;
     window._campNav=camp;
-    // Sección "Encontrá tu regalo de Navidad" (productos de esta tienda en campaña)
+    document.body.classList.add('xmas');   // ambientación navideña (se apaga sola sin campaña)
+    // Productos de la campaña: se identifican dentro del catálogo (sin sección aparte, sin duplicar)
     try{
       var cp=await _sb.from('campania_productos').select('*').eq('campania_id',camp.id);
-      var mp={}; (cp.data||[]).forEach(function(x){ mp[String(x.producto_id)]=x; });
-      var regalos=(DATA.productos||[]).filter(function(p){return mp[String(p.id)];}).map(function(p){ var x=mp[String(p.id)]; var pe=Number(x.precio_especial)||0; return Object.assign({},p,{precio_camp:pe>0?pe:p.precio}); }).slice(0,12);
-      if(regalos.length) pintarRegalos(regalos, camp);
+      CAMP_SET={}; (cp.data||[]).forEach(function(x){ CAMP_SET[String(x.producto_id).replace(/\.0$/,'')]=true; });
+      if(Object.keys(CAMP_SET).length && typeof pintarGrid==='function') pintarGrid();
     }catch(e){}
     var h=[]; try{ h=JSON.parse(camp.horarios_json||'[]'); }catch(e){}
     if(!h.length) return;
     var tb=document.querySelector('.topbar');
     var bar=document.createElement('div');
+    bar.className='xmasbar';
     var _hoyN=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Cordoba'}).format(new Date());
     var _hs=[]; try{ _hs=JSON.parse(camp.horarios_json||'[]'); }catch(e){}
     var _he=_hs.filter(function(x){return x.d===_hoyN;})[0];
     var _destHoy=_he && (_he.destacado || /medianoche|00/.test(String(_he.h||'')));
-    bar.style.cssText='background:linear-gradient(135deg,#FBF6E9,#F4E7C6);color:#7A5B12;border-bottom:1px solid #E7D9B2;padding:11px 16px;text-align:center;cursor:pointer;font-weight:700;font-size:13.5px;font-family:Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;line-height:1.3';
+    var _tree='<svg class="xb-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 L6 11 H9 L4 18 H11 V22 H13 V18 H20 L15 11 H18 Z"></path></svg>';
     if(_destHoy){
-      bar.style.background='linear-gradient(135deg,#F7E7B8,#EFD488)';
-      bar.innerHTML='<span style="font-size:16px">🎄</span><b style="color:#8a1c1c">¡Hoy comprá hasta medianoche!</b><span style="color:#9a7b22;text-decoration:underline;font-weight:600">Ver horarios</span>';
+      bar.classList.add('hoy');
+      bar.innerHTML=_tree+'<b>¡Hoy comprá hasta medianoche!</b><span class="xb-link">Ver horarios</span>';
     } else {
-      bar.innerHTML='<span style="font-size:15px">🎄</span><b>Horarios especiales de Navidad</b><span style="opacity:.85;font-weight:500">· Del 19 al 24 de diciembre ·</span><span style="color:#9a7b22;text-decoration:underline;font-weight:600">Ver horarios</span>';
+      bar.innerHTML=_tree+'<b>Horarios especiales de Navidad</b><span class="xb-dates">· Del 19 al 24 de diciembre ·</span><span class="xb-link">Ver horarios</span>';
     }
     bar.onclick=verHorariosTienda;
     if(tb&&tb.parentNode){ tb.parentNode.insertBefore(bar, tb.nextSibling); } else { var ap=document.querySelector('.app'); if(ap) ap.insertAdjacentElement('afterbegin',bar); }
   }catch(e){}
-}
-function pintarRegalos(list, camp){
-  var cont=document.querySelector('.content'); if(!cont || !cont.parentNode) return;
-  if(document.querySelector('.regalos')) return;
-  var sec=document.createElement('section'); sec.className='regalos';
-  var tit=(camp&&camp.titulo_publico)?camp.titulo_publico:'Encontrá tu regalo de Navidad';
-  var nom=(DATA&&DATA.config&&DATA.config.titulo)||(DATA&&DATA.nombre)||'';
-  sec.innerHTML='<div class="rhead"><span class="rtag">🎄 Navidad</span><h2>'+esc(tit)+'</h2>'+(nom?'<p>Seleccionados para regalar en '+esc(nom)+'</p>':'')+'</div>'+
-    '<div class="rtrack">'+list.map(function(p){ var i=(DATA.productos||[]).indexOf(p); var pc=p.precio_camp||p.precio; return '<div class="rcard" onclick="abrir('+i+')">'+(p.foto_url?'<div class="rim" style="background-image:url(\''+esc(p.foto_url)+'\')"></div>':'<div class="rim">🎁</div>')+'<div class="rinfo"><div class="rt">'+esc(p.titulo)+'</div><div class="rp">'+((p.precio_antes>pc&&p.precio_antes>0)?'<span class="ra">'+money(p.precio_antes)+'</span>':'')+(pc>0?money(pc):'')+'</div></div></div>'; }).join('')+'</div>';
-  cont.parentNode.insertBefore(sec, cont);
 }
 function verHorariosTienda(){
   var c=window._campNav; if(!c) return;
@@ -537,7 +558,7 @@ function render(d){
         <button class="share-store" onclick="compartirTienda()" aria-label="Compartir"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"></line><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"></line></svg><span class="lbl">Compartir</span></button>
         <button class="cartbtn" onclick="openCart()">Mi selección <span class="n" id="cbN">0</span></button>
       </div>
-    </div>${conBuscador?`<div class="tbsearch"><span class="tbico">🔍</span><input type="text" placeholder="Buscar en la tienda..." oninput="filtrar(this.value)"></div>`:''}</div>
+    </div>${conBuscador?`<div class="tbsearch"><span class="tbico">🔍</span><input type="text" placeholder="Buscar en la tienda..." oninput="filtrar(this.value)"></div>`:''}<div class="xgarland" aria-hidden="true"></div></div>
     ${cover?`<section class="cover"><div class="cover-in banner"><img class="cover-fg" src="${esc(cover)}" alt=""></div></section>`:''}
     <section class="ficha">
       <div class="fcard">
@@ -676,7 +697,7 @@ function cardHTML(p,i){
       ? `<div class="qty"><button onclick="dec('${p.id}',event)">−</button><span>${q}</span><button onclick="inc('${p.id}',event)">+</button></div>`
       : `<button class="add" onclick="comprar('${p.id}',event)">🛒 Comprar</button>`);
   return `<div class="card">
-    <div class="ph" onclick="abrir(${i})">${p.foto_url?`<div class="im" ${bg}></div>`:'🖼️'}${agotado?`<span class="tag" style="left:9px;background:#4b5563">Agotado</span>`:(p.descuento>0?`<span class="tag off">-${p.descuento}%</span>`:'')}${p.destacado?`<span class="tag dest">★ Destacado</span>`:''}${nFotos>1?`<span class="count">📷 ${nFotos}</span>`:''}</div>
+    <div class="ph" onclick="abrir(${i})">${p.foto_url?`<div class="im" ${bg}></div>`:'🖼️'}${agotado?`<span class="tag" style="left:9px;background:#4b5563">Agotado</span>`:(p.descuento>0?`<span class="tag off">-${p.descuento}%</span>`:'')}${p.destacado?`<span class="tag dest">★ Destacado</span>`:''}${nFotos>1?`<span class="count">📷 ${nFotos}</span>`:''}${_esCamp(p.id)?`<span class="xtag">${PINE12}Navidad</span>`:''}</div>
     <div class="info">
       <div class="t" onclick="abrir(${i})">${esc(p.titulo)}</div>
       ${ultimas?`<div style="font-size:11px;color:#d97706;font-weight:800;margin-top:3px">🔥 ¡Últimas unidades!</div>`:''}
