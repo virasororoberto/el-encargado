@@ -390,6 +390,7 @@ const MENU_PC = [
     {id:'plantilla', ic:'📝', label:'Plantilla de contrato', fn:'rPlantillaContrato'},
     {id:'cambiar', ic:'🔄', label:'Cambiar inquilino', fn:'rCambiar'},
     {id:'auditoria', ic:'🧾', label:'Auditoría', fn:'rAuditoria'},
+    {id:'seguridad', ic:'🛡️', label:'Seguridad y personal', fn:'irSeguridad'},
     {id:'mensajeevento', ic:'📣', label:'Mensaje de evento', fn:'rCampanias'},
     {id:'campaniascom', ic:'❤️', label:'Campañas comerciales', fn:'rCampaniasAdmin'},
     {id:'pushestado', ic:'🔔', label:'Estado de avisos', fn:'rPushEstado'},
@@ -410,6 +411,7 @@ const _SBU='https://gygjvlrudrqtwoqblywj.supabase.co';
 const _SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5Z2p2bHJ1ZHJxdHdvcWJseXdqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkzMDAwMjEsImV4cCI6MjEwNDg3NjAyMX0.BJGAV_csE4bQYJX9Jgdik8ZLlLgT028lW7g8Pd_zhlo';
 const _sb=supabase.createClient(_SBU,_SBK);
 const _uid=()=>'xxxxxxxx'.replace(/x/g,()=>((Math.random()*16)|0).toString(16));
+function irSeguridad(){ location.href='seguridad-admin.html'; }
 const _lim=v=>v==null?'':String(v).trim().replace(/\.0+$/,'');
 function _D(o){const r={};for(const k in o){r[k]=o[k];r[k.toLowerCase()]=o[k];r[k.toUpperCase()]=o[k];}return r;}
 function _mesRango(){const h=new Date(),y=h.getFullYear(),m=h.getMonth()+1;return{desde:`${y}-${String(m).padStart(2,'0')}-01`,hasta:`${m===12?y+1:y}-${String(m===12?1:m+1).padStart(2,'0')}-01`,dia:h.getDate()};}
