@@ -519,17 +519,6 @@ function serviciosHTML(cfg){
   if(!out.length) return '';
   return '<div class="trust">'+out.join('')+'</div>';
 }
-function ajustarCover(img){
-  try{
-    var sec=document.getElementById('coverSec'); var box=img.parentNode; if(!box) return;
-    var r=(img.naturalWidth||1)/(img.naturalHeight||1);
-    if(r>=2.3){ box.classList.add('banner'); box.classList.remove('compact'); if(sec) sec.style.display=''; return; }
-    // No es horizontal (cuadrada/vertical): sin banner grande. Cabecera compacta: usar como avatar si no hay logo.
-    if(sec) sec.remove();
-    var av=document.getElementById('fAvatar');
-    if(av && av.getAttribute('data-haslogo')!=='1'){ av.innerHTML='<img class="flogo" src="'+img.getAttribute('src')+'" alt="">'; }
-  }catch(e){}
-}
 function render(d){
   const cfg=d.config||{}; const prods=d.productos||[];
   const titulo=(cfg.titulo||d.nombre||('Local '+d.local));
@@ -549,7 +538,7 @@ function render(d){
         <button class="cartbtn" onclick="openCart()">Mi selección <span class="n" id="cbN">0</span></button>
       </div>
     </div>${conBuscador?`<div class="tbsearch"><span class="tbico">🔍</span><input type="text" placeholder="Buscar en la tienda..." oninput="filtrar(this.value)"></div>`:''}</div>
-    ${cover?`<section class="cover" id="coverSec" style="display:none"><div class="cover-in banner"><img class="cover-fg" src="${esc(cover)}" alt="" onload="ajustarCover(this)"></div></section>`:''}
+    ${cover?`<section class="cover"><div class="cover-in banner"><img class="cover-fg" src="${esc(cover)}" alt=""></div></section>`:''}
     <section class="ficha">
       <div class="fcard">
         <div class="fleft">
