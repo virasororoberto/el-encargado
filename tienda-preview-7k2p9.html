@@ -66,6 +66,8 @@ img{max-width:100%}
 .ficha{max-width:1040px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 2px}
 .fcard{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .fleft{display:flex;align-items:center;gap:14px;flex:1 1 auto;min-width:0}
+.favatar{flex:none;display:flex}
+.favatar:empty{display:none}
 .flogo{width:66px;height:66px;flex:none;object-fit:contain;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:6px;box-shadow:var(--shadow-sm)}
 .finfo{min-width:0}
 .fname{font-family:var(--head);font-weight:800;font-size:clamp(22px,5vw,30px);line-height:1.08;letter-spacing:-.5px;margin:0;color:var(--ink)}
@@ -85,15 +87,13 @@ img{max-width:100%}
 }
 .chip svg{width:15px;height:15px;flex:none;color:var(--ac)}
 
-/* delivery band */
-.delivband{background:var(--surface-2);border-bottom:1px solid var(--bd);text-align:center}
-.delivband .in{max-width:680px;margin:0 auto;padding:11px 22px 12px}
-.hook{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
-.hook .moto{font-size:21px}
-.hook .big{font-family:var(--head);font-weight:800;font-size:clamp(16px,4.5vw,21px);letter-spacing:-.3px;color:var(--ink)}
-.subhook{font-size:13px;color:var(--muted);margin-top:4px}
-.live{display:inline-flex;align-items:center;gap:8px;margin-top:10px;background:var(--wa);color:#fff;font-weight:700;font-size:13px;padding:8px 15px;border-radius:100px}
-.live .dot{width:8px;height:8px;border-radius:50%;background:#fff;animation:pulse 1.3s ease-in-out infinite}
+/* delivery band (compacta, 1 línea) */
+.delivband{background:var(--surface-2);border-bottom:1px solid var(--bd)}
+.delivband .in{max-width:980px;margin:0 auto;padding:8px max(14px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap}
+.delivband .moto{font-size:17px;line-height:1}
+.delivband .dtitle{font-family:var(--head);font-weight:800;font-size:14px;letter-spacing:-.2px;color:var(--ink)}
+.live{display:inline-flex;align-items:center;gap:7px;background:var(--wa);color:#fff;font-weight:700;font-size:12.5px;padding:6px 12px;border-radius:100px}
+.live .dot{width:7px;height:7px;border-radius:50%;background:#fff;animation:pulse 1.3s ease-in-out infinite}
 .live.off{background:var(--card);color:var(--muted);border:1px solid var(--bd)}
 .live.off .dot{background:var(--ac)}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.6)}}
@@ -511,15 +511,25 @@ function _svcIcon(t){ t=(t||'').toLowerCase();
 function _esEnvio(t){ t=(t||'').toLowerCase(); return /env[ií]o|entrega|delivery|despacho|domicilio|moto|cadet/.test(t); }
 function _esGenerico(t){ t=(t||'').toLowerCase(); return /compr[aá] con confianza|atenci[oó]n por whatsapp/.test(t); }
 function serviciosHTML(cfg){
-  var entregaOn=(cfg.entrega_on!==false);
   var chips=(cfg.chips&&cfg.chips.length)?cfg.chips.slice():[];
   chips=chips.filter(function(c){ return !_esGenerico(c); });
-  chips=chips.filter(function(c){ return entregaOn || !_esEnvio(c); });
+  // El envío ya se muestra en la barra de entregas: no duplicarlo acá.
+  chips=chips.filter(function(c){ return !_esEnvio(c); });
   var out=chips.map(function(c){ var txt=_limpiaChip(c)||String(c); return '<div class="chip">'+_svcIcon(c)+'<span>'+esc(txt)+'</span></div>'; });
   if(!out.length) return '';
   return '<div class="trust">'+out.join('')+'</div>';
 }
-function ajustarCover(img){ try{ var box=img.parentNode; if(!box) return; var r=(img.naturalWidth||1)/(img.naturalHeight||1); if(r>=2.3){ box.classList.add('banner'); box.classList.remove('compact'); } else { box.classList.add('compact'); box.classList.remove('banner'); } }catch(e){} }
+function ajustarCover(img){
+  try{
+    var sec=document.getElementById('coverSec'); var box=img.parentNode; if(!box) return;
+    var r=(img.naturalWidth||1)/(img.naturalHeight||1);
+    if(r>=2.3){ box.classList.add('banner'); box.classList.remove('compact'); if(sec) sec.style.display=''; return; }
+    // No es horizontal (cuadrada/vertical): sin banner grande. Cabecera compacta: usar como avatar si no hay logo.
+    if(sec) sec.remove();
+    var av=document.getElementById('fAvatar');
+    if(av && av.getAttribute('data-haslogo')!=='1'){ av.innerHTML='<img class="flogo" src="'+img.getAttribute('src')+'" alt="">'; }
+  }catch(e){}
+}
 function render(d){
   const cfg=d.config||{}; const prods=d.productos||[];
   const titulo=(cfg.titulo||d.nombre||('Local '+d.local));
@@ -539,11 +549,11 @@ function render(d){
         <button class="cartbtn" onclick="openCart()">Mi selección <span class="n" id="cbN">0</span></button>
       </div>
     </div>${conBuscador?`<div class="tbsearch"><span class="tbico">🔍</span><input type="text" placeholder="Buscar en la tienda..." oninput="filtrar(this.value)"></div>`:''}</div>
-    ${cover?`<section class="cover"><div class="cover-in banner"><img class="cover-fg" src="${esc(cover)}" alt="" onload="ajustarCover(this)"></div></section>`:`<div class="cover-plain"><i></i></div>`}
+    ${cover?`<section class="cover" id="coverSec" style="display:none"><div class="cover-in banner"><img class="cover-fg" src="${esc(cover)}" alt="" onload="ajustarCover(this)"></div></section>`:''}
     <section class="ficha">
       <div class="fcard">
         <div class="fleft">
-          ${cfg.logo_url?`<img class="flogo" src="${esc(cfg.logo_url)}" alt="${esc(titulo)}">`:''}
+          <div class="favatar" id="fAvatar" data-haslogo="${cfg.logo_url?'1':'0'}">${cfg.logo_url?`<img class="flogo" src="${esc(cfg.logo_url)}" alt="${esc(titulo)}">`:''}</div>
           <div class="finfo">
             ${cfg.mostrar_nombre!==false?`<h1 class="fname">${esc(titulo)}</h1>`:''}
             ${rub?`<div class="frub">${esc(rub)}</div>`:''}
@@ -559,9 +569,8 @@ function render(d){
     </section>
     ${cfg.entrega_on!==false ? `
     <section class="delivband"><div class="in">
-      <div class="hook"><span class="moto">🛵</span><span class="big">${esc(cfg.entrega_tit||'ENTREGAS EN EL DÍA')}</span></div>
-      ${cfg.entrega_sub?`<div class="subhook">${esc(cfg.entrega_sub)}</div>`:''}
-      <div id="delivLive"></div>
+      <span class="moto">🛵</span><span class="dtitle">${esc(cfg.entrega_tit||'Entregas en el día')}</span>
+      <span id="delivLive"></span>
     </div></section>` : ''}
     ${serviciosHTML(cfg)}
     ${heroSliderHTML(prods)}
@@ -584,8 +593,6 @@ function render(d){
         <div class="instname">${esc(titulo)}</div>
         <div class="instrows">
           <div class="irow"><span>🏬</span><span>Local N° ${esc(String(d.local))}${rub?' · '+esc(rub):''}</span></div>
-          ${igUrl?`<div class="irow"><span>📸</span><a href="${esc(igUrl)}" target="_blank" rel="noopener">${esc(igHandle)}</a></div>`:''}
-          ${wa?`<div class="irow"><span>💬</span><a href="https://wa.me/${wa}" target="_blank">WhatsApp</a></div>`:''}
           <div class="irow"><span>📍</span><span>${esc(dir)}</span></div>
           <div class="irow"><span>🕒</span><span id="feriaEstadoFoot">—</span></div>
           ${cfg.formas_pago?`<div class="irow"><span>💳</span><span>${esc(cfg.formas_pago)}</span></div>`:''}
