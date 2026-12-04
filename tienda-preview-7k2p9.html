@@ -52,12 +52,15 @@ img{max-width:100%}
 .cartbtn:active{transform:scale(.96)}
 .cartbtn .n{background:rgba(255,255,255,.25);border-radius:100px;min-width:20px;text-align:center;padding:1px 6px;font-size:12px;font-weight:800}
 
-/* portada: imagen COMPLETA (contain), con fondo desenfocado de la propia imagen */
-.cover{position:relative;max-width:1180px;margin:0 auto;aspect-ratio:16/6;max-height:340px;overflow:hidden;background:var(--surface-2)}
-.cover .cover-blur{position:absolute;inset:0;background:center/cover no-repeat;filter:blur(26px) saturate(1.15);transform:scale(1.18)}
-.cover .cover-fg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1}
-.cover-plain{width:100%;height:12px;background:linear-gradient(135deg,var(--fucsia),var(--fucsia-deep))}
-@media(max-width:620px){ .cover{aspect-ratio:16/9} }
+/* portada: banner horizontal 1600x500 (16/5), de extremo a extremo del ancho del contenido */
+.cover{max-width:1040px;margin:14px auto 0;padding:0 max(16px,env(safe-area-inset-left,0px))}
+.cover-in{position:relative;border-radius:16px;overflow:hidden;background:var(--surface-2);aspect-ratio:16/5}
+.cover-fg{display:block;width:100%;height:100%}
+.cover-in.banner .cover-fg{object-fit:cover}
+.cover-in.compact{aspect-ratio:16/6;max-height:280px}
+.cover-in.compact .cover-fg{object-fit:contain}
+.cover-plain{max-width:1040px;margin:14px auto 0;padding:0 max(16px,env(safe-area-inset-left,0px))}
+.cover-plain i{display:block;height:10px;border-radius:8px;background:linear-gradient(135deg,var(--fucsia),var(--fucsia-deep))}
 
 /* ficha comercial moderna, alineada a la izquierda */
 .ficha{max-width:1040px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 2px}
@@ -516,6 +519,7 @@ function serviciosHTML(cfg){
   if(!out.length) return '';
   return '<div class="trust">'+out.join('')+'</div>';
 }
+function ajustarCover(img){ try{ var box=img.parentNode; if(!box) return; var r=(img.naturalWidth||1)/(img.naturalHeight||1); if(r>=2.3){ box.classList.add('banner'); box.classList.remove('compact'); } else { box.classList.add('compact'); box.classList.remove('banner'); } }catch(e){} }
 function render(d){
   const cfg=d.config||{}; const prods=d.productos||[];
   const titulo=(cfg.titulo||d.nombre||('Local '+d.local));
@@ -535,7 +539,7 @@ function render(d){
         <button class="cartbtn" onclick="openCart()">Mi selección <span class="n" id="cbN">0</span></button>
       </div>
     </div>${conBuscador?`<div class="tbsearch"><span class="tbico">🔍</span><input type="text" placeholder="Buscar en la tienda..." oninput="filtrar(this.value)"></div>`:''}</div>
-    ${cover?`<section class="cover"><div class="cover-blur" style="background-image:url('${esc(cover)}')"></div><img class="cover-fg" src="${esc(cover)}" alt=""></section>`:`<div class="cover-plain"></div>`}
+    ${cover?`<section class="cover"><div class="cover-in banner"><img class="cover-fg" src="${esc(cover)}" alt="" onload="ajustarCover(this)"></div></section>`:`<div class="cover-plain"><i></i></div>`}
     <section class="ficha">
       <div class="fcard">
         <div class="fleft">
