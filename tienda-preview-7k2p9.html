@@ -367,9 +367,31 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;',
 function money(n){n=Number(n)||0;return '$'+Math.round(n).toLocaleString('es-AR');}
 function qs(k){return new URLSearchParams(location.search).get(k);}
 function getParams(){
-  var local=qs('local'), prod=qs('prod');
-  if(!local){ var m=location.pathname.match(/\/l\/([^\/]+)(?:\/([^\/]+))?/); if(m){ local=decodeURIComponent(m[1]); if(m[2]) prod=decodeURIComponent(m[2]); } }
-  return {local:local, prod:prod};
+  var local=qs('local'), prod=qs('prod'), slug=qs('slug');
+  var path=location.pathname||'';
+  var ml=path.match(/^\/l\/([^\/]+)(?:\/([^\/]+))?\/?$/);
+  if(ml){ if(!local) local=decodeURIComponent(ml[1]); if(ml[2]&&!prod) prod=decodeURIComponent(ml[2]); return {local:local, prod:prod, slug:null}; }
+  if(!local && !slug){
+    var ms=path.match(/^\/([^\/]+)(?:\/([^\/]+))?\/?$/);
+    if(ms){ var seg=decodeURIComponent(ms[1]);
+      if(seg && seg.indexOf('.')<0 && !/^(feria|admin|mi-local|tienda|l|ic|api|assets|sw)$/i.test(seg)){ slug=seg; if(ms[2]&&!prod) prod=decodeURIComponent(ms[2]); }
+    }
+  }
+  return {local:local, prod:prod, slug:slug};
+}
+function _slugify(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,''); }
+function _tiendaSlug(){ var cfg=(DATA&&DATA.config)||{}; return _slugify(cfg.titulo||(DATA&&DATA.nombre)||''); }
+async function resolverSlug(slug){
+  slug=_slugify(slug); if(!slug) return null;
+  try{
+    var r=await _sb.from('tiendas').select('local,titulo').eq('autorizado',true);
+    var rows=(r.data||[]);
+    for(var i=0;i<rows.length;i++){ if(rows[i].titulo && _slugify(rows[i].titulo)===slug) return String(rows[i].local).replace(/\.0$/,''); }
+    var lc=await _sb.from('locales').select('local,nombre');
+    var lr=(lc.data||[]);
+    for(var j=0;j<lr.length;j++){ var nm=String(lr[j].nombre||'').replace(/^\d+\s*-\s*/,''); if(nm && _slugify(nm)===slug) return String(lr[j].local).replace(/\.0$/,''); }
+  }catch(e){}
+  return null;
 }
 function waNum(raw){let w=String(raw||'').replace(/[^\d]/g,'');if(!w)return '';if(w.indexOf('54')!==0)w='549'+w;return w;}
 function lighten(hex,p){try{hex=hex.replace('#','');if(hex.length===3)hex=hex.split('').map(c=>c+c).join('');let r=parseInt(hex.substr(0,2),16),g=parseInt(hex.substr(2,2),16),b=parseInt(hex.substr(4,2),16);r=Math.round(r*(1-p));g=Math.round(g*(1-p));b=Math.round(b*(1-p));return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){return '#'+hex;}}
@@ -381,14 +403,16 @@ var CAMP_SET={};
 function _esCamp(id){ return !!CAMP_SET[String(id).replace(/\.0$/,'')]; }
 function compartirTienda(){
   const cfg=(DATA&&DATA.config)||{}; const nombre=cfg.titulo||('Local '+LOCAL);
-  const url=location.origin+'/l/'+encodeURIComponent(LOCAL);
+  const sl=_tiendaSlug();
+  const url=location.origin+(sl?('/'+sl):('/l/'+encodeURIComponent(LOCAL)));
   if(navigator.share){ navigator.share({title:nombre, text:'Mirá la tienda de '+nombre+' 🛍️', url:url}).catch(()=>{}); }
   else if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(()=>alert('Link copiado:\n'+url)).catch(()=>prompt('Copiá el link:',url)); }
   else prompt('Copiá el link:',url);
 }
-const LOCAL=getParams().local;
+let LOCAL=getParams().local;
 
 async function cargar(){
+  if(!LOCAL){ var _p=getParams(); if(_p.slug){ LOCAL=await resolverSlug(_p.slug); } }
   if(!LOCAL){ $('app').innerHTML='<div style=\"max-width:420px;margin:60px auto;padding:24px;text-align:center\"><img src=\"/logo-feria-nav.png\" style=\"height:72px;margin-bottom:14px\"><h2 style=\"font-family:Poppins,sans-serif;font-weight:800\">Ver una tienda</h2><p style=\"color:#6E6676\">Ingresá el número de local para ver su tienda con el diseño nuevo.</p><input id=\"lpick\" inputmode=\"numeric\" placeholder=\"N° de local\" style=\"width:100%;padding:13px;border:1.5px solid #EBE4EA;border-radius:12px;text-align:center;font-size:16px;margin-top:10px\" onkeydown=\"if(event.key===String.fromCharCode(69,110,116,101,114)){var v=this.value.trim();if(v)location.search=String.fromCharCode(63)+\'local=\'+encodeURIComponent(v);}\"><button onclick=\"var v=document.getElementById(String.fromCharCode(108,112,105,99,107)).value.trim();if(v)location.search=String.fromCharCode(63)+\'local=\'+encodeURIComponent(v)\" style=\"width:100%;margin-top:10px;background:#E80B5E;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:700;font-size:15px\">Ver tienda</button></div>'; return; }
   try{
     const d=await tiendaPublicaSB(LOCAL); DATA=d;
@@ -744,7 +768,8 @@ function syncSheetQty(id){
 function cerrar(){ $('ov').classList.remove('on'); document.body.style.overflow=''; }
 function compartirProd(id){
   const p=(DATA.productos||[]).find(x=>x.id===id); if(!p)return;
-  const url=location.origin+'/l/'+encodeURIComponent(LOCAL)+'/'+encodeURIComponent(id);
+  const sl=_tiendaSlug();
+  const url=location.origin+(sl?('/'+sl):('/l/'+encodeURIComponent(LOCAL)))+'/'+encodeURIComponent(id);
   const txt=p.titulo;
   if(navigator.share){ navigator.share({title:p.titulo,text:txt,url:url}).catch(()=>{}); }
   else if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(()=>alert('Link copiado:\n'+url)).catch(()=>prompt('Copiá el link:',url)); }

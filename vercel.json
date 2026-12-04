@@ -2,6 +2,8 @@
   "rewrites": [
     { "source": "/", "destination": "/feria.html" },
     { "source": "/l/:local/:prod", "destination": "/tienda.html?local=:local&prod=:prod" },
-    { "source": "/l/:local", "destination": "/tienda.html?local=:local" }
+    { "source": "/l/:local", "destination": "/tienda.html?local=:local" },
+    { "source": "/:slug/:prod", "destination": "/tienda.html?slug=:slug&prod=:prod" },
+    { "source": "/:slug", "destination": "/tienda.html?slug=:slug" }
   ]
 }
