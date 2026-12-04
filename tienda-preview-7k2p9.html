@@ -42,38 +42,36 @@ img{max-width:100%}
 .topbar{position:sticky;top:0;z-index:45;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(150%) blur(12px);border-bottom:1px solid var(--bd)}
 .topbar .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:9px max(14px,env(safe-area-inset-left,0px))}
 .toferia{display:flex;align-items:center;flex:none;text-decoration:none}
-.toferia img{height:34px;width:auto;display:block}
+.toferia img{height:41px;width:auto;display:block}
 .brand{font-family:var(--head);font-weight:700;font-size:15.5px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;padding-left:4px;border-left:1px solid var(--bd);margin-left:2px}
 .share-store{display:inline-flex;align-items:center;gap:6px;background:var(--surface);color:var(--ink);border:1px solid var(--bd);border-radius:100px;padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:var(--body);flex:none}
 .share-store:hover{border-color:var(--ac)}
-.cartbtn{display:flex;align-items:center;gap:8px;background:var(--ac);color:#fff;border:none;border-radius:100px;padding:9px 15px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:var(--body);transition:transform .12s;flex:none}
+.cartbtn{display:flex;align-items:center;gap:8px;background:var(--fucsia);color:#fff;border:none;border-radius:100px;padding:9px 15px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:var(--body);transition:transform .12s;flex:none}
 .cartbtn:active{transform:scale(.96)}
 .cartbtn .n{background:rgba(255,255,255,.25);border-radius:100px;min-width:20px;text-align:center;padding:1px 6px;font-size:12px;font-weight:800}
 
 /* portada limpia (exclusiva del comercio) */
 .cover{max-width:1180px;margin:0 auto}
 .cover-img{width:100%;aspect-ratio:16/7;max-height:300px;background:#eef0f3 center/cover no-repeat}
-.cover-plain{width:100%;height:14px;background:linear-gradient(135deg,var(--ac),var(--ac-deep))}
-/* ficha comercial compacta (debajo de la portada) */
-.ficha{max-width:1040px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px))}
-.fcard{position:relative;background:var(--card);border:1px solid var(--bd);border-radius:18px;box-shadow:var(--shadow);text-align:center;padding:20px 22px 18px}
-.fcard.over{margin-top:-34px}
-.fcard.haslogo{padding-top:54px}
-.flogo{position:absolute;top:-34px;left:50%;transform:translateX(-50%);width:84px;height:84px;object-fit:contain;background:#fff;border:1px solid var(--bd);border-radius:20px;padding:7px;box-shadow:var(--shadow)}
-.fname{font-family:var(--head);font-weight:800;font-size:clamp(21px,5.2vw,30px);line-height:1.1;letter-spacing:-.5px;margin:0;color:var(--ink)}
-.fmeta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:11px}
-.fdesc{font-size:14px;color:var(--muted);line-height:1.5;margin:12px auto 0;max-width:560px;white-space:pre-wrap}
-.mpill{display:inline-flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--bd);color:var(--ink);font-size:12.5px;font-weight:700;padding:6px 13px;border-radius:100px;text-decoration:none;line-height:1.2}
-.mpill.soft{color:var(--muted)}
-.mpill.rubro{background:color-mix(in srgb,var(--ac) 10%,#fff);border-color:color-mix(in srgb,var(--ac) 25%,var(--bd));color:var(--ac-deep)}
-.mpill.ig{color:var(--ac)}
-.mpill.ig svg{width:14px;height:14px;color:var(--ac)}
+.cover-plain{width:100%;height:12px;background:linear-gradient(135deg,var(--fucsia),var(--fucsia-deep))}
+/* ficha comercial debajo de la portada (sin recuadro) */
+.ficha{max-width:720px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-left,0px)) 4px;text-align:center}
+.verlocales{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:12.5px;font-weight:700;text-decoration:none;margin-bottom:10px}
+.verlocales svg{width:14px;height:14px}
+.verlocales:hover{color:var(--fucsia)}
+.flogo{display:block;width:74px;height:74px;object-fit:contain;background:#fff;border:1px solid var(--bd);border-radius:18px;padding:7px;box-shadow:var(--shadow-sm);margin:0 auto 10px}
+.fname{font-family:var(--head);font-weight:800;font-size:clamp(22px,5.5vw,32px);line-height:1.1;letter-spacing:-.5px;margin:0;color:var(--ink)}
+.fline{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:9px;font-size:13px;font-weight:600;color:var(--muted)}
+.fline a{color:var(--ac);text-decoration:none;display:inline-flex;align-items:center;gap:4px;font-weight:700}
+.fline a svg{width:13px;height:13px}
+.fline .dot{opacity:.45}
+.fdesc{font-size:14px;color:var(--muted);line-height:1.5;margin:11px auto 0;max-width:560px;white-space:pre-wrap}
 .chip svg{width:15px;height:15px;flex:none;color:var(--ac)}
 @media(min-width:720px){ .cover-img{aspect-ratio:16/5} }
 
 /* delivery band */
 .delivband{background:var(--surface-2);border-bottom:1px solid var(--bd);text-align:center}
-.delivband .in{max-width:680px;margin:0 auto;padding:15px 22px 17px}
+.delivband .in{max-width:680px;margin:0 auto;padding:11px 22px 12px}
 .hook{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
 .hook .moto{font-size:21px}
 .hook .big{font-family:var(--head);font-weight:800;font-size:clamp(16px,4.5vw,21px);letter-spacing:-.3px;color:var(--ink)}
@@ -85,11 +83,11 @@ img{max-width:100%}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.6)}}
 
 /* trust chips */
-.trust{max-width:900px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:16px 16px 2px}
+.trust{max-width:900px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px 16px 2px}
 .chip{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--bd);border-radius:100px;padding:8px 14px;font-size:12.5px;font-weight:600;color:var(--ink);box-shadow:var(--shadow-sm)}
 
 /* hero slider */
-.hslider{max-width:1040px;margin:18px auto 2px;padding:0 max(14px,env(safe-area-inset-left,0px))}
+.hslider{max-width:1040px;margin:12px auto 2px;padding:0 max(14px,env(safe-area-inset-left,0px))}
 .hslider .hlabel{font-family:var(--head);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);text-align:center;margin-bottom:10px}
 .hslider .htrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;scrollbar-width:none;scroll-behavior:smooth}
 .hslider .htrack::-webkit-scrollbar{display:none}
@@ -113,8 +111,8 @@ img{max-width:100%}
 .fsub.on{background:var(--ink);border-color:var(--ink);color:#fff}
 
 /* catalog */
-.content{max-width:1040px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-left,0px)) 40px}
-.sechead{text-align:center;margin:6px 0 20px}
+.content{max-width:1040px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 40px}
+.sechead{text-align:center;margin:2px 0 14px}
 .eyebrow{font-family:var(--head);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted)}
 .sechead h2{font-family:var(--head);font-weight:800;font-size:23px;letter-spacing:-.4px;margin:4px 0 0}
 .search{max-width:360px;margin:14px auto 0}
@@ -228,7 +226,7 @@ img{max-width:100%}
 .forden{flex:0 0 auto;margin-left:auto;border:1px solid var(--bd);border-radius:100px;padding:8px 12px;font-size:12.5px;font-weight:600;color:var(--ink);background:var(--card);font-family:var(--body);cursor:pointer}
 
 /* regalos de Navidad */
-.regalos{max-width:1040px;margin:4px auto 0;padding:14px max(16px,env(safe-area-inset-left,0px)) 4px}
+.regalos{max-width:1040px;margin:2px auto 0;padding:10px max(16px,env(safe-area-inset-left,0px)) 2px}
 .regalos .rhead{text-align:center;margin-bottom:14px}
 .regalos .rtag{display:inline-block;background:linear-gradient(135deg,#F7E7B8,#EFD488);color:#8a1c1c;font-size:11px;font-weight:800;padding:4px 12px;border-radius:100px;letter-spacing:.3px}
 .regalos .rhead h2{font-family:var(--head);font-weight:800;font-size:22px;letter-spacing:-.4px;margin:9px 0 2px}
@@ -523,15 +521,14 @@ function render(d){
       </div>
     </div>${conBuscador?`<div class="tbsearch"><span class="tbico">🔍</span><input type="text" placeholder="Buscar en la tienda..." oninput="filtrar(this.value)"></div>`:''}</div>
     <section class="cover">
-      ${cover?`<div class="cover-img" style="background-image:url('${esc(cover)}')"></div>`:`<div class="cover-plain"></div>`}
+      ${cover?`<div class="cover-img" style="background-image:url('${esc(cover)}');background-position:center ${esc(cfg.portada_pos||'center')}"></div>`:`<div class="cover-plain"></div>`}
     </section>
     <section class="ficha">
-      <div class="fcard${cover?' over':''}${cfg.logo_url?' haslogo':''}">
-        ${cfg.logo_url?`<img class="flogo" src="${esc(cfg.logo_url)}" alt="${esc(titulo)}">`:''}
-        ${cfg.mostrar_nombre!==false?`<h1 class="fname">${esc(titulo)}</h1>`:''}
-        <div class="fmeta">${rub?`<span class="mpill rubro">${esc(rub)}</span>`:''}<span class="mpill soft">Local N° ${esc(String(d.local))}</span>${igUrl?`<a class="mpill ig" href="${esc(igUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"></circle></svg>${esc(igHandle)}</a>`:''}</div>
-        ${cfg.descripcion?`<p class="fdesc">${esc(cfg.descripcion)}</p>`:''}
-      </div>
+      <a class="verlocales" href="/feria.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>Ver todos los locales</a>
+      ${cfg.logo_url?`<img class="flogo" src="${esc(cfg.logo_url)}" alt="${esc(titulo)}">`:''}
+      ${cfg.mostrar_nombre!==false?`<h1 class="fname">${esc(titulo)}</h1>`:''}
+      <div class="fline">${rub?`<span>${esc(rub)}</span><span class="dot">·</span>`:''}<span>Local N° ${esc(String(d.local))}</span>${igUrl?`<span class="dot">·</span><a href="${esc(igUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"></circle></svg>${esc(igHandle)}</a>`:''}</div>
+      ${cfg.descripcion?`<p class="fdesc">${esc(cfg.descripcion)}</p>`:''}
     </section>
     ${cfg.entrega_on!==false ? `
     <section class="delivband"><div class="in">
