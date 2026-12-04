@@ -203,6 +203,11 @@ input:focus{border-color:var(--nav2)}
     <div style="font-size:12px;color:#64748b;margin-bottom:12px">Así se ve tu tienda para los clientes. Ponele tu marca.</div>
     <div id="cfgPortadaWrap" style="width:100%;aspect-ratio:16/7;border:2px dashed #cbd5e1;border-radius:14px;background:#f8fafc center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:14px;cursor:pointer;text-align:center;overflow:hidden" onclick="document.getElementById('cfgFile').click()">🖼️ Foto de portada (opcional)</div>
     <input type="file" id="cfgFile" accept="image/*" style="display:none" onchange="previewPortada(this)">
+    <div id="cfgPosWrap" style="display:none;align-items:center;gap:10px;margin-top:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px 12px">
+      <span style="font-size:12px;color:#475569;font-weight:700;white-space:nowrap">↕ Encuadre</span>
+      <input type="range" id="cfgPos" min="0" max="100" value="50" step="1" style="flex:1;accent-color:#E80B5E" oninput="ajustarEncuadre(this.value)">
+      <span style="font-size:11px;color:#94a3b8;white-space:nowrap">Movés la foto para que no se corte</span>
+    </div>
     <div style="display:flex;align-items:center;gap:12px;margin-top:12px">
       <div id="cfgLogoWrap" style="width:74px;height:74px;flex:0 0 74px;border:2px dashed #cbd5e1;border-radius:14px;background:#f8fafc center/contain no-repeat;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:22px;cursor:pointer;overflow:hidden" onclick="document.getElementById('cfgLogoFile').click()">🅰️</div>
       <div style="flex:1"><div style="font-size:12px;color:#64748b">Tu <b>logo</b> (opcional). Aparece arriba de tu tienda. Cuadrado se ve mejor.</div>
@@ -472,6 +477,8 @@ async function portalPost(accion, body={}){
       if(b.logo_quitar) upd.logo=null;
       const rr=await _sb.from('tiendas').update(upd).eq('local',num);
       if(rr.error) return {ok:false,error:rr.error.message};
+      // Encuadre de portada (columna opcional; si no existe, no rompe el guardado)
+      if(b.portada_pos!==undefined){ try{ const pr=await _sb.from('tiendas').update({portada_pos:String(b.portada_pos)}).eq('local',num); if(pr&&pr.error){} }catch(e){} }
       return {ok:true};
     }
     if(accion==='tienda_whatsapp'){ await _sb.from('tiendas').update({whatsapp:body.whatsapp}).eq('local',num); return {ok:true}; }
@@ -1097,7 +1104,7 @@ function compartirTienda(url){
   else if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(()=>alert('Link copiado:\n'+url)).catch(()=>prompt('Copiá tu link:',url)); }
   else prompt('Copiá tu link:',url);
 }
-let CFG_FOTO=null, CFG_COLOR='', CFG_LOGO=null, CFG_LOGO_QUITAR=false;
+let CFG_FOTO=null, CFG_COLOR='', CFG_LOGO=null, CFG_LOGO_QUITAR=false, CFG_POS='50%';
 const CFG_COLORES=['#111827','#0a1628','#7c3aed','#db2777','#dc2626','#ea580c','#16a34a','#0891b2','#4f46e5','#a16207'];
 function abrirConfigTienda(){
   CFG_FOTO=null; CFG_LOGO=null;
@@ -1109,6 +1116,12 @@ function abrirConfigTienda(){
   const pw=$('cfgPortadaWrap');
   if(c.portada_url){ pw.style.backgroundImage="url('"+c.portada_url+"')"; pw.textContent=''; }
   else { pw.style.backgroundImage=''; pw.textContent='🖼️ Foto de portada (opcional)'; }
+  // Encuadre de la portada
+  var _pos=parseInt(String(c.portada_pos||'50').replace('%',''),10); if(isNaN(_pos))_pos=50;
+  CFG_POS=_pos+'%';
+  if($('cfgPos')) $('cfgPos').value=_pos;
+  pw.style.backgroundPositionY=_pos+'%';
+  if($('cfgPosWrap')) $('cfgPosWrap').style.display = c.portada_url?'flex':'none';
   const lw=$('cfgLogoWrap');
   if(lw){ if(c.logo_url){ lw.style.backgroundImage="url('"+c.logo_url+"')"; lw.textContent=''; } else { lw.style.backgroundImage=''; lw.textContent='🅰️'; } }
   CFG_LOGO_QUITAR=false;
@@ -1149,6 +1162,7 @@ async function previewPortada(input){
   try{
     CFG_FOTO=await comprimirImagen(file,1600,0.72);
     const pw=$('cfgPortadaWrap'); pw.style.backgroundImage="url('data:"+CFG_FOTO.mime+";base64,"+CFG_FOTO.base64+"')"; pw.textContent='';
+    pw.style.backgroundPositionY=CFG_POS; if($('cfgPosWrap')) $('cfgPosWrap').style.display='flex';
     m.textContent='';
   }catch(e){ m.style.color='var(--co)'; m.textContent='No pude procesar la foto. Probá otra.'; }
 }
@@ -1163,6 +1177,7 @@ async function previewLogo(input){
     m.textContent='';
   }catch(e){ m.style.color='var(--co)'; m.textContent='No pude procesar el logo. Probá otro.'; }
 }
+function ajustarEncuadre(v){ CFG_POS=(v||50)+'%'; var pw=$('cfgPortadaWrap'); if(pw) pw.style.backgroundPositionY=CFG_POS; }
 function quitarLogo(){
   CFG_LOGO=null; CFG_LOGO_QUITAR=true;
   const lw=$('cfgLogoWrap'); if(lw){ lw.style.backgroundImage=''; lw.textContent='🅰️'; }
@@ -1180,7 +1195,8 @@ async function guardarConfigTienda(){
     cierre_tit: ($('cfgCierreTit').value||'').trim(),
     cierre_sub: ($("cfgCierreSub").value||"").trim(), carrusel_seg: Number($("cfgCarrusel").value),
     mostrar_nombre: $("cfgMostrarNombre")?$("cfgMostrarNombre").checked:true,
-    formas_pago: $("cfgFormasPago")?($("cfgFormasPago").value||"").trim():"" };
+    formas_pago: $("cfgFormasPago")?($("cfgFormasPago").value||"").trim():"",
+    portada_pos: CFG_POS||'50%' };
   if(CFG_LOGO_QUITAR) body.logo_quitar=true;
   if(CFG_FOTO){ body.base64=CFG_FOTO.base64; body.mime=CFG_FOTO.mime; }
   if(CFG_LOGO){ body.logo_base64=CFG_LOGO.base64; body.logo_mime=CFG_LOGO.mime; }
