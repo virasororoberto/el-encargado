@@ -379,10 +379,14 @@ async function guardarT(){
   if(!row.titulo){toast('Poné un título.','bad');return;}
   try{
     if(edT&&edT.id){const u=await _sb.from('seg_tareas').update(row).eq('id',edT.id);if(u.error)throw u.error;}
-    else{const i=await _sb.from('seg_tareas').insert(row);if(i.error)throw i.error;}
+    else{const i=await _sb.from('seg_tareas').insert(row);if(i.error)throw i.error;
+      enviarPushEmpleados(row.empleado_id?[row.empleado_id]:_empIdsDe(row.rol), '📋 Nueva tarea en tu checklist', 'Se sumó «'+row.titulo+'» a tus tareas. ¡Gracias!');
+    }
     toast('Guardado ✓','ok');rTareas();
   }catch(e){toast('No se pudo guardar.','bad');}
 }
+function _empIdsDe(rol,empId){ if(empId) return [empId]; return EMPLEADOS.filter(e=>e.activo!==false && (e.rol||'seguridad')===rol).map(e=>e.id); }
+async function enviarPushEmpleados(ids,titulo,cuerpo){ ids=(ids||[]).filter(Boolean); if(!ids.length) return 0; try{ const r=await fetch('/api/enviar-push-empleado',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({empleados:ids,titulo:titulo,body:cuerpo,url:'seguridad.html'})}); const j=await r.json(); return (j&&j.enviados)||0; }catch(e){ return 0; } }
 async function borrarT(id,tit){if(!confirm('¿Borrar la tarea "'+tit+'"? Dejará de aparecer en el checklist.'))return;try{const r=await _sb.from('seg_tareas').delete().eq('id',id);if(r.error)throw r.error;toast('Tarea borrada','ok');rTareas();}catch(e){toast('No se pudo borrar.','bad');}}
 
 /* ===== TAREA PUNTUAL ===== */
@@ -407,7 +411,9 @@ async function guardarPuntual(){
   if(!tit){toast('Poné un título.','bad');return;}
   const row={titulo:tit,descripcion:$('ptDesc').value.trim()||null,tipo:'tarea',fija:false,fecha:$('ptFecha').value,requiere_foto:$('ptFoto').checked,activa:true,orden:0};
   if(dest.startsWith('rol:'))row.rol=dest.slice(4);else{row.empleado_id=dest.slice(4);const e=EMPLEADOS.find(x=>x.id===row.empleado_id);row.rol=e?e.rol:'seguridad';}
-  try{const i=await _sb.from('seg_tareas').insert(row);if(i.error)throw i.error;toast('Tarea asignada ✓','ok');$('ptTit').value='';$('ptDesc').value='';listarPuntuales();}catch(e){toast('No se pudo asignar.','bad');}
+  try{const i=await _sb.from('seg_tareas').insert(row);if(i.error)throw i.error;
+    enviarPushEmpleados(row.empleado_id?[row.empleado_id]:_empIdsDe(row.rol), '📋 Nueva tarea para hoy', 'Te asignaron: «'+tit+'». Entrá a tu checklist para verla.');
+    toast('Tarea asignada ✓','ok');$('ptTit').value='';$('ptDesc').value='';listarPuntuales();}catch(e){toast('No se pudo asignar.','bad');}
 }
 async function listarPuntuales(){
   try{
@@ -424,7 +430,29 @@ function rEmpleados(){
   const errBox=(!EMPLEADOS.length&&window._baseErr)?('<div class="err" style="margin-bottom:12px">⚠️ Error al leer empleados: '+esc(window._baseErr.message||window._baseErr.hint||JSON.stringify(window._baseErr))+'</div>'):'';
   const lista=errBox+EMPLEADOS.map(e=>'<div class="item"><div class="ic">'+(e.rol==='limpieza'?'🧹':e.rol==='seguridad'?'🛡️':'👤')+'</div><div class="mid"><div class="nm">'+esc(e.nombre||e.usuario)+(e.activo===false?' <span class="badge b-off">inactivo</span>':'')+'</div><div class="mt">usuario: <b>'+esc(e.usuario)+'</b> · '+esc(e.rol)+(e.whatsapp?' · 📱 '+esc(e.whatsapp):'')+'</div></div><div class="ac"><button class="btn gh sm" onclick="editE(\''+e.id+'\')">Editar</button></div></div>').join('')||'<div class="muted">No hay empleados cargados.</div>';
   d.innerHTML='<h2 class="sec">Empleados</h2><div class="sub">Los usuarios con los que el personal entra a la app (seguridad.html).</div>'+
-    '<button class="btn pri" style="width:auto;margin-bottom:14px" onclick="editE(null)">➕ Nuevo empleado</button><div id="formE"></div>'+lista;
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="btn pri" style="width:auto" onclick="editE(null)">➕ Nuevo empleado</button><button class="btn gold" style="width:auto" onclick="abrirAviso()">✉️ Mandar aviso al personal</button></div>'+
+    '<div id="formE"></div>'+lista;
+}
+function abrirAviso(){
+  const opts='<option value="rol:seguridad">Todo seguridad</option><option value="rol:limpieza">Toda limpieza</option>'+EMPLEADOS.filter(e=>e.activo!==false).map(e=>'<option value="emp:'+e.id+'">'+esc(e.nombre||e.usuario)+'</option>').join('');
+  $('formE').innerHTML='<div class="card"><h3>✉️ Mandar aviso al personal</h3>'+
+    '<div class="sub" style="margin:0 0 10px">Les llega como notificación al celular (a los que tengan los avisos activados).</div>'+
+    '<label class="f">¿A quién?</label><select class="in" id="avDest">'+opts+'</select>'+
+    '<label class="f">Mensaje</label><textarea class="in" id="avTxt" placeholder="Ej: Hoy llega un camión a las 15hs, estén atentos. ¡Gracias!"></textarea>'+
+    '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn ve" id="btnAv" onclick="enviarAviso()">Enviar aviso</button><button class="btn gh" onclick="document.getElementById(\'formE\').innerHTML=\'\'">Cancelar</button></div>'+
+  '</div>';
+  $('formE').scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function enviarAviso(){
+  const dest=$('avDest').value, txt=($('avTxt').value||'').trim();
+  if(!txt){ toast('Escribí el mensaje.','bad'); return; }
+  const ids = dest.startsWith('emp:') ? [dest.slice(4)] : _empIdsDe(dest.slice(4));
+  if(!ids.length){ toast('No hay empleados para ese destino.','bad'); return; }
+  const btn=$('btnAv'); btn.disabled=true; btn.textContent='Enviando…';
+  const n=await enviarPushEmpleados(ids, '📣 Aviso de la administración', txt);
+  btn.disabled=false; btn.textContent='Enviar aviso';
+  if(n>0){ toast('Aviso enviado a '+n+' dispositivo(s) ✓','ok'); $('formE').innerHTML=''; }
+  else { toast('No llegó a nadie (¿activaron los avisos?).','bad'); }
 }
 function editE(id){
   const e=id?EMPLEADOS.find(x=>x.id===id):{rol:'seguridad',activo:true};edE=e;

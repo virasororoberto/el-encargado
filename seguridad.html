@@ -234,6 +234,7 @@ textarea:focus{border-color:var(--nav2)}
   <div class="hero" id="hero"></div>
 
   <div class="panel">
+    <div id="pushBannerEmp"></div>
     <div id="fichaje"></div>
     <div class="widgets">
       <div class="wcard clock">
@@ -312,7 +313,38 @@ function abrirApp(){
   $('tFecha').textContent=fechaLinda();
   pintarHero(rol); pintarTools(rol);
   iniciarReloj(); cargarClima(); cargarFichaje(); cargarFeed();
-  cargarChecklist();
+  cargarChecklist(); cargarPushBannerEmp();
+}
+
+/* ===== PUSH (avisos al empleado) ===== */
+const VAPID_PUBLIC='BOAGNXh39542q19k8wIvx_jETHpHlNT8eo96zKW9wqsIdIvkNanow0cpXsV3m4DNVbUS95nFP-ftSew7W_NJjG0';
+function _b64ToUint8(base64){ const pad='='.repeat((4-base64.length%4)%4); const b64=(base64+pad).replace(/-/g,'+').replace(/_/g,'/'); const raw=atob(b64); const out=new Uint8Array(raw.length); for(let i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i); return out; }
+async function _guardarSubEmp(sub){ const j=sub.toJSON(); const r=await _sb.from('push_subs').upsert({empleado_id:EMP.id,endpoint:sub.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,activo:true},{onConflict:'endpoint'}); return !r.error; }
+function _pbEmp(html){ const c=$('pushBannerEmp'); if(c) c.innerHTML=html; }
+async function cargarPushBannerEmp(){
+  try{
+    if(!('serviceWorker' in navigator) || !('PushManager' in window)){ _pbEmp('<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:11px 14px;font-size:12px;color:#92400e;margin-bottom:12px">📱 Para recibir avisos, agregá esta app a la pantalla de inicio y abrila desde ahí.</div>'); return; }
+    if(Notification.permission==='denied'){ _pbEmp('<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:11px 14px;font-size:12px;color:#b91c1c;margin-bottom:12px">🔕 Avisos bloqueados. Tocá el candado 🔒 al lado de la dirección → Notificaciones → Permitir, y recargá.</div>'); return; }
+    if(Notification.permission==='granted'){
+      const reg=await navigator.serviceWorker.ready; let sub=await reg.pushManager.getSubscription();
+      if(!sub){ sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:_b64ToUint8(VAPID_PUBLIC)}); }
+      await _guardarSubEmp(sub); _pbEmp(''); return;
+    }
+    _pbEmp('<div style="background:linear-gradient(120deg,var(--thbg),var(--th2));color:#fff;border-radius:14px;padding:14px;margin-bottom:12px"><div style="font-weight:800;font-size:14px;margin-bottom:4px">🔔 Activá tus avisos</div><div style="font-size:12.5px;opacity:.9;margin-bottom:10px">Recibí en el celular los recordatorios y las tareas que te asignen.</div><button onclick="activarAvisosEmp()" style="width:100%;background:#fff;color:var(--thbg);border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:800;cursor:pointer">🔔 Activar avisos</button></div>');
+  }catch(e){ _pbEmp(''); }
+}
+async function activarAvisosEmp(){
+  try{
+    if(!('serviceWorker' in navigator) || !('PushManager' in window)){ alert('Tu teléfono no soporta notificaciones. Probá agregando la app a la pantalla de inicio.'); return; }
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){ alert('No se activaron. Tocá de nuevo y aceptá el permiso cuando aparezca.'); cargarPushBannerEmp(); return; }
+    const reg=await navigator.serviceWorker.ready; let sub=await reg.pushManager.getSubscription();
+    if(!sub){ sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:_b64ToUint8(VAPID_PUBLIC)}); }
+    const ok=await _guardarSubEmp(sub);
+    if(!ok){ alert('Se activó el permiso pero no se pudo guardar. Probá de nuevo.'); return; }
+    try{ reg.showNotification('🎉 ¡Avisos activados!',{body:'Vas a recibir tus tareas y recordatorios acá.',icon:'icon-192.png',badge:'icon-192.png'}); }catch(e){}
+    _pbEmp(''); toast('¡Avisos activados! 🔔','ok');
+  }catch(e){ alert('No se pudo activar: '+(e&&e.message||e)); }
 }
 
 /* ===== HERO + HERRAMIENTAS por rol ===== */
@@ -773,6 +805,7 @@ async function cargarLocales(){
 }
 
 /* ===== boot ===== */
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').then(reg=>{ try{reg.update();}catch(e){} }).catch(()=>{}); }); }
 (function(){
   try{ const s=JSON.parse(localStorage.getItem('seg_emp')||'null'); if(s&&s.u){ $('inUser').value=s.u; $('inClave').value=s.c||''; entrar(); } }catch(e){}
   ['inUser','inClave'].forEach(id=>{ const el=$(id); if(el) el.addEventListener('keydown',e=>{ if(e.key==='Enter') entrar(); }); });
