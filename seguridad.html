@@ -330,6 +330,7 @@ function abrirApp(){
   pintarHero(rol); pintarTools(rol);
   iniciarReloj(); cargarClima(); cargarFichaje(); cargarFeed();
   cargarChecklist(); cargarPushBannerEmp();
+  try{ fetch('/api/dispatch-rubros',{method:'POST'}); }catch(e){}
 }
 
 /* ===== PUSH (avisos al empleado) ===== */
@@ -758,7 +759,7 @@ async function abrirAuditoria(t){
   try{
     let r=await _sb.from('seg_aud').select('*').eq('fecha',hoyISO()).eq('tarea_id',t.id).order('local',{ascending:true});
     let rows=r.data||[]; if(!rows.length) rows=await generarPlan(t);
-    PLAN=rows.map(x=>{ var fs=(x.fotos||'').split(' | '); return {id:x.id,local:x.local,rubro_definido:x.rubro_definido,estado:x.estado,_rv:x.rubro_visto||'',_f1url:fs[0]||null,_f2url:fs[1]||null}; });
+    PLAN=rows.map(x=>{ var fs=(x.fotos||'').split(' | '); return {id:x.id,local:x.local,rubro_definido:x.rubro_definido,estado:x.estado,_rv:x.rubro_visto||'',_f1url:fs[0]||null,_f2url:fs[1]||null,_coincide:(x.coincide===true?true:(x.coincide===false?false:undefined)),_notif:x.notif_estado||null}; });
     renderAuditoria();
   }catch(e){ var b=$('audBody'); if(b) b.innerHTML='<div class="empty"><div class="big">📡</div><div class="t">No se pudo cargar</div></div>'; }
 }
@@ -784,6 +785,11 @@ function renderAuditoria(){
       return '<div class="lrow">'+
         '<div class="lh"><span class="lnum">'+m.local+'</span><span class="ln">'+esc(loc.nombre||('Local '+m.local))+'</span>'+(m.estado==='hecho'?'<span class="exc-badge ok">✓ Hecho</span>':'')+'</div>'+
         '<div style="font-size:12.5px;color:#64748b;margin:7px 0 2px 2px">Rubro registrado: <b style="color:#334155">'+esc(m.rubro_definido||'—')+'</b></div>'+
+        '<div style="font-size:12px;font-weight:700;color:#64748b;margin:9px 0 5px 2px">¿Coincide con lo que vende?</div>'+
+        '<div class="opts">'+
+          '<button class="'+(m._coincide===true?'sel-ok':'')+'" onclick="audCoincide('+i+',true,this)"><span class="e">✔</span>Sí, coincide</button>'+
+          '<button class="'+(m._coincide===false?'sel-bad':'')+'" onclick="audCoincide('+i+',false,this)"><span class="e">⚠️</span>No coincide</button>'+
+        '</div>'+
         '<div class="aud-fotos">'+
           '<button class="mini-foto'+(m._f1||m._f1url?' has':'')+'" onclick="document.getElementById(\'af1_'+i+'\').click()">📷 '+(m._f1||m._f1url?'Foto 1 ✓':'Foto 1')+'</button>'+
           '<input id="af1_'+i+'" type="file" accept="image/*" class="hidden" onchange="audSetFoto('+i+',1,this)">'+
@@ -795,17 +801,24 @@ function renderAuditoria(){
     }).join('');
 }
 function audSetFoto(i,n,inp){ const f=inp.files&&inp.files[0]; if(!f) return; if(n===1){PLAN[i]._f1=f;}else{PLAN[i]._f2=f;} const b=inp.previousElementSibling; if(b){ b.className='mini-foto has'; b.textContent='📷 Foto '+n+' ✓'; } }
+function audCoincide(i,val,btn){ PLAN[i]._coincide=val; const row=btn.closest('.lrow'); row.querySelectorAll('.opts button').forEach(b=>b.className=''); btn.className=val?'sel-ok':'sel-bad'; }
 async function guardarAud(tareaId){
   const btn=$('btnAud'); if(btn){btn.disabled=true;btn.textContent='Guardando…';}
+  let hayDiscrepancia=false;
   try{
     for(let i=0;i<PLAN.length;i++){ const m=PLAN[i];
       let f1=m._f1url, f2=m._f2url;
       if(m._f1){ try{ f1=await subirFoto(m._f1,'aud_l'+m.local+'_1'); }catch(e){} }
       if(m._f2){ try{ f2=await subirFoto(m._f2,'aud_l'+m.local+'_2'); }catch(e){} }
       const fotos=[f1,f2].filter(Boolean).join(' | ')||null;
-      const hecho=!!(f1||f2||(m._rv||'').trim());
-      await _sb.from('seg_aud').update({rubro_visto:(m._rv||'').trim()||null,fotos:fotos,estado:hecho?'hecho':'pendiente',empleado_id:EMP.id,hora:new Date().toISOString()}).eq('id',m.id);
+      const hecho=!!(f1||f2||(m._rv||'').trim()||m._coincide!==undefined);
+      const coincide=(m._coincide===true?true:(m._coincide===false?false:null));
+      const up={rubro_visto:(m._rv||'').trim()||null,fotos:fotos,estado:hecho?'hecho':'pendiente',empleado_id:EMP.id,hora:new Date().toISOString(),coincide:coincide};
+      if(coincide===false && m._notif!=='enviado'){ up.notif_estado='pendiente'; up.notif_cuando=new Date(Date.now()+18*60000).toISOString(); hayDiscrepancia=true; }
+      else if(coincide!==false){ up.notif_estado=null; up.notif_cuando=null; }
+      await _sb.from('seg_aud').update(up).eq('id',m.id);
     }
+    if(hayDiscrepancia){ setTimeout(function(){ try{ fetch('/api/dispatch-rubros',{method:'POST'}); }catch(e){} }, 18.5*60000); }
     await _sb.from('seg_registro').delete().eq('fecha',hoyISO()).eq('empleado_id',EMP.id).eq('tarea_id',tareaId);
     await _sb.from('seg_registro').insert({fecha:hoyISO(),empleado_id:EMP.id,tarea_id:tareaId,titulo:(TAREAS.find(t=>t.id===tareaId)||{}).titulo||'Auditoría',tipo:'auditoria',estado:'hecho',hora:new Date().toISOString(),nota:PLAN.length+' locales auditados'});
     cerrarModal(); toast('Auditoría guardada ✓','ok'); await cargarChecklist();

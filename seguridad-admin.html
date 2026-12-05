@@ -157,6 +157,7 @@ async function boot(){
   $('tabs').innerHTML=TABS.map(t=>'<button id="tab_'+t[0]+'" class="'+(t[0]===TAB?'on':'')+'" onclick="irTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
   await cargarBase();
   irTab(TAB);
+  dispatchRubros(); if(!window._dispInt) window._dispInt=setInterval(dispatchRubros,60000);
 }
 function irTab(t){TAB=t;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));const el=$('tab_'+t);if(el)el.classList.add('on');
   if(t==='hoy')rHoy();else if(t==='handy')rHandy();else if(t==='novedades')rNovedades();else if(t==='compras')rCompras();else if(t==='rubros')rRubros();else if(t==='multas')rMultas();else if(t==='porlocal')rPorLocal();else if(t==='tareas')rTareas();else if(t==='puntual')rPuntual();else if(t==='empleados')rEmpleados();}
@@ -181,6 +182,7 @@ async function rRubros(){
             '<div style="font-size:12.5px;margin-top:3px">Registrado: <b>'+esc(x.rubro_definido||'—')+'</b></div>'+
             '<div style="font-size:12.5px;color:'+(difer?'#b91c1c':'#166534')+'">Visto: <b>'+esc(x.rubro_visto||'—')+'</b>'+(difer?' ⚠️ no coincide':'')+'</div>'+
             (x.empleado_id?'<div style="font-size:11px;color:#94a3b8;margin-top:2px">'+esc(empNombre(x.empleado_id))+' · '+horaCorta(x.hora)+'</div>':'')+
+            '<button class="btn gh sm" style="margin-top:7px" onclick="avisarRubro('+x.local+',\''+esc((x.rubro_definido||'').replace(/'/g,"")).replace(/\\/g,'')+'\',this)">📣 Avisar al local</button>'+
           '</div>'+
           (fotos.length?'<div style="display:flex;gap:5px;flex:none">'+fotos.map(u=>'<img class="thumb" src="'+esc(u)+'" onclick="verFoto(\''+esc(u)+'\')">').join('')+'</div>':'')+
           '</div>';
@@ -190,6 +192,14 @@ async function rRubros(){
     d.innerHTML=html;
   }catch(e){ d.innerHTML='<div class="muted">No se pudo cargar.</div>'; }
 }
+async function avisarRubro(local,rubroDef,btn){
+  if(btn){btn.disabled=true;btn.textContent='Enviando…';}
+  const body='Hola 👋 Desde la Administración de la Feria del Litoral queremos coordinar con vos una revisión del rubro de tu local'+(rubroDef?(' (tenemos registrado: «'+rubroDef+'»)'):'')+'. Te pedimos que te acerques a administración cuando puedas. ¡Gracias por tu colaboración! 💙';
+  try{ await fetch('/api/enviar-push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({locales:[local],titulo:'Feria del Litoral · Rubros',body:body,url:'mi-local.html'})}); toast('Aviso enviado al local '+local+' ✓','ok'); }
+  catch(e){ toast('No se pudo enviar.','bad'); }
+  if(btn){btn.disabled=false;btn.textContent='📣 Avisar al local';}
+}
+function dispatchRubros(){ try{ fetch('/api/dispatch-rubros',{method:'POST'}); }catch(e){} }
 function copiarRubros(){ const rows=window._aud||[]; if(!rows.length){toast('No hay nada para copiar.','bad');return;} const txt='Auditoría de rubros — Feria del Litoral\n\n'+rows.map(x=>fechaAR(x.fecha)+' | Local '+x.local+' '+locNombre(x.local)+' | Registrado: '+(x.rubro_definido||'-')+' | Visto: '+(x.rubro_visto||'-')).join('\n'); if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(()=>toast('Planilla copiada ✓','ok')).catch(()=>fbCopy(txt)); } else fbCopy(txt); }
 
 /* ===== HORARIOS Y MULTAS ===== */
