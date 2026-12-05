@@ -151,7 +151,7 @@ function gateIn(){const p=$('gpin').value.trim();if(PINS[p]){try{sessionStorage.
 function gateOut(){try{sessionStorage.removeItem('seg_adm');}catch(e){}location.reload();}
 
 let EMPLEADOS=[], LOCALES=[], RUBROS={}, TAB='hoy';
-const TABS=[['hoy','📊 Informe de hoy'],['novedades','🔦 Novedades'],['compras','🧴 Compras'],['porlocal','🏪 Informe por local'],['tareas','📋 Tareas fijas'],['puntual','➕ Tarea puntual'],['empleados','👤 Empleados']];
+const TABS=[['hoy','📊 Informe de hoy'],['handy','📻 Handy'],['novedades','🔦 Novedades'],['compras','🧴 Compras'],['porlocal','🏪 Informe por local'],['tareas','📋 Tareas fijas'],['puntual','➕ Tarea puntual'],['empleados','👤 Empleados']];
 
 async function boot(){
   $('tabs').innerHTML=TABS.map(t=>'<button id="tab_'+t[0]+'" class="'+(t[0]===TAB?'on':'')+'" onclick="irTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
@@ -159,7 +159,107 @@ async function boot(){
   irTab(TAB);
 }
 function irTab(t){TAB=t;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));const el=$('tab_'+t);if(el)el.classList.add('on');
-  if(t==='hoy')rHoy();else if(t==='novedades')rNovedades();else if(t==='compras')rCompras();else if(t==='porlocal')rPorLocal();else if(t==='tareas')rTareas();else if(t==='puntual')rPuntual();else if(t==='empleados')rEmpleados();}
+  if(t==='hoy')rHoy();else if(t==='handy')rHandy();else if(t==='novedades')rNovedades();else if(t==='compras')rCompras();else if(t==='porlocal')rPorLocal();else if(t==='tareas')rTareas();else if(t==='puntual')rPuntual();else if(t==='empleados')rEmpleados();}
+
+/* ===== PUSH del admin (para recibir los Handy) ===== */
+const VAPID_PUBLIC='BOAGNXh39542q19k8wIvx_jETHpHlNT8eo96zKW9wqsIdIvkNanow0cpXsV3m4DNVbUS95nFP-ftSew7W_NJjG0';
+function _b64ToUint8(b){const pad='='.repeat((4-b.length%4)%4);const s=(b+pad).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(s);const o=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)o[i]=raw.charCodeAt(i);return o;}
+async function cargarPushAdmin(){
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)) return;
+    if(Notification.permission==='granted'){ const reg=await navigator.serviceWorker.ready; let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:_b64ToUint8(VAPID_PUBLIC)}); const j=sub.toJSON(); await _sb.from('push_subs').upsert({empleado_id:'ADMIN',endpoint:sub.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,activo:true},{onConflict:'endpoint'}); }
+  }catch(e){}
+}
+async function activarPushAdmin(){
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){ alert('Este dispositivo no soporta notificaciones.'); return; }
+    const perm=await Notification.requestPermission(); if(perm!=='granted'){ alert('No se activaron. Aceptá el permiso cuando aparezca.'); return; }
+    const reg=await navigator.serviceWorker.ready; let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:_b64ToUint8(VAPID_PUBLIC)}); const j=sub.toJSON();
+    const r=await _sb.from('push_subs').upsert({empleado_id:'ADMIN',endpoint:sub.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,activo:true},{onConflict:'endpoint'});
+    if(r.error){ alert('Permiso ok pero no se guardó. Probá de nuevo.'); return; }
+    try{ reg.showNotification('🎉 Avisos activados',{body:'Vas a recibir los Handy del personal en este teléfono.'}); }catch(e){}
+    toast('Avisos activados en este dispositivo ✓','ok'); if(TAB==='handy') rHandy();
+  }catch(e){ alert('No se pudo activar: '+(e&&e.message||e)); }
+}
+
+/* ===== HANDY (admin) ===== */
+let HILO_EMP=null, _aREC=null, _achunks=[], _handyInt=null;
+async function rHandy(){
+  if(_handyInt){ clearInterval(_handyInt); _handyInt=null; }
+  const d=$('main');
+  const permOK = ('Notification' in window) && Notification.permission==='granted';
+  const banner = permOK ? '' : '<div class="card" style="background:linear-gradient(120deg,#0a1628,#1f3a6b);color:#fff"><h3 style="color:#fff">🔔 Activá los avisos en este teléfono</h3><div style="font-size:13px;opacity:.9;margin-bottom:10px">Para que suene cuando el personal te manda un Handy, activá las notificaciones en este dispositivo.</div><button class="btn gold" onclick="activarPushAdmin()">🔔 Activar avisos aquí</button></div>';
+  d.innerHTML='<h2 class="sec">Handy · Personal</h2><div class="sub">Línea directa de voz/texto con cada empleado.</div>'+banner+'<div id="handyList"><div class="muted">Cargando…</div></div>';
+  cargarPushAdmin();
+  listarHilos();
+}
+async function listarHilos(){
+  try{
+    const r=await _sb.from('seg_chat').select('*').order('hora',{ascending:false});
+    const msgs=r.data||[];
+    const activos=EMPLEADOS.filter(e=>e.activo!==false);
+    const cont=$('handyList'); if(!cont) return;
+    cont.innerHTML=activos.map(e=>{
+      const suyos=msgs.filter(m=>m.empleado_id===e.id);
+      const ultimo=suyos[0];
+      const noLeidos=suyos.filter(m=>m.de==='empleado'&&!m.leido).length;
+      const prev=ultimo?((ultimo.de==='admin'?'Vos: ':'')+(ultimo.audio?'🎙️ Audio':esc(ultimo.texto||''))):'Sin mensajes todavía';
+      return '<div class="item" style="cursor:pointer" onclick="abrirHiloAdmin(\''+e.id+'\')"><div class="ic">'+(e.rol==='limpieza'?'🧹':'🛡️')+'</div><div class="mid"><div class="nm">'+esc(e.nombre||e.usuario)+(noLeidos?' <span class="badge" style="background:#ef4444;color:#fff">'+noLeidos+' nuevo'+(noLeidos>1?'s':'')+'</span>':'')+'</div><div class="mt" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+prev+(ultimo?' · '+horaCorta(ultimo.hora):'')+'</div></div><div class="ac"><button class="btn gh sm">Abrir 📻</button></div></div>';
+    }).join('')||'<div class="muted">No hay empleados.</div>';
+  }catch(e){ const c=$('handyList'); if(c) c.innerHTML='<div class="muted">No se pudo cargar.</div>'; }
+}
+function abrirHiloAdmin(id){ HILO_EMP=id; verHiloAdmin(); if(_handyInt) clearInterval(_handyInt); _handyInt=setInterval(verHiloAdmin,8000); }
+async function verHiloAdmin(){
+  const e=EMPLEADOS.find(x=>x.id===HILO_EMP); if(!e) return;
+  try{
+    const r=await _sb.from('seg_chat').select('*').eq('empleado_id',HILO_EMP).order('hora',{ascending:true});
+    const msgs=r.data||[];
+    const d=$('main');
+    d.innerHTML='<button class="btn gh sm" style="margin-bottom:10px" onclick="volverHilos()">← Volver</button>'+
+      '<div class="card"><h3>📻 '+esc(e.nombre||e.usuario)+'</h3>'+
+      '<div id="hiloA" style="max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px">'+
+        (msgs.length?msgs.map(m=>{const mio=m.de==='admin';return '<div style="max-width:80%;align-self:'+(mio?'flex-end':'flex-start')+';background:'+(mio?'#0a1628':'#f1f5f9')+';color:'+(mio?'#fff':'#0f172a')+';padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.4;word-break:break-word">'+(m.audio?'<audio controls preload="none" src="'+esc(m.audio)+'" style="width:230px;max-width:60vw;display:block"></audio>':'')+(m.texto?esc(m.texto):'')+'<div style="font-size:10.5px;opacity:.65;margin-top:5px">'+(mio?'Vos':esc(e.nombre||e.usuario))+' · '+horaCorta(m.hora)+'</div></div>';}).join(''):'<div class="muted">Sin mensajes todavía. Mandá el primero.</div>')+
+      '</div>'+
+      '<div style="display:flex;align-items:center;gap:9px;margin-top:12px">'+
+        '<button class="rec-btn-a" id="aRecBtn" onclick="aToggleRec()" style="flex:none;width:52px;height:52px;border-radius:50%;border:none;background:linear-gradient(120deg,#16a34a,#22c55e);color:#fff;font-size:22px;cursor:pointer">🎙️</button>'+
+        '<input id="aTxt" placeholder="Escribí o grabá…" style="flex:1;padding:11px 13px;border:1.5px solid var(--bd);border-radius:22px;font-size:15px;outline:none" onkeydown="if(event.key===\'Enter\')aEnviarTexto()">'+
+        '<button onclick="aEnviarTexto()" style="flex:none;width:44px;height:44px;border-radius:50%;border:none;background:#0a1628;color:#fff;font-size:18px;cursor:pointer">➤</button>'+
+      '</div></div>';
+    const h=document.getElementById('hiloA'); if(h) h.scrollTop=h.scrollHeight;
+    _sb.from('seg_chat').update({leido:true}).eq('empleado_id',HILO_EMP).eq('de','empleado').eq('leido',false).then(()=>{},()=>{});
+  }catch(e){}
+}
+function volverHilos(){ if(_handyInt){clearInterval(_handyInt);_handyInt=null;} if(_aREC&&_aREC.state==='recording'){try{_aREC.stop();}catch(e){}} HILO_EMP=null; rHandy(); }
+async function aToggleRec(){
+  if(_aREC&&_aREC.state==='recording'){ _aREC.stop(); return; }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    _achunks=[]; _aREC=new MediaRecorder(stream);
+    _aREC.ondataavailable=ev=>{ if(ev.data&&ev.data.size)_achunks.push(ev.data); };
+    _aREC.onstop=async()=>{ stream.getTracks().forEach(t=>t.stop()); const blob=new Blob(_achunks,{type:(_aREC.mimeType||'audio/webm')}); const b=document.getElementById('aRecBtn'); if(b){b.style.background='linear-gradient(120deg,#16a34a,#22c55e)';b.textContent='🎙️';} if(blob.size>700) await aEnviarAudio(blob); };
+    _aREC.start(); const b=document.getElementById('aRecBtn'); if(b){b.style.background='linear-gradient(120deg,#dc2626,#ef4444)';b.textContent='⏹';}
+  }catch(e){ alert('No se pudo usar el micrófono. Dale permiso y probá de nuevo.'); }
+}
+async function aSubirAudio(blob){
+  const buf=new Uint8Array(await blob.arrayBuffer());
+  const ext=(blob.type||'').includes('mp4')||(blob.type||'').includes('mpeg')?'m4a':((blob.type||'').includes('ogg')?'ogg':'webm');
+  const path='handy/'+hoyISO()+'/adm'+HILO_EMP+'_'+Date.now()+'.'+ext;
+  const up=await _sb.storage.from('productos').upload(path,buf,{contentType:blob.type||'audio/webm',upsert:true});
+  if(up.error) throw up.error;
+  return _sb.storage.from('productos').getPublicUrl(path).data.publicUrl;
+}
+async function aEnviarAudio(blob){
+  try{ const url=await aSubirAudio(blob);
+    const ins=await _sb.from('seg_chat').insert({de:'admin',empleado_id:HILO_EMP,audio:url,hora:new Date().toISOString(),leido:false}); if(ins.error)throw ins.error;
+    enviarPushEmpleados([HILO_EMP],'📻 Administración','🎙️ Mensaje de voz'); verHiloAdmin();
+  }catch(e){ toast('No se pudo enviar.','bad'); }
+}
+async function aEnviarTexto(){
+  const inp=document.getElementById('aTxt'); const txt=(inp&&inp.value||'').trim(); if(!txt) return; inp.value='';
+  try{ const ins=await _sb.from('seg_chat').insert({de:'admin',empleado_id:HILO_EMP,texto:txt,hora:new Date().toISOString(),leido:false}); if(ins.error)throw ins.error;
+    enviarPushEmpleados([HILO_EMP],'📻 Administración',txt); verHiloAdmin();
+  }catch(e){ toast('No se pudo enviar.','bad'); }
+}
 
 /* ===== NOVEDADES (seguridad) ===== */
 async function rNovedades(){
@@ -479,6 +579,7 @@ async function guardarE(){
 async function borrarE(id){if(!confirm('¿Borrar este empleado? No podrá entrar más.'))return;try{const r=await _sb.from('seg_empleados').delete().eq('id',id);if(r.error)throw r.error;toast('Empleado borrado','ok');await cargarBase();rEmpleados();}catch(e){toast('No se pudo borrar.','bad');}}
 
 /* boot */
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').then(reg=>{ try{reg.update();}catch(e){} }).catch(()=>{}); }); }
 (function(){try{if(sessionStorage.getItem('seg_adm')==='1'){$('gate').classList.add('hidden');$('shell').classList.remove('hidden');boot();}}catch(e){}})();
 </script>
 </body>
