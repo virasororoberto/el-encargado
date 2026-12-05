@@ -58,6 +58,53 @@ input:focus{border-color:var(--nav2)}
 .prog .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--ve),var(--ve2));border-radius:999px;transition:width .4s}
 .prog .msg{font-size:13px;color:var(--gr);margin-top:9px;font-weight:600}
 
+/* ===== TEMA POR ROL ===== */
+body[data-rol="seguridad"]{--th:#e8b64c;--th2:#1f3a6b;--thbg:#0a1628}
+body[data-rol="limpieza"]{--th:#0ea5a6;--th2:#0891b2;--thbg:#0c5b5a}
+body[data-rol="otro"]{--th:#e8b64c;--th2:#1f3a6b;--thbg:#0a1628}
+.top{background:var(--thbg,#0a1628)}
+.top .rol{background:var(--th,#e8b64c)}
+/* HERO temático */
+.hero{margin:-14px 12px 0;position:relative;z-index:3;background:linear-gradient(120deg,var(--thbg),var(--th2));color:#fff;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:13px;box-shadow:0 8px 22px rgba(0,0,0,.18);overflow:hidden}
+.hero::after{content:"";position:absolute;right:-20px;top:-20px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.06)}
+.hero .emo{font-size:34px;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
+.hero .htx{flex:1;min-width:0}
+.hero .ht{font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:1.5px;line-height:1}
+.hero .hs{font-size:12px;color:rgba(255,255,255,.8);margin-top:3px}
+/* WIDGETS reloj + clima */
+.panel{padding:0 14px;margin-top:12px}
+.widgets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wcard{background:#fff;border:1px solid var(--bd);border-radius:15px;padding:13px 14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.wcard .wl{font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;font-weight:800;color:var(--gr)}
+.clock .ch{font-family:'Bebas Neue',sans-serif;font-size:40px;line-height:1;color:var(--thbg);margin-top:4px;letter-spacing:1px}
+.clock .cs{font-size:12px;color:var(--gr);margin-top:2px;text-transform:capitalize}
+.weather{display:flex;flex-direction:column}
+.weather .wtop{display:flex;align-items:center;gap:9px;margin-top:4px}
+.weather .wemo{font-size:34px;line-height:1}
+.weather .wtemp{font-family:'Bebas Neue',sans-serif;font-size:36px;line-height:1;color:var(--thbg)}
+.weather .wdesc{font-size:12px;color:var(--gr);margin-top:5px;line-height:1.3}
+.weather .wrain{font-size:12px;font-weight:700;color:var(--th2);margin-top:3px}
+/* TOOLS por rol */
+.tools{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.tool{flex:1;min-width:140px;border:none;border-radius:15px;padding:15px 14px;cursor:pointer;color:#fff;text-align:left;display:flex;align-items:center;gap:11px;font-family:inherit;box-shadow:0 6px 16px rgba(0,0,0,.12);transition:transform .05s}
+.tool:active{transform:scale(.98)}
+.tool .te{font-size:26px;flex:none}
+.tool .tt{display:block;font-weight:800;font-size:14.5px;line-height:1.15}
+.tool .td{display:block;font-size:11.5px;opacity:.85;margin-top:3px}
+.tool.primary{background:linear-gradient(120deg,var(--thbg),var(--th2))}
+.tool.ghost{background:#fff;color:var(--thbg);border:1.5px solid var(--bd);box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.tool.ghost .td{opacity:.6}
+.feed{margin-top:4px}
+.feeditem{background:#fff;border:1px solid var(--bd);border-radius:13px;padding:11px 13px;margin-bottom:9px;display:flex;gap:11px;align-items:flex-start}
+.feeditem .fi{font-size:20px;flex:none;margin-top:1px}
+.feeditem .fb{flex:1;min-width:0}
+.feeditem .ft{font-weight:700;font-size:14px;color:#0f172a;line-height:1.3;word-break:break-word}
+.feeditem .fm{font-size:11.5px;color:var(--gr);margin-top:3px}
+.feeditem .fimg{width:40px;height:40px;border-radius:9px;object-fit:cover;border:1px solid var(--bd);flex:none}
+.feeditem .fdel{background:#f1f5f9;border:none;width:26px;height:26px;border-radius:50%;font-size:12px;color:#64748b;cursor:pointer;flex:none}
+.chip-estado{display:inline-block;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;text-transform:uppercase;margin-left:6px}
+.chip-pend{background:#fff7ed;color:#9a3412}.chip-ok{background:#f0fdf4;color:#166534}
+
 /* ===== TAREAS ===== */
 .sec-t{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:800;color:var(--gr);margin:22px 6px 10px}
 .tk{display:flex;align-items:center;gap:13px;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:14px 15px;margin-bottom:11px;cursor:pointer;transition:transform .05s,box-shadow .15s;box-shadow:0 1px 3px rgba(0,0,0,.04)}
@@ -171,6 +218,26 @@ textarea:focus{border-color:var(--nav2)}
     <div class="fecha" id="tFecha"></div>
   </div>
 
+  <div class="hero" id="hero"></div>
+
+  <div class="panel">
+    <div class="widgets">
+      <div class="wcard clock">
+        <div class="wl">Hora</div>
+        <div class="ch" id="clkH">--:--</div>
+        <div class="cs" id="clkD">—</div>
+      </div>
+      <div class="wcard weather" id="wCard">
+        <div class="wl">Clima · Santa Fe</div>
+        <div class="wtop"><span class="wemo" id="wEmo">⛅</span><span class="wtemp" id="wTemp">--°</span></div>
+        <div class="wdesc" id="wDesc">Cargando…</div>
+        <div class="wrain" id="wRain"></div>
+      </div>
+    </div>
+    <div class="tools" id="tools"></div>
+    <div class="feed" id="feed"></div>
+  </div>
+
   <div class="prog">
     <div class="lbl">Tu checklist de hoy</div>
     <div class="n"><b id="pHechas">0</b> / <span id="pTotal">0</span></div>
@@ -224,11 +291,149 @@ function salir(){ try{ localStorage.removeItem('seg_emp'); }catch(x){} EMP=null;
 
 function abrirApp(){
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  const rol=EMP.rol||'seguridad';
+  document.body.setAttribute('data-rol',rol);
   $('tNom').textContent=EMP.nombre||EMP.usuario;
-  $('tRol').textContent=EMP.rol||'seguridad';
+  $('tRol').textContent=rol;
   $('tFecha').textContent=fechaLinda();
+  pintarHero(rol); pintarTools(rol);
+  iniciarReloj(); cargarClima(); cargarFeed();
   cargarChecklist();
 }
+
+/* ===== HERO + HERRAMIENTAS por rol ===== */
+const TEMA={
+  seguridad:{emo:'🛡️',ht:'PUESTO DE SEGURIDAD',hs:'En guardia, cuidando la Feria 🫡',hi:'En servicio 🫡'},
+  limpieza:{emo:'🧹',ht:'EQUIPO DE LIMPIEZA',hs:'Dejando la Feria impecable ✨',hi:'¡A brillar! ✨'},
+  otro:{emo:'⭐',ht:'PERSONAL DE LA FERIA',hs:'Gracias por tu trabajo 💙',hi:'Hola 👋'}
+};
+function pintarHero(rol){ const t=TEMA[rol]||TEMA.otro; $('hero').innerHTML='<div class="emo">'+t.emo+'</div><div class="htx"><div class="ht">'+t.ht+'</div><div class="hs">'+t.hs+'</div></div>'; const hi=document.getElementById('tHi'); if(hi) hi.textContent=t.hi; }
+function pintarTools(rol){
+  let h='';
+  if(rol==='limpieza'){
+    h='<button class="tool primary" onclick="abrirInsumo()"><span class="te">🧴</span><span><span class="tt">Falta un producto</span><span class="td">Anotá lo que se va acabando</span></span></button>'+
+      '<button class="tool ghost" onclick="cargarFeed(1)"><span class="te">📝</span><span><span class="tt">Lista de faltantes</span><span class="td">Lo que ya anotaste</span></span></button>';
+  } else {
+    h='<button class="tool primary" onclick="abrirNovedad()"><span class="te">📋</span><span><span class="tt">Cargar novedad</span><span class="td">Anotá algo que pasó en tu turno</span></span></button>'+
+      '<button class="tool ghost" onclick="cargarFeed(1)"><span class="te">🔦</span><span><span class="tt">Mis novedades</span><span class="td">Lo que reportaste hoy</span></span></button>';
+  }
+  $('tools').innerHTML=h;
+}
+
+/* ===== RELOJ ===== */
+let _relojInt=null;
+function iniciarReloj(){
+  function tick(){ try{
+    const h=new Date().toLocaleTimeString('es-AR',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false});
+    const d=new Date().toLocaleDateString('es-AR',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'});
+    const ch=document.getElementById('clkH'), cd=document.getElementById('clkD');
+    if(ch) ch.textContent=h; if(cd) cd.textContent=d;
+  }catch(e){} }
+  tick(); if(_relojInt) clearInterval(_relojInt); _relojInt=setInterval(tick,20000);
+}
+
+/* ===== CLIMA (Open-Meteo, Santa Fe) ===== */
+function _climaEmo(code,rain){
+  if(code===0) return '☀️'; if([1,2].includes(code)) return '🌤️'; if(code===3) return '☁️';
+  if([45,48].includes(code)) return '🌫️'; if([51,53,55,56,57].includes(code)) return '🌦️';
+  if([61,63,65,80,81,82,66,67].includes(code)) return '🌧️'; if([71,73,75,77,85,86].includes(code)) return '🌨️';
+  if([95,96,99].includes(code)) return '⛈️'; return rain>40?'🌧️':'⛅';
+}
+function _climaDesc(code){
+  const m={0:'Despejado',1:'Mayormente despejado',2:'Parcialmente nublado',3:'Nublado',45:'Niebla',48:'Niebla',51:'Llovizna leve',53:'Llovizna',55:'Llovizna intensa',61:'Lluvia leve',63:'Lluvia',65:'Lluvia fuerte',80:'Chaparrones',81:'Chaparrones',82:'Chaparrones fuertes',95:'Tormenta',96:'Tormenta',99:'Tormenta'};
+  return m[code]||'—';
+}
+async function cargarClima(){
+  try{
+    const u='https://api.open-meteo.com/v1/forecast?latitude=-31.63&longitude=-60.70&current=temperature_2m,weather_code&daily=precipitation_probability_max&timezone=auto&forecast_days=1';
+    const r=await fetch(u); const d=await r.json();
+    const t=Math.round(d.current.temperature_2m); const code=d.current.weather_code;
+    const rain=(d.daily&&d.daily.precipitation_probability_max&&d.daily.precipitation_probability_max[0])||0;
+    document.getElementById('wTemp').textContent=t+'°';
+    document.getElementById('wEmo').textContent=_climaEmo(code,rain);
+    document.getElementById('wDesc').textContent=_climaDesc(code);
+    const wr=document.getElementById('wRain');
+    wr.textContent = rain>=50?('🌧️ '+rain+'% de lluvia hoy — llevá paraguas') : (rain>=20?('☔ '+rain+'% de lluvia hoy'):('✅ Sin lluvia prevista'));
+  }catch(e){ const wd=document.getElementById('wDesc'); if(wd) wd.textContent='No disponible'; }
+}
+
+/* ===== NOVEDADES (seguridad) ===== */
+let _novFoto=null;
+function abrirNovedad(){
+  _novFoto=null;
+  $('modalHost').innerHTML=
+   '<div class="ov" onclick="if(event.target===this)cerrarModal()"><div class="sheet">'+
+     '<div class="sh-top"><div class="t">📋 Cargar novedad</div><button class="x" onclick="cerrarModal()">✕</button></div>'+
+     '<div class="sh-body">'+
+       '<div class="desc-box">Contá algo que pasó en tu turno: una ronda, algo raro, un arreglo, lo que quieras dejar asentado. Queda registrado para la administración. 🫡</div>'+
+       '<textarea id="novTxt" placeholder="Ej: 20:15 — Todo tranquilo en el sector B. Se cambió una luz quemada en el pasillo 3." style="min-height:110px"></textarea>'+
+       '<div class="foto-btn" id="nfb" onclick="document.getElementById(\'nfi\').click()"><span>📷</span><span>Agregar foto (opcional)</span></div>'+
+       '<input id="nfi" type="file" accept="image/*" capture="environment" class="hidden" onchange="novPrev(this)">'+
+     '</div>'+
+     '<div class="sh-foot"><button class="btn ve" id="btnNov" onclick="guardarNovedad()" style="margin-top:0">Guardar novedad ✓</button></div>'+
+   '</div></div>';
+}
+function novPrev(inp){ const f=inp.files&&inp.files[0]; if(!f) return; _novFoto=f; const fr=new FileReader(); fr.onload=e=>{ const b=$('nfb'); if(b){ b.className='foto-btn has'; b.innerHTML='<img src="'+e.target.result+'">'; } }; fr.readAsDataURL(f); }
+async function guardarNovedad(){
+  const txt=($('novTxt').value||'').trim();
+  if(!txt){ toast('Escribí la novedad.','bad'); return; }
+  const btn=$('btnNov'); btn.disabled=true; btn.textContent='Guardando…';
+  try{
+    let foto=null; if(_novFoto){ btn.textContent='Subiendo foto…'; foto=await subirFoto(_novFoto,'nov'); }
+    const ins=await _sb.from('seg_novedades').insert({fecha:hoyISO(),empleado_id:EMP.id,rol:EMP.rol||'seguridad',texto:txt,foto:foto,estado:'abierta',hora:new Date().toISOString()});
+    if(ins.error) throw ins.error;
+    cerrarModal(); toast('Novedad cargada ✓','ok'); cargarFeed();
+  }catch(e){ btn.disabled=false; btn.textContent='Guardar novedad ✓'; toast('No se pudo guardar.','bad'); }
+}
+
+/* ===== INSUMOS / FALTANTES (limpieza) ===== */
+function abrirInsumo(){
+  $('modalHost').innerHTML=
+   '<div class="ov" onclick="if(event.target===this)cerrarModal()"><div class="sheet">'+
+     '<div class="sh-top"><div class="t">🧴 Falta un producto</div><button class="x" onclick="cerrarModal()">✕</button></div>'+
+     '<div class="sh-body">'+
+       '<div class="desc-box">Anotá lo que se está por acabar y la administración lo compra. ✨</div>'+
+       '<label style="font-size:12px;color:#64748b;font-weight:700;margin:14px 0 5px;display:block">¿Qué falta?</label>'+
+       '<input id="insProd" type="text" placeholder="Ej: Lavandina, trapo de piso, escoba…" style="width:100%;padding:13px;border:2px solid var(--bd);border-radius:12px;font-size:16px;font-family:inherit;outline:none">'+
+       '<textarea id="insNota" placeholder="Nota (opcional): cantidad, marca, dónde se usa…" style="margin-top:10px"></textarea>'+
+     '</div>'+
+     '<div class="sh-foot"><button class="btn ve" id="btnIns" onclick="guardarInsumo()" style="margin-top:0">Agregar a la lista ✓</button></div>'+
+   '</div></div>';
+  setTimeout(()=>{ const i=document.getElementById('insProd'); if(i) i.focus(); },200);
+}
+async function guardarInsumo(){
+  const prod=($('insProd').value||'').trim();
+  if(!prod){ toast('Escribí qué falta.','bad'); return; }
+  const btn=$('btnIns'); btn.disabled=true; btn.textContent='Guardando…';
+  try{
+    const ins=await _sb.from('seg_insumos').insert({fecha:hoyISO(),empleado_id:EMP.id,producto:prod,nota:($('insNota').value||'').trim()||null,estado:'pendiente',hora:new Date().toISOString()});
+    if(ins.error) throw ins.error;
+    cerrarModal(); toast('¡Anotado! Gracias ✨','ok'); cargarFeed();
+  }catch(e){ btn.disabled=false; btn.textContent='Agregar a la lista ✓'; toast('No se pudo guardar.','bad'); }
+}
+
+/* ===== FEED (novedades del día / faltantes pendientes) ===== */
+async function cargarFeed(scroll){
+  const cont=$('feed'); if(!cont) return;
+  const rol=EMP.rol||'seguridad';
+  try{
+    if(rol==='limpieza'){
+      const r=await _sb.from('seg_insumos').select('*').eq('estado','pendiente').order('hora',{ascending:false});
+      const rows=r.data||[];
+      cont.innerHTML = rows.length ? ('<div class="sec-t">🧴 Faltantes anotados ('+rows.length+')</div>'+rows.map(x=>
+        '<div class="feeditem"><span class="fi">🧽</span><div class="fb"><div class="ft">'+esc(x.producto)+(x.nota?'<span style="font-weight:400;color:#64748b"> — '+esc(x.nota)+'</span>':'')+'</div><div class="fm">Anotado '+horaCorta(x.hora)+'</div></div><button class="fdel" onclick="borrarInsumo(\''+x.id+'\')">✕</button></div>'
+      ).join('')) : '';
+    } else {
+      const r=await _sb.from('seg_novedades').select('*').eq('fecha',hoyISO()).order('hora',{ascending:false});
+      const rows=(r.data||[]).filter(x=>x.empleado_id===EMP.id);
+      cont.innerHTML = rows.length ? ('<div class="sec-t">🔦 Tus novedades de hoy ('+rows.length+')</div>'+rows.map(x=>
+        '<div class="feeditem"><span class="fi">📌</span><div class="fb"><div class="ft">'+esc(x.texto)+'</div><div class="fm">'+horaCorta(x.hora)+'</div></div>'+(x.foto?'<img class="fimg" src="'+esc(x.foto)+'">':'')+'</div>'
+      ).join('')) : '';
+    }
+    if(scroll && cont.innerHTML){ cont.scrollIntoView({behavior:'smooth',block:'start'}); }
+  }catch(e){ cont.innerHTML=''; }
+}
+async function borrarInsumo(id){ try{ await _sb.from('seg_insumos').delete().eq('id',id); toast('Quitado','ok'); cargarFeed(); }catch(e){ toast('No se pudo.','bad'); } }
 
 /* ===== CHECKLIST ===== */
 async function cargarChecklist(){

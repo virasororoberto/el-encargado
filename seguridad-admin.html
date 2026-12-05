@@ -151,7 +151,7 @@ function gateIn(){const p=$('gpin').value.trim();if(PINS[p]){try{sessionStorage.
 function gateOut(){try{sessionStorage.removeItem('seg_adm');}catch(e){}location.reload();}
 
 let EMPLEADOS=[], LOCALES=[], RUBROS={}, TAB='hoy';
-const TABS=[['hoy','📊 Informe de hoy'],['porlocal','🏪 Informe por local'],['tareas','📋 Tareas fijas'],['puntual','➕ Tarea puntual'],['empleados','👤 Empleados']];
+const TABS=[['hoy','📊 Informe de hoy'],['novedades','🔦 Novedades'],['compras','🧴 Compras'],['porlocal','🏪 Informe por local'],['tareas','📋 Tareas fijas'],['puntual','➕ Tarea puntual'],['empleados','👤 Empleados']];
 
 async function boot(){
   $('tabs').innerHTML=TABS.map(t=>'<button id="tab_'+t[0]+'" class="'+(t[0]===TAB?'on':'')+'" onclick="irTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
@@ -159,7 +159,52 @@ async function boot(){
   irTab(TAB);
 }
 function irTab(t){TAB=t;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));const el=$('tab_'+t);if(el)el.classList.add('on');
-  if(t==='hoy')rHoy();else if(t==='porlocal')rPorLocal();else if(t==='tareas')rTareas();else if(t==='puntual')rPuntual();else if(t==='empleados')rEmpleados();}
+  if(t==='hoy')rHoy();else if(t==='novedades')rNovedades();else if(t==='compras')rCompras();else if(t==='porlocal')rPorLocal();else if(t==='tareas')rTareas();else if(t==='puntual')rPuntual();else if(t==='empleados')rEmpleados();}
+
+/* ===== NOVEDADES (seguridad) ===== */
+async function rNovedades(){
+  const d=$('main');d.innerHTML='<h2 class="sec">Novedades del personal</h2><div class="sub">Lo que seguridad fue reportando en sus turnos.</div><div class="muted">Cargando…</div>';
+  try{
+    const desde=new Date(Date.now()-21*86400000).toISOString().slice(0,10);
+    const r=await _sb.from('seg_novedades').select('*').gte('fecha',desde).order('hora',{ascending:false});
+    const rows=r.data||[];
+    if(!rows.length){ d.innerHTML='<h2 class="sec">Novedades del personal</h2><div class="sub">Lo que seguridad fue reportando en sus turnos.</div><div class="card"><div class="muted">Todavía no hay novedades cargadas.</div></div>'; return; }
+    const porDia={}; rows.forEach(x=>{ (porDia[x.fecha]=porDia[x.fecha]||[]).push(x); });
+    let html='<h2 class="sec">Novedades del personal</h2><div class="sub">Últimas 3 semanas · lo que seguridad reportó.</div>';
+    Object.keys(porDia).sort().reverse().forEach(f=>{
+      html+='<div class="card"><h3>📅 '+fechaLargaAR(f)+' <span class="badge b-ta">'+porDia[f].length+'</span></h3>'+
+        porDia[f].map(x=>'<div class="lline" style="align-items:flex-start"><span style="font-size:17px">📌</span><div style="flex:1"><div style="font-weight:600;color:#0f172a;white-space:pre-wrap">'+esc(x.texto)+'</div><div style="font-size:11.5px;color:#94a3b8;margin-top:3px">'+esc(empNombre(x.empleado_id))+' · '+horaCorta(x.hora)+'</div></div>'+(x.foto?'<img class="thumb" src="'+esc(x.foto)+'" onclick="verFoto(\''+esc(x.foto)+'\')">':'')+'</div>').join('')+
+      '</div>';
+    });
+    d.innerHTML=html;
+  }catch(e){ d.innerHTML='<div class="muted">No se pudo cargar.</div>'; }
+}
+function fechaLargaAR(iso){ try{ return new Date(iso+'T12:00:00').toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'}); }catch(e){ return iso; } }
+
+/* ===== COMPRAS / FALTANTES (limpieza) ===== */
+async function rCompras(){
+  const d=$('main');d.innerHTML='<h2 class="sec">Compras y faltantes</h2><div class="sub">Lo que el personal anotó que se está acabando.</div><div class="muted">Cargando…</div>';
+  try{
+    const r=await _sb.from('seg_insumos').select('*').order('hora',{ascending:false});
+    const rows=r.data||[];
+    const pend=rows.filter(x=>x.estado!=='comprado'), comp=rows.filter(x=>x.estado==='comprado');
+    window._pend=pend;
+    let html='<h2 class="sec">Compras y faltantes</h2><div class="sub">Lo que el personal anotó que se está acabando.</div>';
+    html+='<div class="card"><h3>🛒 Para comprar <span class="badge b-ta">'+pend.length+'</span></h3>';
+    if(pend.length){
+      html+=pend.map(x=>'<div class="lline"><span style="font-size:16px">🧴</span><span class="ln">'+esc(x.producto)+(x.nota?' <span style="color:#94a3b8;font-weight:400">— '+esc(x.nota)+'</span>':'')+'<div style="font-size:11px;color:#94a3b8">'+esc(empNombre(x.empleado_id))+' · '+fechaAR(x.fecha)+'</div></span><button class="btn ve sm" onclick="comprado(\''+x.id+'\')">✓ Comprado</button></div>').join('');
+      html+='<button class="btn pri" style="margin-top:14px;width:auto" onclick="copiarCompras()">📋 Copiar lista para comprar</button>';
+    } else { html+='<div class="muted">No hay faltantes pendientes. 🎉</div>'; }
+    html+='</div>';
+    if(comp.length){
+      html+='<div class="card"><h3>✅ Ya comprado <span class="badge b-off">'+comp.length+'</span></h3>'+comp.slice(0,20).map(x=>'<div class="lline"><span class="ln" style="color:#94a3b8;text-decoration:line-through">'+esc(x.producto)+'</span><button class="btn gh sm" onclick="reponer(\''+x.id+'\')">Volver a la lista</button></div>').join('')+'</div>';
+    }
+    d.innerHTML=html;
+  }catch(e){ d.innerHTML='<div class="muted">No se pudo cargar.</div>'; }
+}
+async function comprado(id){ try{ await _sb.from('seg_insumos').update({estado:'comprado'}).eq('id',id); toast('Marcado como comprado ✓','ok'); rCompras(); }catch(e){ toast('No se pudo.','bad'); } }
+async function reponer(id){ try{ await _sb.from('seg_insumos').update({estado:'pendiente'}).eq('id',id); rCompras(); }catch(e){ toast('No se pudo.','bad'); } }
+function copiarCompras(){ const p=window._pend||[]; if(!p.length){ toast('No hay nada para copiar.','bad'); return; } const txt='🛒 Lista de compras — Feria del Litoral\n\n'+p.map(x=>'• '+x.producto+(x.nota?' ('+x.nota+')':'')).join('\n'); if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(()=>toast('Lista copiada ✓','ok')).catch(()=>fbCopy(txt)); } else fbCopy(txt); }
 
 async function cargarBase(){
   try{
