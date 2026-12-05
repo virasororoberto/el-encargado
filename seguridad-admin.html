@@ -151,7 +151,7 @@ function gateIn(){const p=$('gpin').value.trim();if(PINS[p]){try{sessionStorage.
 function gateOut(){try{sessionStorage.removeItem('seg_adm');}catch(e){}location.reload();}
 
 let EMPLEADOS=[], LOCALES=[], RUBROS={}, TAB='hoy';
-const TABS=[['hoy','📊 Informe de hoy'],['handy','📻 Handy'],['novedades','🔦 Novedades'],['compras','🧴 Compras'],['multas','⚖️ Multas'],['porlocal','🏪 Informe por local'],['tareas','📋 Tareas fijas'],['puntual','➕ Tarea puntual'],['empleados','👤 Empleados']];
+const TABS=[['hoy','📊 Informe de hoy'],['handy','📻 Handy'],['novedades','🔦 Novedades'],['compras','🧴 Compras'],['rubros','🔍 Rubros'],['multas','⚖️ Multas'],['porlocal','🏪 Informe por local'],['tareas','📋 Tareas fijas'],['puntual','➕ Tarea puntual'],['empleados','👤 Empleados']];
 
 async function boot(){
   $('tabs').innerHTML=TABS.map(t=>'<button id="tab_'+t[0]+'" class="'+(t[0]===TAB?'on':'')+'" onclick="irTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
@@ -159,7 +159,38 @@ async function boot(){
   irTab(TAB);
 }
 function irTab(t){TAB=t;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));const el=$('tab_'+t);if(el)el.classList.add('on');
-  if(t==='hoy')rHoy();else if(t==='handy')rHandy();else if(t==='novedades')rNovedades();else if(t==='compras')rCompras();else if(t==='multas')rMultas();else if(t==='porlocal')rPorLocal();else if(t==='tareas')rTareas();else if(t==='puntual')rPuntual();else if(t==='empleados')rEmpleados();}
+  if(t==='hoy')rHoy();else if(t==='handy')rHandy();else if(t==='novedades')rNovedades();else if(t==='compras')rCompras();else if(t==='rubros')rRubros();else if(t==='multas')rMultas();else if(t==='porlocal')rPorLocal();else if(t==='tareas')rTareas();else if(t==='puntual')rPuntual();else if(t==='empleados')rEmpleados();}
+
+/* ===== AUDITORÍA DE RUBROS (planilla) ===== */
+async function rRubros(){
+  const d=$('main'); d.innerHTML='<h2 class="sec">Auditoría de rubros</h2><div class="muted">Cargando…</div>';
+  try{
+    const desde=new Date(Date.now()-75*86400000).toISOString().slice(0,10);
+    const r=await _sb.from('seg_aud').select('*').gte('fecha',desde).order('fecha',{ascending:false}).order('local',{ascending:true});
+    const rows=r.data||[]; window._aud=rows;
+    if(!rows.length){ d.innerHTML='<h2 class="sec">Auditoría de rubros</h2><div class="sub">Cada día configurado, el seguridad audita locales al azar.</div><div class="card"><div class="muted">Todavía no hay auditorías cargadas.</div></div>'; return; }
+    const porDia={}; rows.forEach(x=>{ (porDia[x.fecha]=porDia[x.fecha]||[]).push(x); });
+    let html='<h2 class="sec">Auditoría de rubros</h2><div class="sub">Lo que el seguridad observó vs. el rubro que tenemos registrado. Para ir puliendo cada local.</div>'+
+      '<button class="btn pri" style="width:auto;margin-bottom:12px" onclick="copiarRubros()">📋 Copiar planilla</button>';
+    Object.keys(porDia).sort().reverse().forEach(f=>{
+      html+='<div class="card"><h3>📅 '+fechaLargaAR(f)+' <span class="badge b-ta">'+porDia[f].length+'</span></h3>'+
+        porDia[f].map(x=>{
+          const difer = x.rubro_visto && x.rubro_definido && x.rubro_visto.trim().toLowerCase()!==x.rubro_definido.trim().toLowerCase();
+          const fotos=(x.fotos||'').split(' | ').filter(Boolean);
+          return '<div class="lline" style="align-items:flex-start;flex-wrap:wrap"><span class="lnum">'+x.local+'</span><div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(locNombre(x.local))+(x.estado!=='hecho'?' <span class="badge" style="background:#fef3c7;color:#92400e">pendiente</span>':'')+'</div>'+
+            '<div style="font-size:12.5px;margin-top:3px">Registrado: <b>'+esc(x.rubro_definido||'—')+'</b></div>'+
+            '<div style="font-size:12.5px;color:'+(difer?'#b91c1c':'#166534')+'">Visto: <b>'+esc(x.rubro_visto||'—')+'</b>'+(difer?' ⚠️ no coincide':'')+'</div>'+
+            (x.empleado_id?'<div style="font-size:11px;color:#94a3b8;margin-top:2px">'+esc(empNombre(x.empleado_id))+' · '+horaCorta(x.hora)+'</div>':'')+
+          '</div>'+
+          (fotos.length?'<div style="display:flex;gap:5px;flex:none">'+fotos.map(u=>'<img class="thumb" src="'+esc(u)+'" onclick="verFoto(\''+esc(u)+'\')">').join('')+'</div>':'')+
+          '</div>';
+        }).join('')+
+      '</div>';
+    });
+    d.innerHTML=html;
+  }catch(e){ d.innerHTML='<div class="muted">No se pudo cargar.</div>'; }
+}
+function copiarRubros(){ const rows=window._aud||[]; if(!rows.length){toast('No hay nada para copiar.','bad');return;} const txt='Auditoría de rubros — Feria del Litoral\n\n'+rows.map(x=>fechaAR(x.fecha)+' | Local '+x.local+' '+locNombre(x.local)+' | Registrado: '+(x.rubro_definido||'-')+' | Visto: '+(x.rubro_visto||'-')).join('\n'); if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(()=>toast('Planilla copiada ✓','ok')).catch(()=>fbCopy(txt)); } else fbCopy(txt); }
 
 /* ===== HORARIOS Y MULTAS ===== */
 async function rMultas(){
@@ -501,7 +532,7 @@ function editT(id){
     '<label class="f">Descripción (lo que ve el empleado)</label><textarea class="in" id="tfDesc" placeholder="Explicá qué tiene que hacer…">'+esc(t.descripcion||'')+'</textarea>'+
     '<div class="rowf">'+
       '<div><label class="f">Rol</label><select class="in" id="tfRol">'+ROLES.map(r=>'<option '+(t.rol===r?'selected':'')+'>'+r+'</option>').join('')+'</select></div>'+
-      '<div><label class="f">Tipo</label><select class="in" id="tfTipo">'+
+      '<div><label class="f">Tipo</label><select class="in" id="tfTipo" onchange="var w=document.getElementById(\'tfCantWrap\');if(w)w.style.display=this.value===\'auditoria\'?\'block\':\'none\'">'+
         [['tarea','Tarea con foto'],['apertura','Ronda de apertura'],['cierre','Ronda de cierre'],['auditoria','Auditoría de rubros']].map(x=>'<option value="'+x[0]+'" '+(t.tipo===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+
       '</select></div>'+
     '</div>'+
@@ -510,6 +541,7 @@ function editT(id){
       '<div><label class="f">Horario sugerido</label><input class="in" id="tfHora" value="'+esc(t.hora||'')+'" placeholder="Ej: 10:00"></div>'+
       '<div><label class="f">Orden</label><input class="in" type="number" id="tfOrden" value="'+(t.orden||0)+'"></div>'+
     '</div>'+
+    '<div id="tfCantWrap" style="display:'+(t.tipo==='auditoria'?'block':'none')+'"><label class="f">Locales al azar por día (solo auditoría de rubros)</label><input class="in" type="number" id="tfCant" value="'+(t.aud_cant||2)+'" style="max-width:160px"></div>'+
     '<label class="f">Días</label><div class="chkrow" id="tfDias">'+
       '<label class="'+(todos?'on':'')+'" onclick="toggleTodos(this)"><input type="checkbox" id="diaTodos" '+(todos?'checked':'')+'>Todos</label>'+
       DIAS.map(x=>'<label class="'+(diasSel.includes(x[0])?'on':'')+'" onclick="toggleDia(this)"><input type="checkbox" data-d="'+x[0]+'" '+(diasSel.includes(x[0])?'checked':'')+'>'+x[1]+'</label>').join('')+
@@ -526,7 +558,7 @@ async function guardarT(){
   const dias=$('diaTodos').checked?'todos':(Array.from(document.querySelectorAll('#tfDias input[data-d]:checked')).map(i=>i.getAttribute('data-d')).join(',')||'todos');
   const empId=$('tfEmp').value;
   const empObj=empId?EMPLEADOS.find(e=>e.id===empId):null;
-  const row={rol:empObj?empObj.rol:$('tfRol').value,empleado_id:empId||null,titulo:$('tfTit').value.trim(),descripcion:$('tfDesc').value.trim()||null,tipo:$('tfTipo').value,hora:$('tfHora').value.trim()||null,orden:parseInt($('tfOrden').value)||0,requiere_foto:$('tfFoto').checked,dias:dias,fija:true,activa:$('tfAct').checked};
+  const row={rol:empObj?empObj.rol:$('tfRol').value,empleado_id:empId||null,titulo:$('tfTit').value.trim(),descripcion:$('tfDesc').value.trim()||null,tipo:$('tfTipo').value,hora:$('tfHora').value.trim()||null,orden:parseInt($('tfOrden').value)||0,requiere_foto:$('tfFoto').checked,dias:dias,fija:true,activa:$('tfAct').checked,aud_cant:($('tfTipo').value==='auditoria'?(parseInt($('tfCant').value)||2):null)};
   if(!row.titulo){toast('Poné un título.','bad');return;}
   try{
     if(edT&&edT.id){const u=await _sb.from('seg_tareas').update(row).eq('id',edT.id);if(u.error)throw u.error;}

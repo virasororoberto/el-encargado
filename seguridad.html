@@ -205,6 +205,7 @@ textarea:focus{border-color:var(--nav2)}
 .exc-badge{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap}
 .exc-badge.warn{background:#fffbeb;color:#92400e}.exc-badge.bad{background:#fef2f2;color:#991b1b}
 .exc-del{background:#f1f5f9;border:none;width:26px;height:26px;border-radius:50%;font-size:13px;cursor:pointer;color:#64748b;flex:none}
+.aud-fotos{display:flex;gap:8px;margin-top:8px}.aud-fotos .mini-foto{flex:1;justify-content:center;text-align:center}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--nav);color:#fff;padding:13px 20px;border-radius:12px;font-weight:700;font-size:14px;z-index:500;box-shadow:0 8px 24px rgba(0,0,0,.3);opacity:0;transition:opacity .2s, transform .2s;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .toast.ok{background:var(--ve)} .toast.bad{background:var(--co)}
@@ -744,63 +745,71 @@ async function enviarAvisoHorario(items,tipo){
   }
 }
 
-/* ===== AUDITORÍA de rubros (por local) ===== */
-let AUD={};
+/* ===== AUDITORÍA de rubros (rotativa, locales al azar) ===== */
+let PLAN=[];
 async function abrirAuditoria(t){
-  AUD={}; _rondaTipo='auditoria';
   if(!LOCALES.length) await cargarLocales();
-  try{ const pr=await _sb.from('seg_rondas').select('*').eq('fecha',hoyISO()).eq('tipo','auditoria'); (pr.data||[]).forEach(r=>{ AUD[r.local]={estado:r.estado,fotoUrl:r.foto,nota:r.nota}; }); }catch(e){}
   $('modalHost').innerHTML=
    '<div class="ov"><div class="sheet full">'+
      '<div class="sh-top"><div class="t">🔍 '+esc(t.titulo)+'</div><button class="x" onclick="cerrarModal()">✕</button></div>'+
-     '<div class="sh-body">'+
-       '<div class="desc-box" style="margin-bottom:12px">Verificá que cada local venda lo de su rubro. Marcá <b>OK</b> o <b>Observación</b> (sumá foto y nota si hay algo raro).</div>'+
-       '<div class="ronda-tools"><button class="todos" onclick="audTodos()">✓ Marcar todos OK</button><button onclick="audLimpiar()">Limpiar</button></div>'+
-       '<div id="laud"></div>'+
-     '</div>'+
+     '<div class="sh-body" id="audBody"><div class="spin"></div></div>'+
      '<div class="sh-foot"><button class="btn ve" id="btnAud" onclick="guardarAud(\''+t.id+'\')" style="margin-top:0">Guardar auditoría</button></div>'+
    '</div></div>';
-  pintarAud();
-}
-function pintarAud(){
-  $('laud').innerHTML=LOCALES.map(l=>{
-    const m=AUD[l.local]||{}; const obs=m.estado==='observacion';
-    return '<div class="lrow" data-l="'+l.local+'">'+
-      '<div class="lh"><span class="lnum">'+l.local+'</span><span class="ln">'+esc(l.nombre||('Local '+l.local))+'</span></div>'+
-      (RUBROS[l.local]?'<div class="lrub">Rubro: '+esc(RUBROS[l.local])+'</div>':'')+
-      '<div class="opts">'+
-        '<button class="'+(m.estado==='ok'?'sel-ok':'')+'" onclick="audSet('+l.local+',\'ok\',this)"><span class="e">✓</span>OK</button>'+
-        '<button class="'+(obs?'sel-warn':'')+'" onclick="audSet('+l.local+',\'observacion\',this)"><span class="e">⚠️</span>Observación</button>'+
-      '</div>'+
-      '<div class="lextra" style="display:'+(obs?'block':'none')+'">'+
-        '<button class="mini-foto'+(m.foto||m.fotoUrl?' has':'')+'" onclick="document.getElementById(\'af'+l.local+'\').click()">📷 '+(m.foto||m.fotoUrl?'Foto cargada':'Agregar foto')+'</button>'+
-        '<input id="af'+l.local+'" type="file" accept="image/*" class="hidden" onchange="audFoto('+l.local+',this)">'+
-        '<input class="lnota" placeholder="¿Qué observaste?" value="'+esc(m.nota||'')+'" oninput="audNota('+l.local+',this.value)">'+
-      '</div>'+
-    '</div>';
-  }).join('');
-}
-function audSet(local,estado,btn){ const m=AUD[local]||(AUD[local]={}); m.estado=estado; const row=btn.closest('.lrow'); row.querySelectorAll('.opts button').forEach(b=>b.className=''); btn.className=estado==='ok'?'sel-ok':'sel-warn'; const ex=row.querySelector('.lextra'); if(ex) ex.style.display=estado==='observacion'?'block':'none'; }
-function audTodos(){ LOCALES.forEach(l=>{ if(!AUD[l.local]||!AUD[l.local].estado) AUD[l.local]=Object.assign(AUD[l.local]||{},{estado:'ok'}); }); pintarAud(); }
-function audLimpiar(){ AUD={}; pintarAud(); }
-function audFoto(local,inp){ const f=inp.files&&inp.files[0]; if(!f) return; const m=AUD[local]||(AUD[local]={}); m.foto=f; m.fotoUrl=null; const b=inp.parentElement.querySelector('.mini-foto'); if(b){ b.className='mini-foto has'; b.textContent='📷 Foto cargada'; } }
-function audNota(local,v){ const m=AUD[local]||(AUD[local]={}); m.nota=v; }
-async function guardarAud(tareaId){
-  const btn=$('btnAud'); btn.disabled=true;
-  const marcados=Object.keys(AUD).filter(k=>AUD[k].estado);
-  if(!marcados.length){ btn.disabled=false; toast('Marcá al menos un local.','bad'); return; }
   try{
-    const hoy=hoyISO();
-    btn.textContent='Subiendo fotos…';
-    for(const k of marcados){ const m=AUD[k]; if(m.foto){ try{ m.fotoUrl=await subirFoto(m.foto,'aud_l'+k); }catch(e){} } }
-    btn.textContent='Guardando…';
-    await _sb.from('seg_rondas').delete().eq('fecha',hoy).eq('tipo','auditoria');
-    const rows=marcados.map(k=>({fecha:hoy,local:parseInt(k),tipo:'auditoria',estado:AUD[k].estado,hora:new Date().toISOString(),empleado_id:EMP.id,foto:AUD[k].fotoUrl||null,nota:(AUD[k].nota||'').trim()||null}));
-    const ins=await _sb.from('seg_rondas').insert(rows); if(ins.error) throw ins.error;
-    await _sb.from('seg_registro').delete().eq('fecha',hoy).eq('empleado_id',EMP.id).eq('tarea_id',tareaId);
-    await _sb.from('seg_registro').insert({fecha:hoy,empleado_id:EMP.id,tarea_id:tareaId,titulo:(TAREAS.find(t=>t.id===tareaId)||{}).titulo||'Auditoría',tipo:'auditoria',estado:'hecho',hora:new Date().toISOString(),nota:marcados.length+' locales revisados'});
+    let r=await _sb.from('seg_aud').select('*').eq('fecha',hoyISO()).eq('tarea_id',t.id).order('local',{ascending:true});
+    let rows=r.data||[]; if(!rows.length) rows=await generarPlan(t);
+    PLAN=rows.map(x=>{ var fs=(x.fotos||'').split(' | '); return {id:x.id,local:x.local,rubro_definido:x.rubro_definido,estado:x.estado,_rv:x.rubro_visto||'',_f1url:fs[0]||null,_f2url:fs[1]||null}; });
+    renderAuditoria();
+  }catch(e){ var b=$('audBody'); if(b) b.innerHTML='<div class="empty"><div class="big">📡</div><div class="t">No se pudo cargar</div></div>'; }
+}
+async function generarPlan(t){
+  const N=parseInt(t.aud_cant)||2;
+  const desde=new Date(Date.now()-20*86400000).toISOString().slice(0,10);
+  let recientes=[];
+  try{ const rr=await _sb.from('seg_aud').select('local').gte('fecha',desde); recientes=(rr.data||[]).map(x=>x.local); }catch(e){}
+  let pool=LOCALES.filter(l=>recientes.indexOf(l.local)<0);
+  if(pool.length<N) pool=LOCALES.slice();
+  pool=pool.slice().sort(function(){return Math.random()-0.5;}).slice(0,N);
+  const nuevos=pool.map(l=>({fecha:hoyISO(),tarea_id:t.id,local:l.local,rubro_definido:RUBROS[l.local]||null,estado:'pendiente'}));
+  if(nuevos.length){ const ins=await _sb.from('seg_aud').insert(nuevos); if(ins.error) throw ins.error; }
+  const r=await _sb.from('seg_aud').select('*').eq('fecha',hoyISO()).eq('tarea_id',t.id).order('local',{ascending:true});
+  return r.data||[];
+}
+function renderAuditoria(){
+  const body=$('audBody'); if(!body) return;
+  if(!PLAN.length){ body.innerHTML='<div class="empty"><div class="big">☀️</div><div class="t">Sin locales asignados</div><div class="s">No hay locales para auditar hoy.</div></div>'; return; }
+  body.innerHTML='<div class="desc-box" style="margin-bottom:12px">Pasá por estos locales, sacá <b>1 o 2 fotos</b> (panorámica), y escribí los <b>rubros que ves</b>. Abajo te mostramos el rubro que tenemos registrado. 🔍</div>'+
+    PLAN.map(function(m,i){
+      const loc=LOCALES.find(l=>l.local===m.local)||{};
+      return '<div class="lrow">'+
+        '<div class="lh"><span class="lnum">'+m.local+'</span><span class="ln">'+esc(loc.nombre||('Local '+m.local))+'</span>'+(m.estado==='hecho'?'<span class="exc-badge ok">✓ Hecho</span>':'')+'</div>'+
+        '<div style="font-size:12.5px;color:#64748b;margin:7px 0 2px 2px">Rubro registrado: <b style="color:#334155">'+esc(m.rubro_definido||'—')+'</b></div>'+
+        '<div class="aud-fotos">'+
+          '<button class="mini-foto'+(m._f1||m._f1url?' has':'')+'" onclick="document.getElementById(\'af1_'+i+'\').click()">📷 '+(m._f1||m._f1url?'Foto 1 ✓':'Foto 1')+'</button>'+
+          '<input id="af1_'+i+'" type="file" accept="image/*" class="hidden" onchange="audSetFoto('+i+',1,this)">'+
+          '<button class="mini-foto'+(m._f2||m._f2url?' has':'')+'" onclick="document.getElementById(\'af2_'+i+'\').click()">📷 '+(m._f2||m._f2url?'Foto 2 ✓':'Foto 2')+'</button>'+
+          '<input id="af2_'+i+'" type="file" accept="image/*" class="hidden" onchange="audSetFoto('+i+',2,this)">'+
+        '</div>'+
+        '<input class="lnota" placeholder="Rubros que ves en el local…" value="'+esc(m._rv)+'" oninput="PLAN['+i+']._rv=this.value" style="margin-top:8px">'+
+      '</div>';
+    }).join('');
+}
+function audSetFoto(i,n,inp){ const f=inp.files&&inp.files[0]; if(!f) return; if(n===1){PLAN[i]._f1=f;}else{PLAN[i]._f2=f;} const b=inp.previousElementSibling; if(b){ b.className='mini-foto has'; b.textContent='📷 Foto '+n+' ✓'; } }
+async function guardarAud(tareaId){
+  const btn=$('btnAud'); if(btn){btn.disabled=true;btn.textContent='Guardando…';}
+  try{
+    for(let i=0;i<PLAN.length;i++){ const m=PLAN[i];
+      let f1=m._f1url, f2=m._f2url;
+      if(m._f1){ try{ f1=await subirFoto(m._f1,'aud_l'+m.local+'_1'); }catch(e){} }
+      if(m._f2){ try{ f2=await subirFoto(m._f2,'aud_l'+m.local+'_2'); }catch(e){} }
+      const fotos=[f1,f2].filter(Boolean).join(' | ')||null;
+      const hecho=!!(f1||f2||(m._rv||'').trim());
+      await _sb.from('seg_aud').update({rubro_visto:(m._rv||'').trim()||null,fotos:fotos,estado:hecho?'hecho':'pendiente',empleado_id:EMP.id,hora:new Date().toISOString()}).eq('id',m.id);
+    }
+    await _sb.from('seg_registro').delete().eq('fecha',hoyISO()).eq('empleado_id',EMP.id).eq('tarea_id',tareaId);
+    await _sb.from('seg_registro').insert({fecha:hoyISO(),empleado_id:EMP.id,tarea_id:tareaId,titulo:(TAREAS.find(t=>t.id===tareaId)||{}).titulo||'Auditoría',tipo:'auditoria',estado:'hecho',hora:new Date().toISOString(),nota:PLAN.length+' locales auditados'});
     cerrarModal(); toast('Auditoría guardada ✓','ok'); await cargarChecklist();
-  }catch(e){ btn.disabled=false; btn.textContent='Guardar auditoría'; toast('No se pudo guardar. Probá de nuevo.','bad'); }
+  }catch(e){ if(btn){btn.disabled=false;btn.textContent='Guardar auditoría';} toast('No se pudo guardar.','bad'); }
 }
 
 /* ===== LOCALES activos + rubros ===== */
