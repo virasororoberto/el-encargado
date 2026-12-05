@@ -171,7 +171,8 @@ async function cargarBase(){
     EMPLEADOS=em.data||[];
     LOCALES=(lo.data||[]).filter(l=>l.nombre&&Number(l.alquiler_actual)>0).map(l=>({local:l.local,nombre:l.nombre}));
     RUBROS={};(ru.data||[]).forEach(r=>{if(r.rubro)RUBROS[r.local]=r.rubro;});
-  }catch(e){}
+    window._baseErr=(em&&em.error)?em.error:null;
+  }catch(e){ window._baseErr=e; }
 }
 function empNombre(id){const e=EMPLEADOS.find(x=>x.id===id);return e?(e.nombre||e.usuario):'—';}
 function locNombre(n){const l=LOCALES.find(x=>x.local===n);return l?l.nombre:('Local '+n);}
@@ -363,7 +364,8 @@ async function listarPuntuales(){
 let edE=null;
 function rEmpleados(){
   const d=$('main');
-  const lista=EMPLEADOS.map(e=>'<div class="item"><div class="ic">'+(e.rol==='limpieza'?'🧹':e.rol==='seguridad'?'🛡️':'👤')+'</div><div class="mid"><div class="nm">'+esc(e.nombre||e.usuario)+(e.activo===false?' <span class="badge b-off">inactivo</span>':'')+'</div><div class="mt">usuario: <b>'+esc(e.usuario)+'</b> · '+esc(e.rol)+(e.whatsapp?' · 📱 '+esc(e.whatsapp):'')+'</div></div><div class="ac"><button class="btn gh sm" onclick="editE(\''+e.id+'\')">Editar</button></div></div>').join('')||'<div class="muted">No hay empleados cargados.</div>';
+  const errBox=(!EMPLEADOS.length&&window._baseErr)?('<div class="err" style="margin-bottom:12px">⚠️ Error al leer empleados: '+esc(window._baseErr.message||window._baseErr.hint||JSON.stringify(window._baseErr))+'</div>'):'';
+  const lista=errBox+EMPLEADOS.map(e=>'<div class="item"><div class="ic">'+(e.rol==='limpieza'?'🧹':e.rol==='seguridad'?'🛡️':'👤')+'</div><div class="mid"><div class="nm">'+esc(e.nombre||e.usuario)+(e.activo===false?' <span class="badge b-off">inactivo</span>':'')+'</div><div class="mt">usuario: <b>'+esc(e.usuario)+'</b> · '+esc(e.rol)+(e.whatsapp?' · 📱 '+esc(e.whatsapp):'')+'</div></div><div class="ac"><button class="btn gh sm" onclick="editE(\''+e.id+'\')">Editar</button></div></div>').join('')||'<div class="muted">No hay empleados cargados.</div>';
   d.innerHTML='<h2 class="sec">Empleados</h2><div class="sub">Los usuarios con los que el personal entra a la app (seguridad.html).</div>'+
     '<button class="btn pri" style="width:auto;margin-bottom:14px" onclick="editE(null)">➕ Nuevo empleado</button><div id="formE"></div>'+lista;
 }
@@ -387,7 +389,7 @@ async function guardarE(){
     if(edE&&edE.id){const u=await _sb.from('seg_empleados').update(row).eq('id',edE.id);if(u.error)throw u.error;}
     else{const i=await _sb.from('seg_empleados').insert(row);if(i.error)throw i.error;}
     toast('Guardado ✓','ok');await cargarBase();rEmpleados();
-  }catch(e){toast('No se pudo guardar (¿usuario repetido?).','bad');}
+  }catch(e){toast('Error: '+(e&&(e.message||e.hint)||'no se pudo guardar'),'bad');}
 }
 async function borrarE(id){if(!confirm('¿Borrar este empleado? No podrá entrar más.'))return;try{const r=await _sb.from('seg_empleados').delete().eq('id',id);if(r.error)throw r.error;toast('Empleado borrado','ok');await cargarBase();rEmpleados();}catch(e){toast('No se pudo borrar.','bad');}}
 
