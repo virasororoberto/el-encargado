@@ -439,7 +439,7 @@ function abrirNovedad(){
        '<div class="desc-box">Contá algo que pasó en tu turno: una ronda, algo raro, un arreglo, lo que quieras dejar asentado. Queda registrado para la administración. 🫡</div>'+
        '<textarea id="novTxt" placeholder="Ej: 20:15 — Todo tranquilo en el sector B. Se cambió una luz quemada en el pasillo 3." style="min-height:110px"></textarea>'+
        '<div class="foto-btn" id="nfb" onclick="document.getElementById(\'nfi\').click()"><span>📷</span><span>Agregar foto (opcional)</span></div>'+
-       '<input id="nfi" type="file" accept="image/*" capture="environment" class="hidden" onchange="novPrev(this)">'+
+       '<input id="nfi" type="file" accept="image/*" class="hidden" onchange="novPrev(this)">'+
      '</div>'+
      '<div class="sh-foot"><button class="btn ve" id="btnNov" onclick="guardarNovedad()" style="margin-top:0">Guardar novedad ✓</button></div>'+
    '</div></div>';
@@ -594,7 +594,7 @@ function abrirTareaSimple(t){
        (r?'<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px;margin-top:12px;color:#166534;font-weight:700;font-size:13.5px">✓ Ya la marcaste hoy a las '+horaCorta(r.hora)+'. Podés volver a cargarla si querés actualizar.</div>':'')+
        '<label style="display:'+(reqFoto?'block':'none')+';font-size:12px;color:#64748b;font-weight:700;margin:14px 0 0">Foto'+(reqFoto?' (obligatoria)':'')+'</label>'+
        '<div class="foto-btn" id="fb" onclick="document.getElementById(\'fi\').click()"><span>📷</span><span>Sacar / elegir foto</span></div>'+
-       '<input id="fi" type="file" accept="image/*" capture="environment" class="hidden" onchange="prevFoto(this)">'+
+       '<input id="fi" type="file" accept="image/*" class="hidden" onchange="prevFoto(this)">'+
        (reqFoto?'<div class="req" id="fReq" style="display:none">Necesitás una foto para completar esta tarea.</div>':'')+
        '<textarea id="nota" placeholder="Nota (opcional): comentá algo si hace falta…"></textarea>'+
      '</div>'+
@@ -656,7 +656,7 @@ function pintarExc(){
         '<button class="exc-del" onclick="excDel('+i+')">✕</button></div>'+
       '<div class="lextra" style="display:block">'+
         '<button class="mini-foto'+(m.foto||m.fotoUrl?' has':'')+'" onclick="document.getElementById(\'ef'+i+'\').click()">📷 '+(m.foto||m.fotoUrl?'Foto cargada':'Agregar foto')+'</button>'+
-        '<input id="ef'+i+'" type="file" accept="image/*" capture="environment" class="hidden" onchange="excFoto('+i+',this)">'+
+        '<input id="ef'+i+'" type="file" accept="image/*" class="hidden" onchange="excFoto('+i+',this)">'+
         '<input class="lnota" placeholder="Nota (opcional): qué pasó…" value="'+esc(m.nota||'')+'" oninput="excNota('+i+',this.value)">'+
       '</div>'+
     '</div>';
@@ -731,7 +731,7 @@ function pintarAud(){
       '</div>'+
       '<div class="lextra" style="display:'+(obs?'block':'none')+'">'+
         '<button class="mini-foto'+(m.foto||m.fotoUrl?' has':'')+'" onclick="document.getElementById(\'af'+l.local+'\').click()">📷 '+(m.foto||m.fotoUrl?'Foto cargada':'Agregar foto')+'</button>'+
-        '<input id="af'+l.local+'" type="file" accept="image/*" capture="environment" class="hidden" onchange="audFoto('+l.local+',this)">'+
+        '<input id="af'+l.local+'" type="file" accept="image/*" class="hidden" onchange="audFoto('+l.local+',this)">'+
         '<input class="lnota" placeholder="¿Qué observaste?" value="'+esc(m.nota||'')+'" oninput="audNota('+l.local+',this.value)">'+
       '</div>'+
     '</div>';
