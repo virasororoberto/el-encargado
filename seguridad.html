@@ -71,8 +71,21 @@ body[data-rol="otro"]{--th:#e8b64c;--th2:#1f3a6b;--thbg:#0a1628}
 .hero .htx{flex:1;min-width:0}
 .hero .ht{font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:1.5px;line-height:1}
 .hero .hs{font-size:12px;color:rgba(255,255,255,.8);margin-top:3px}
-/* WIDGETS reloj + clima */
+/* FICHAJE ingreso/salida */
 .panel{padding:0 14px;margin-top:12px}
+.fichaje{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.fichaje .fl{font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;font-weight:800;color:var(--gr);margin-bottom:10px}
+.fich-btn{width:100%;border:none;border-radius:13px;padding:16px;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;gap:9px;transition:transform .05s}
+.fich-btn:active{transform:scale(.98)}
+.fich-in{background:linear-gradient(120deg,#16a34a,#22c55e)}
+.fich-out{background:linear-gradient(120deg,#dc2626,#ef4444)}
+.fich-done{display:flex;gap:10px;flex-wrap:wrap}
+.fich-chip{flex:1;min-width:130px;background:#f8fafc;border:1px solid var(--bd);border-radius:12px;padding:11px 13px;text-align:center}
+.fich-chip .fc-l{font-size:11px;color:var(--gr);font-weight:700}
+.fich-chip .fc-h{font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;margin-top:3px}
+.fich-chip.in .fc-h{color:#16a34a}.fich-chip.out .fc-h{color:#dc2626}
+.fich-msg{text-align:center;font-size:13px;color:var(--gr);font-weight:600;margin-top:10px}
+/* WIDGETS reloj + clima */
 .widgets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .wcard{background:#fff;border:1px solid var(--bd);border-radius:15px;padding:13px 14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
 .wcard .wl{font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;font-weight:800;color:var(--gr)}
@@ -221,6 +234,7 @@ textarea:focus{border-color:var(--nav2)}
   <div class="hero" id="hero"></div>
 
   <div class="panel">
+    <div id="fichaje"></div>
     <div class="widgets">
       <div class="wcard clock">
         <div class="wl">Hora</div>
@@ -297,14 +311,14 @@ function abrirApp(){
   $('tRol').textContent=rol;
   $('tFecha').textContent=fechaLinda();
   pintarHero(rol); pintarTools(rol);
-  iniciarReloj(); cargarClima(); cargarFeed();
+  iniciarReloj(); cargarClima(); cargarFichaje(); cargarFeed();
   cargarChecklist();
 }
 
 /* ===== HERO + HERRAMIENTAS por rol ===== */
 const TEMA={
   seguridad:{emo:'🛡️',ht:'PUESTO DE SEGURIDAD',hs:'En guardia, cuidando la Feria 🫡',hi:'En servicio 🫡'},
-  limpieza:{emo:'🧹',ht:'EQUIPO DE LIMPIEZA',hs:'Dejando la Feria impecable ✨',hi:'¡A brillar! ✨'},
+  limpieza:{emo:'🧹',ht:'LIMPIEZA Y COCINA',hs:'Feria impecable y buena comida ✨🍳',hi:'¡A brillar! ✨'},
   otro:{emo:'⭐',ht:'PERSONAL DE LA FERIA',hs:'Gracias por tu trabajo 💙',hi:'Hola 👋'}
 };
 function pintarHero(rol){ const t=TEMA[rol]||TEMA.otro; $('hero').innerHTML='<div class="emo">'+t.emo+'</div><div class="htx"><div class="ht">'+t.ht+'</div><div class="hs">'+t.hs+'</div></div>'; const hi=document.getElementById('tHi'); if(hi) hi.textContent=t.hi; }
@@ -312,7 +326,8 @@ function pintarTools(rol){
   let h='';
   if(rol==='limpieza'){
     h='<button class="tool primary" onclick="abrirInsumo()"><span class="te">🧴</span><span><span class="tt">Falta un producto</span><span class="td">Anotá lo que se va acabando</span></span></button>'+
-      '<button class="tool ghost" onclick="cargarFeed(1)"><span class="te">📝</span><span><span class="tt">Lista de faltantes</span><span class="td">Lo que ya anotaste</span></span></button>';
+      '<button class="tool primary" onclick="abrirCocina()"><span class="te">🍳</span><span><span class="tt">¿Qué cocinaste?</span><span class="td">Anotá los platos del día</span></span></button>'+
+      '<button class="tool ghost" onclick="abrirNovedad()"><span class="te">📝</span><span><span class="tt">Cargar novedad</span><span class="td">Algo para avisar</span></span></button>';
   } else {
     h='<button class="tool primary" onclick="abrirNovedad()"><span class="te">📋</span><span><span class="tt">Cargar novedad</span><span class="td">Anotá algo que pasó en tu turno</span></span></button>'+
       '<button class="tool ghost" onclick="cargarFeed(1)"><span class="te">🔦</span><span><span class="tt">Mis novedades</span><span class="td">Lo que reportaste hoy</span></span></button>';
@@ -355,6 +370,62 @@ async function cargarClima(){
     const wr=document.getElementById('wRain');
     wr.textContent = rain>=50?('🌧️ '+rain+'% de lluvia hoy — llevá paraguas') : (rain>=20?('☔ '+rain+'% de lluvia hoy'):('✅ Sin lluvia prevista'));
   }catch(e){ const wd=document.getElementById('wDesc'); if(wd) wd.textContent='No disponible'; }
+}
+
+/* ===== FICHAJE ingreso / salida ===== */
+let FICHA=null;
+async function cargarFichaje(){
+  try{ const r=await _sb.from('seg_fichajes').select('*').eq('fecha',hoyISO()).eq('empleado_id',EMP.id); FICHA=(r.data&&r.data[0])||null; }catch(e){ FICHA=null; }
+  pintarFichaje();
+}
+function pintarFichaje(){
+  const c=$('fichaje'); if(!c) return;
+  const ing=FICHA&&FICHA.ingreso, sal=FICHA&&FICHA.salida;
+  let h='<div class="fl">⏱️ Mi jornada de hoy</div>';
+  if(!ing){ h+='<button class="fich-btn fich-in" onclick="marcarIngreso()">🟢 Marcar mi ingreso</button>'; }
+  else if(!sal){ h+='<div class="fich-done"><div class="fich-chip in"><div class="fc-l">🟢 Ingreso</div><div class="fc-h">'+horaCorta(ing)+'</div></div></div><button class="fich-btn fich-out" style="margin-top:10px" onclick="marcarSalida()">🔴 Marcar mi salida</button>'; }
+  else { h+='<div class="fich-done"><div class="fich-chip in"><div class="fc-l">🟢 Ingreso</div><div class="fc-h">'+horaCorta(ing)+'</div></div><div class="fich-chip out"><div class="fc-l">🔴 Salida</div><div class="fc-h">'+horaCorta(sal)+'</div></div></div><div class="fich-msg">¡Gracias por tu jornada! Que descanses 👋</div>'; }
+  c.innerHTML=h;
+}
+async function marcarIngreso(){
+  try{ const now=new Date().toISOString();
+    if(FICHA&&FICHA.id){ const u=await _sb.from('seg_fichajes').update({ingreso:now}).eq('id',FICHA.id); if(u.error)throw u.error; }
+    else{ const ins=await _sb.from('seg_fichajes').insert({fecha:hoyISO(),empleado_id:EMP.id,ingreso:now}); if(ins.error)throw ins.error; }
+    toast('¡Buen turno! Ingreso '+horaCorta(now),'ok'); await cargarFichaje();
+  }catch(e){ toast('No se pudo marcar.','bad'); }
+}
+async function marcarSalida(){
+  if(!FICHA||!FICHA.id) await cargarFichaje();
+  try{ const now=new Date().toISOString();
+    if(FICHA&&FICHA.id){ const u=await _sb.from('seg_fichajes').update({salida:now}).eq('id',FICHA.id); if(u.error)throw u.error; }
+    toast('Salida '+horaCorta(now)+'. ¡Gracias! 👋','ok'); await cargarFichaje();
+  }catch(e){ toast('No se pudo marcar.','bad'); }
+}
+
+/* ===== COCINA (qué se cocinó) ===== */
+function abrirCocina(){
+  $('modalHost').innerHTML=
+   '<div class="ov" onclick="if(event.target===this)cerrarModal()"><div class="sheet">'+
+     '<div class="sh-top"><div class="t">🍳 ¿Qué cocinaste?</div><button class="x" onclick="cerrarModal()">✕</button></div>'+
+     '<div class="sh-body">'+
+       '<div class="desc-box">Anotá los platos que preparaste hoy, así queda registrado para la administración. 🍲</div>'+
+       '<label style="font-size:12px;color:#64748b;font-weight:700;margin:14px 0 5px;display:block">Plato / comida</label>'+
+       '<input id="cocPlato" type="text" placeholder="Ej: Milanesas con puré, guiso de lentejas…" style="width:100%;padding:13px;border:2px solid var(--bd);border-radius:12px;font-size:16px;font-family:inherit;outline:none">'+
+       '<textarea id="cocNota" placeholder="Nota (opcional): cantidad, para cuántos…"></textarea>'+
+     '</div>'+
+     '<div class="sh-foot"><button class="btn ve" id="btnCoc" onclick="guardarCocina()" style="margin-top:0">Guardar ✓</button></div>'+
+   '</div></div>';
+  setTimeout(()=>{ const i=document.getElementById('cocPlato'); if(i) i.focus(); },200);
+}
+async function guardarCocina(){
+  const plato=($('cocPlato').value||'').trim();
+  if(!plato){ toast('Escribí qué cocinaste.','bad'); return; }
+  const btn=$('btnCoc'); btn.disabled=true; btn.textContent='Guardando…';
+  try{ const nota=($('cocNota').value||'').trim();
+    const ins=await _sb.from('seg_novedades').insert({fecha:hoyISO(),empleado_id:EMP.id,rol:EMP.rol||'limpieza',tipo:'cocina',texto:plato+(nota?' — '+nota:''),estado:'abierta',hora:new Date().toISOString()});
+    if(ins.error) throw ins.error;
+    cerrarModal(); toast('¡Anotado! 🍳','ok'); cargarFeed();
+  }catch(e){ btn.disabled=false; btn.textContent='Guardar ✓'; toast('No se pudo guardar.','bad'); }
 }
 
 /* ===== NOVEDADES (seguridad) ===== */
@@ -412,25 +483,33 @@ async function guardarInsumo(){
   }catch(e){ btn.disabled=false; btn.textContent='Agregar a la lista ✓'; toast('No se pudo guardar.','bad'); }
 }
 
-/* ===== FEED (novedades del día / faltantes pendientes) ===== */
+/* ===== FEED (novedades / faltantes / cocina del día) ===== */
+function feedRow(ic,title,meta,delFn,foto){
+  return '<div class="feeditem"><span class="fi">'+ic+'</span><div class="fb"><div class="ft">'+esc(title)+'</div><div class="fm">'+esc(meta)+'</div></div>'+(foto?'<img class="fimg" src="'+esc(foto)+'">':'')+(delFn?'<button class="fdel" onclick="'+delFn+'">✕</button>':'')+'</div>';
+}
 async function cargarFeed(scroll){
   const cont=$('feed'); if(!cont) return;
   const rol=EMP.rol||'seguridad';
   try{
+    let html='';
     if(rol==='limpieza'){
-      const r=await _sb.from('seg_insumos').select('*').eq('estado','pendiente').order('hora',{ascending:false});
-      const rows=r.data||[];
-      cont.innerHTML = rows.length ? ('<div class="sec-t">🧴 Faltantes anotados ('+rows.length+')</div>'+rows.map(x=>
-        '<div class="feeditem"><span class="fi">🧽</span><div class="fb"><div class="ft">'+esc(x.producto)+(x.nota?'<span style="font-weight:400;color:#64748b"> — '+esc(x.nota)+'</span>':'')+'</div><div class="fm">Anotado '+horaCorta(x.hora)+'</div></div><button class="fdel" onclick="borrarInsumo(\''+x.id+'\')">✕</button></div>'
-      ).join('')) : '';
+      const [ri,rn]=await Promise.all([
+        _sb.from('seg_insumos').select('*').eq('estado','pendiente').order('hora',{ascending:false}),
+        _sb.from('seg_novedades').select('*').eq('fecha',hoyISO()).order('hora',{ascending:false})
+      ]);
+      const ins=ri.data||[];
+      const mine=(rn.data||[]).filter(x=>x.empleado_id===EMP.id);
+      const coc=mine.filter(x=>x.tipo==='cocina'), nov=mine.filter(x=>x.tipo!=='cocina');
+      if(ins.length) html+='<div class="sec-t">🧴 Faltantes anotados ('+ins.length+')</div>'+ins.map(x=>feedRow('🧽',x.producto+(x.nota?' — '+x.nota:''),'Anotado '+horaCorta(x.hora),'borrarInsumo(\''+x.id+'\')')).join('');
+      if(coc.length) html+='<div class="sec-t">🍳 Cocina de hoy ('+coc.length+')</div>'+coc.map(x=>feedRow('🍲',x.texto,horaCorta(x.hora))).join('');
+      if(nov.length) html+='<div class="sec-t">📝 Novedades de hoy ('+nov.length+')</div>'+nov.map(x=>feedRow('📌',x.texto,horaCorta(x.hora),null,x.foto)).join('');
     } else {
       const r=await _sb.from('seg_novedades').select('*').eq('fecha',hoyISO()).order('hora',{ascending:false});
-      const rows=(r.data||[]).filter(x=>x.empleado_id===EMP.id);
-      cont.innerHTML = rows.length ? ('<div class="sec-t">🔦 Tus novedades de hoy ('+rows.length+')</div>'+rows.map(x=>
-        '<div class="feeditem"><span class="fi">📌</span><div class="fb"><div class="ft">'+esc(x.texto)+'</div><div class="fm">'+horaCorta(x.hora)+'</div></div>'+(x.foto?'<img class="fimg" src="'+esc(x.foto)+'">':'')+'</div>'
-      ).join('')) : '';
+      const nov=(r.data||[]).filter(x=>x.empleado_id===EMP.id && x.tipo!=='cocina');
+      if(nov.length) html+='<div class="sec-t">🔦 Tus novedades de hoy ('+nov.length+')</div>'+nov.map(x=>feedRow('📌',x.texto,horaCorta(x.hora),null,x.foto)).join('');
     }
-    if(scroll && cont.innerHTML){ cont.scrollIntoView({behavior:'smooth',block:'start'}); }
+    cont.innerHTML=html;
+    if(scroll && html){ cont.scrollIntoView({behavior:'smooth',block:'start'}); }
   }catch(e){ cont.innerHTML=''; }
 }
 async function borrarInsumo(id){ try{ await _sb.from('seg_insumos').delete().eq('id',id); toast('Quitado','ok'); cargarFeed(); }catch(e){ toast('No se pudo.','bad'); } }

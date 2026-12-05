@@ -173,7 +173,7 @@ async function rNovedades(){
     let html='<h2 class="sec">Novedades del personal</h2><div class="sub">Últimas 3 semanas · lo que seguridad reportó.</div>';
     Object.keys(porDia).sort().reverse().forEach(f=>{
       html+='<div class="card"><h3>📅 '+fechaLargaAR(f)+' <span class="badge b-ta">'+porDia[f].length+'</span></h3>'+
-        porDia[f].map(x=>'<div class="lline" style="align-items:flex-start"><span style="font-size:17px">📌</span><div style="flex:1"><div style="font-weight:600;color:#0f172a;white-space:pre-wrap">'+esc(x.texto)+'</div><div style="font-size:11.5px;color:#94a3b8;margin-top:3px">'+esc(empNombre(x.empleado_id))+' · '+horaCorta(x.hora)+'</div></div>'+(x.foto?'<img class="thumb" src="'+esc(x.foto)+'" onclick="verFoto(\''+esc(x.foto)+'\')">':'')+'</div>').join('')+
+        porDia[f].map(x=>{const esCoc=x.tipo==='cocina';return '<div class="lline" style="align-items:flex-start"><span style="font-size:17px">'+(esCoc?'🍳':'📌')+'</span><div style="flex:1"><div style="font-weight:600;color:#0f172a;white-space:pre-wrap">'+(esCoc?'<span class="badge b-au">Cocina</span> ':'')+esc(x.texto)+'</div><div style="font-size:11.5px;color:#94a3b8;margin-top:3px">'+esc(empNombre(x.empleado_id))+' · '+horaCorta(x.hora)+'</div></div>'+(x.foto?'<img class="thumb" src="'+esc(x.foto)+'" onclick="verFoto(\''+esc(x.foto)+'\')">':'')+'</div>';}).join('')+
       '</div>';
     });
     d.innerHTML=html;
@@ -230,11 +230,12 @@ async function rHoy(){
   const d=$('main');d.innerHTML='<h2 class="sec">Informe de hoy</h2><div class="sub">'+esc(hoyISO())+' · lo que hizo el personal</div><div class="muted">Cargando…</div>';
   const hoy=hoyISO();
   try{
-    const [reg,ron]=await Promise.all([
+    const [reg,ron,fic]=await Promise.all([
       _sb.from('seg_registro').select('*').eq('fecha',hoy),
-      _sb.from('seg_rondas').select('*').eq('fecha',hoy)
+      _sb.from('seg_rondas').select('*').eq('fecha',hoy),
+      _sb.from('seg_fichajes').select('*').eq('fecha',hoy)
     ]);
-    const R=reg.data||[], RO=ron.data||[];
+    const R=reg.data||[], RO=ron.data||[], FIC=fic.data||[];
     // progreso por empleado (sobre tareas activas de su rol)
     const tareas=(await _sb.from('seg_tareas').select('*').eq('activa',true)).data||[];
     const activos=EMPLEADOS.filter(e=>e.activo!==false);
@@ -244,6 +245,13 @@ async function rHoy(){
       const pct=totT?Math.round(Math.min(hechas,totT)/totT*100):0;
       return '<div class="emp-prog"><div class="nm">'+esc(e.nombre||e.usuario)+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="c">'+hechas+'/'+totT+'</div></div>';
     }).join('')||'<div class="muted">No hay empleados activos.</div>';
+
+    const fichHTML=activos.map(e=>{
+      const f=FIC.find(x=>x.empleado_id===e.id);
+      const ing=f&&f.ingreso?('🟢 '+horaCorta(f.ingreso)):'<span style="color:#cbd5e1">— sin ingreso</span>';
+      const sal=f&&f.salida?('🔴 '+horaCorta(f.salida)):(f&&f.ingreso?'<span style="color:#16a34a">en turno</span>':'');
+      return '<div class="lline"><span class="ln">'+esc(e.nombre||e.usuario)+'</span><span style="font-weight:700">'+ing+'</span><span style="font-weight:700;min-width:70px;text-align:right">'+sal+'</span></div>';
+    }).join('')||'<div class="muted">—</div>';
 
     const ap=RO.filter(r=>r.tipo==='apertura'), ci=RO.filter(r=>r.tipo==='cierre'), au=RO.filter(r=>r.tipo==='auditoria');
     const tardes=ap.filter(r=>r.estado!=='a_horario'), temps=ci.filter(r=>r.estado!=='a_horario'), obs=au.filter(r=>r.estado==='observacion');
@@ -261,6 +269,7 @@ async function rHoy(){
         '<div class="kpi '+(temps.length?'warn':'')+'"><div class="k">Cerraron temprano</div><div class="v">'+temps.length+'</div></div>'+
         '<div class="kpi '+(obs.length?'bad':'')+'"><div class="k">Observaciones</div><div class="v">'+obs.length+'</div></div>'+
       '</div>'+
+      '<div class="card"><h3>⏱️ Ingresos y salidas de hoy</h3>'+fichHTML+'</div>'+
       '<div class="card"><h3>👥 Checklist por empleado</h3>'+empHTML+'</div>'+
       (tardes.length?listaRondas(tardes,'Locales que abrieron tarde / no abrieron','⏰'):'')+
       (temps.length?listaRondas(temps,'Locales que cerraron temprano','🌙'):'')+
