@@ -5,5 +5,9 @@
     { "source": "/l/:local", "destination": "/tienda.html?local=:local" },
     { "source": "/:slug/:prod", "destination": "/tienda.html?slug=:slug&prod=:prod" },
     { "source": "/:slug", "destination": "/tienda.html?slug=:slug" }
+  ],
+  "headers": [
+    { "source": "/(.*)\\.html", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }] },
+    { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }] }
   ]
 }
