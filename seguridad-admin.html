@@ -151,7 +151,7 @@ function gateIn(){const p=$('gpin').value.trim();if(PINS[p]){try{sessionStorage.
 function gateOut(){try{sessionStorage.removeItem('seg_adm');}catch(e){}location.reload();}
 
 let EMPLEADOS=[], LOCALES=[], RUBROS={}, TAB='hoy';
-const TABS=[['hoy','📊 Informe de hoy'],['handy','📻 Handy'],['novedades','🔦 Novedades'],['compras','🧴 Compras'],['porlocal','🏪 Informe por local'],['tareas','📋 Tareas fijas'],['puntual','➕ Tarea puntual'],['empleados','👤 Empleados']];
+const TABS=[['hoy','📊 Informe de hoy'],['handy','📻 Handy'],['novedades','🔦 Novedades'],['compras','🧴 Compras'],['multas','⚖️ Multas'],['porlocal','🏪 Informe por local'],['tareas','📋 Tareas fijas'],['puntual','➕ Tarea puntual'],['empleados','👤 Empleados']];
 
 async function boot(){
   $('tabs').innerHTML=TABS.map(t=>'<button id="tab_'+t[0]+'" class="'+(t[0]===TAB?'on':'')+'" onclick="irTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
@@ -159,7 +159,49 @@ async function boot(){
   irTab(TAB);
 }
 function irTab(t){TAB=t;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));const el=$('tab_'+t);if(el)el.classList.add('on');
-  if(t==='hoy')rHoy();else if(t==='handy')rHandy();else if(t==='novedades')rNovedades();else if(t==='compras')rCompras();else if(t==='porlocal')rPorLocal();else if(t==='tareas')rTareas();else if(t==='puntual')rPuntual();else if(t==='empleados')rEmpleados();}
+  if(t==='hoy')rHoy();else if(t==='handy')rHandy();else if(t==='novedades')rNovedades();else if(t==='compras')rCompras();else if(t==='multas')rMultas();else if(t==='porlocal')rPorLocal();else if(t==='tareas')rTareas();else if(t==='puntual')rPuntual();else if(t==='empleados')rEmpleados();}
+
+/* ===== HORARIOS Y MULTAS ===== */
+async function rMultas(){
+  const d=$('main'); d.innerHTML='<h2 class="sec">Horarios y multas</h2><div class="muted">Cargando…</div>';
+  try{
+    const [cfgR,infR]=await Promise.all([
+      _sb.from('seg_config').select('*').eq('clave','multa_monto'),
+      _sb.from('seg_infracciones').select('*').gte('fecha',new Date(Date.now()-150*86400000).toISOString().slice(0,10)).order('fecha',{ascending:false})
+    ]);
+    const monto=(cfgR.data&&cfgR.data[0]&&cfgR.data[0].valor)||'10000';
+    const infra=infR.data||[]; const hoy=hoyISO();
+    const byLocal={}; infra.forEach(x=>{ (byLocal[x.local]=byLocal[x.local]||[]).push(x); });
+    const locs=Object.keys(byLocal).map(l=>parseInt(l)).sort((a,b)=>a-b);
+    const filas=locs.map(l=>{
+      const rows=byLocal[l]; const ult=rows[0];
+      const dias=Math.round((new Date(hoy+'T00:00:00Z')-new Date(ult.fecha+'T00:00:00Z'))/86400000);
+      const activa=dias<=62; const contador=activa?ult.contador:0;
+      const nivel=contador===0?'reiniciado':(contador<=3?'amable':(contador===4?'duro':'multa'));
+      const badge=nivel==='multa'?'st-bad':(nivel==='duro'?'st-warn':(nivel==='reiniciado'?'':'st-ok'));
+      const totMultas=rows.reduce((s,x)=>s+Number(x.multa_monto||0),0);
+      const cant=rows.filter(x=>Number(x.multa_monto||0)>0).length;
+      const hist=rows.slice(0,6).map(x=>'<div style="font-size:12px;color:#64748b;padding:3px 0;border-top:1px solid #f1f5f9">'+fechaAR(x.fecha)+' · '+esc((x.tipo==='apertura'?'apertura':'cierre'))+' · '+esc(x.nivel)+(Number(x.multa_monto)>0?(' · 💸 $'+Number(x.multa_monto).toLocaleString('es-AR')):'')+(x.motivo?(' · “'+esc(x.motivo)+'”'):'')+'</div>').join('');
+      return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="flex:1"><div style="font-weight:800;font-size:15px">'+l+' · '+esc(locNombre(l))+'</div>'+
+        '<div style="font-size:12.5px;color:#64748b;margin-top:3px">Contador: <b class="'+badge+'">'+contador+'</b> ('+nivel+') · última '+fechaAR(ult.fecha)+(activa?'':' · ⏳ ventana vencida, reinicia sola')+'</div>'+
+        (cant?'<div style="font-size:13px;color:#b91c1c;font-weight:800;margin-top:4px">💸 '+cant+' multa(s) · total $'+totMultas.toLocaleString('es-AR')+'</div>':'')+
+        '</div><button class="btn gh sm" onclick="perdonarLocal('+l+','+totMultas+')">Reiniciar</button></div>'+
+        '<div style="margin-top:10px">'+hist+'</div></div>';
+    }).join('')||'<div class="card"><div class="muted">Todavía no hay incumplimientos registrados. 🎉</div></div>';
+    d.innerHTML='<h2 class="sec">Horarios y multas</h2><div class="sub">Escalada automática: 3 avisos amables → 1 aviso duro → multa. La ventana se reinicia a los 2 meses sin incumplir.</div>'+
+      '<div class="card"><h3>⚙️ Monto de la multa</h3><label class="f">Pesos por incumplimiento (desde la multa en adelante)</label><input class="in" id="mMonto" type="number" value="'+esc(monto)+'" style="max-width:220px"><div><button class="btn ve" style="margin-top:12px" onclick="guardarMonto()">Guardar monto</button></div></div>'+
+      '<h2 class="sec" style="margin-top:6px">Estado por local</h2>'+filas;
+  }catch(e){ d.innerHTML='<div class="muted">No se pudo cargar.</div>'; }
+}
+async function guardarMonto(){ const v=($('mMonto').value||'').trim(); if(!v||isNaN(parseFloat(v))){toast('Poné un número válido.','bad');return;} try{ const r=await _sb.from('seg_config').upsert({clave:'multa_monto',valor:String(parseInt(v))},{onConflict:'clave'}); if(r.error)throw r.error; toast('Monto guardado ✓','ok'); }catch(e){ toast('No se pudo guardar.','bad'); } }
+async function perdonarLocal(local,totMultas){
+  if(!confirm('¿Reiniciar el contador del local '+local+' a 0?'+(totMultas>0?(' Esto también le DEVUELVE $'+Number(totMultas).toLocaleString('es-AR')+' de multas (se restan de su cuenta).'):'')))return;
+  try{
+    if(totMultas>0){ const v=await _sb.from('varios').select('multas').eq('local',local).maybeSingle(); const act=(v.data&&Number(v.data.multas))||0; await _sb.from('varios').update({multas:Math.max(0,act-Number(totMultas))}).eq('local',local); }
+    await _sb.from('seg_infracciones').delete().eq('local',local);
+    toast('Local reiniciado ✓','ok'); rMultas();
+  }catch(e){ toast('No se pudo reiniciar.','bad'); }
+}
 
 /* ===== PUSH del admin (para recibir los Handy) ===== */
 const VAPID_PUBLIC='BOAGNXh39542q19k8wIvx_jETHpHlNT8eo96zKW9wqsIdIvkNanow0cpXsV3m4DNVbUS95nFP-ftSew7W_NJjG0';
