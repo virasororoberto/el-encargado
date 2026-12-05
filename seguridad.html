@@ -343,7 +343,7 @@ async function abrirRonda(t){
   if(!LOCALES.length) await cargarLocales();
   const esAp=t.tipo==='apertura';
   // precargar las excepciones ya cargadas hoy
-  try{ const pr=await _sb.from('seg_rondas').select('*').eq('fecha',hoyISO()).eq('tipo',t.tipo); (pr.data||[]).forEach(r=>{ if(r.estado!=='a_horario') EXC.push({local:r.local,estado:r.estado,nota:r.nota,fotoUrl:r.foto}); }); }catch(e){}
+  try{ const pr=await _sb.from('seg_rondas').select('*').eq('fecha',hoyISO()).eq('tipo',t.tipo); (pr.data||[]).forEach(r=>{ if(r.estado!=='a_horario') EXC.push({local:r.local,estado:r.estado,nota:r.nota,fotoUrl:r.foto,yaExistia:true,yaAvisado:true}); }); }catch(e){}
   const opts=_opts(t.tipo);
   $('modalHost').innerHTML=
    '<div class="ov"><div class="sheet full">'+
@@ -401,8 +401,20 @@ async function guardarRonda(tareaId,tipo){
     }
     await _sb.from('seg_registro').delete().eq('fecha',hoy).eq('empleado_id',EMP.id).eq('tarea_id',tareaId);
     await _sb.from('seg_registro').insert({fecha:hoy,empleado_id:EMP.id,tarea_id:tareaId,titulo:(TAREAS.find(t=>t.id===tareaId)||{}).titulo||tipo,tipo:tipo,estado:'hecho',hora:new Date().toISOString(),nota:EXC.length?(EXC.length+' locales con novedad'):'Sin novedades, todo a horario'});
-    cerrarModal(); toast(EXC.length?'Ronda guardada ✓':'¡Todo a horario! ✓','ok'); await cargarChecklist();
+    // Aviso automático (push + campanita) SOLO a los locales con novedad nueva
+    const avisar=EXC.filter(m=>!m.yaAvisado); if(avisar.length){ btn.textContent='Avisando a los locales…'; await enviarAvisoHorario(avisar); }
+    cerrarModal(); toast(EXC.length?('Ronda guardada ✓'+(avisar.length?' · aviso enviado':'')):'¡Todo a horario! ✓','ok'); await cargarChecklist();
   }catch(e){ btn.disabled=false; btn.textContent='Guardar ronda'; toast('No se pudo guardar. Probá de nuevo.','bad'); }
+}
+var _FRASE_AV={tarde:'abrió más tarde del horario de apertura',cerrado:'no registró su apertura en el horario habitual',temprano:'cerró antes del horario de cierre',abierto:'permaneció abierto después del horario de cierre'};
+async function enviarAvisoHorario(items){
+  for(const m of items){
+    const frase=_FRASE_AV[m.estado]; if(!frase) continue;
+    const body='Hola 👋 Desde la Administración de la Feria del Litoral queremos comentarte, con el mayor respeto, que hoy tu local '+frase+'. '+
+      'No es un reclamo: entre todos construimos una Feria que se ve siempre viva. Cuando cada local respeta el mismo horario de apertura y cierre, los clientes saben que —vengan a la hora que vengan— van a encontrar todo funcionando, y eso nos beneficia a cada uno. '+
+      'Te pedimos por favor que nos acompañes respetando los horarios. El cumplimiento forma parte del reglamento; preferimos construir este hábito en comunidad antes que llegar a cualquier sanción. ¡Gracias por ser parte! 💙';
+    try{ await fetch('/api/enviar-push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({locales:[m.local],titulo:'Feria del Litoral · Horarios',body:body,url:'mi-local.html'})}); }catch(e){}
+  }
 }
 
 /* ===== AUDITORÍA de rubros (por local) ===== */
