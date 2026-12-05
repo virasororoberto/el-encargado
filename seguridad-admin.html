@@ -279,7 +279,7 @@ async function rTareas(){
     const r=await _sb.from('seg_tareas').select('*').eq('fija',true).order('rol',{ascending:true}).order('orden',{ascending:true});
     const tareas=r.data||[];
     const IC={tarea:'📋',apertura:'🔓',cierre:'🔒',auditoria:'🔍'};const BC={tarea:'b-ta',apertura:'b-ap',cierre:'b-ci',auditoria:'b-au'};
-    const lista=tareas.map(t=>'<div class="item"><div class="ic">'+(IC[t.tipo]||'📋')+'</div><div class="mid"><div class="nm">'+esc(t.titulo)+(t.activa===false?' <span class="badge b-off">pausada</span>':'')+'</div><div class="mt"><span class="badge '+(BC[t.tipo]||'b-ta')+'">'+esc(t.rol)+'</span> '+(t.hora?'🕐 '+esc(t.hora)+' · ':'')+(t.dias==='todos'||!t.dias?'todos los días':esc(t.dias))+(t.requiere_foto!==false?' · 📷':'')+'</div></div><div class="ac"><button class="btn gh sm" onclick="editT(\''+t.id+'\')">Editar</button><button class="btn rojo sm" onclick="borrarT(\''+t.id+'\',\''+esc((t.titulo||'').replace(/\\/g,"")).replace(/'/g,"\\'")+'\')">Borrar</button></div></div>').join('')||'<div class="muted">Todavía no hay tareas fijas. Agregá la primera.</div>';
+    const lista=tareas.map(t=>'<div class="item"><div class="ic">'+(IC[t.tipo]||'📋')+'</div><div class="mid"><div class="nm">'+esc(t.titulo)+(t.activa===false?' <span class="badge b-off">pausada</span>':'')+'</div><div class="mt"><span class="badge '+(BC[t.tipo]||'b-ta')+'">'+(t.empleado_id?'solo '+esc(empNombre(t.empleado_id)):esc(t.rol))+'</span> '+(t.hora?'🕐 '+esc(t.hora)+' · ':'')+(t.dias==='todos'||!t.dias?'todos los días':esc(t.dias))+(t.requiere_foto!==false?' · 📷':'')+'</div></div><div class="ac"><button class="btn gh sm" onclick="editT(\''+t.id+'\')">Editar</button><button class="btn rojo sm" onclick="borrarT(\''+t.id+'\',\''+esc((t.titulo||'').replace(/\\/g,"")).replace(/'/g,"\\'")+'\')">Borrar</button></div></div>').join('')||'<div class="muted">Todavía no hay tareas fijas. Agregá la primera.</div>';
     d.innerHTML='<h2 class="sec">Tareas fijas</h2><div class="sub">Lo que el personal ve todos los días en su checklist. Editá, agregá o sacá lo que quieras.</div>'+
       '<button class="btn pri" style="width:auto;margin-bottom:14px" onclick="editT(null)">➕ Nueva tarea fija</button>'+
       '<div id="formT"></div>'+lista;
@@ -300,6 +300,7 @@ function editT(id){
         [['tarea','Tarea con foto'],['apertura','Ronda de apertura'],['cierre','Ronda de cierre'],['auditoria','Auditoría de rubros']].map(x=>'<option value="'+x[0]+'" '+(t.tipo===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+
       '</select></div>'+
     '</div>'+
+    '<label class="f">¿Quién la ve?</label><select class="in" id="tfEmp"><option value="">Todo el rol seleccionado</option>'+EMPLEADOS.filter(e=>e.activo!==false).map(e=>'<option value="'+e.id+'" '+(t.empleado_id===e.id?'selected':'')+'>Solo '+esc(e.nombre||e.usuario)+' ('+esc(e.rol)+')</option>').join('')+'</select>'+
     '<div class="rowf">'+
       '<div><label class="f">Horario sugerido</label><input class="in" id="tfHora" value="'+esc(t.hora||'')+'" placeholder="Ej: 10:00"></div>'+
       '<div><label class="f">Orden</label><input class="in" type="number" id="tfOrden" value="'+(t.orden||0)+'"></div>'+
@@ -318,7 +319,9 @@ function toggleTodos(l){const c=l.querySelector('input');c.checked=!c.checked;l.
 function toggleDia(l){const c=l.querySelector('input');c.checked=!c.checked;l.classList.toggle('on',c.checked);if(c.checked){const td=$('diaTodos');td.checked=false;td.closest('label').classList.remove('on');}}
 async function guardarT(){
   const dias=$('diaTodos').checked?'todos':(Array.from(document.querySelectorAll('#tfDias input[data-d]:checked')).map(i=>i.getAttribute('data-d')).join(',')||'todos');
-  const row={rol:$('tfRol').value,titulo:$('tfTit').value.trim(),descripcion:$('tfDesc').value.trim()||null,tipo:$('tfTipo').value,hora:$('tfHora').value.trim()||null,orden:parseInt($('tfOrden').value)||0,requiere_foto:$('tfFoto').checked,dias:dias,fija:true,activa:$('tfAct').checked};
+  const empId=$('tfEmp').value;
+  const empObj=empId?EMPLEADOS.find(e=>e.id===empId):null;
+  const row={rol:empObj?empObj.rol:$('tfRol').value,empleado_id:empId||null,titulo:$('tfTit').value.trim(),descripcion:$('tfDesc').value.trim()||null,tipo:$('tfTipo').value,hora:$('tfHora').value.trim()||null,orden:parseInt($('tfOrden').value)||0,requiere_foto:$('tfFoto').checked,dias:dias,fija:true,activa:$('tfAct').checked};
   if(!row.titulo){toast('Poné un título.','bad');return;}
   try{
     if(edT&&edT.id){const u=await _sb.from('seg_tareas').update(row).eq('id',edT.id);if(u.error)throw u.error;}

@@ -118,6 +118,19 @@ textarea:focus{border-color:var(--nav2)}
 .mini-foto{display:inline-flex;align-items:center;gap:6px;background:#eef2f7;border:none;border-radius:9px;padding:8px 11px;font-size:12px;font-weight:700;color:var(--nav2);cursor:pointer;margin-top:2px}
 .mini-foto.has{background:#dcfce7;color:#166534}
 .lnota{width:100%;padding:9px;border:1.5px solid var(--bd);border-radius:10px;font-size:13px;font-family:inherit;margin-top:8px;outline:none}
+.card-add{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:6px}
+.addlbl{display:block;font-size:13px;font-weight:800;color:var(--nav);margin-bottom:9px}
+.sel-local{width:100%;padding:12px;border:1.5px solid var(--bd);border-radius:11px;font-size:15px;font-family:inherit;outline:none;background:#f8fafc}
+.sel-local:focus{border-color:var(--nav2)}
+.add-opts{display:flex;gap:9px;margin-top:11px}
+.add-opts button{flex:1;padding:12px 6px;border-radius:11px;border:2px solid var(--bd);background:#fff;font-weight:800;font-size:13.5px;cursor:pointer;line-height:1.15}
+.add-opts button .e{display:block;font-size:19px;margin-bottom:3px}
+.add-opts button.add-warn{border-color:#fcd34d;color:#92400e;background:#fffbeb}
+.add-opts button.add-bad{border-color:#fca5a5;color:#991b1b;background:#fef2f2}
+.add-opts button:active{transform:scale(.97)}
+.exc-badge{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.exc-badge.warn{background:#fffbeb;color:#92400e}.exc-badge.bad{background:#fef2f2;color:#991b1b}
+.exc-del{background:#f1f5f9;border:none;width:26px;height:26px;border-radius:50%;font-size:13px;cursor:pointer;color:#64748b;flex:none}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--nav);color:#fff;padding:13px 20px;border-radius:12px;font-weight:700;font-size:14px;z-index:500;box-shadow:0 8px 24px rgba(0,0,0,.3);opacity:0;transition:opacity .2s, transform .2s;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .toast.ok{background:var(--ve)} .toast.bad{background:var(--co)}
@@ -319,72 +332,76 @@ async function guardarSimple(id,reqFoto){
   }catch(e){ btn.disabled=false; btn.textContent='Marcar como hecho ✓'; toast('No se pudo guardar. Probá de nuevo.','bad'); }
 }
 
-/* ===== RONDA apertura / cierre (por local) ===== */
-let RONDA={};  // local -> {estado, foto(File|url), nota}
+/* ===== RONDA apertura / cierre — SÓLO EXCEPCIONES ===== */
+let EXC=[];           // [{local,estado,nota,foto(File),fotoUrl}]
+let _rondaTipo='apertura';
+function _opts(tipo){ return tipo==='apertura'
+  ? [['tarde','⏰','Abrió tarde','warn'],['cerrado','✕','No abrió','bad']]
+  : [['temprano','⏰','Cerró temprano','warn'],['abierto','🌙','Quedó abierta','bad']]; }
 async function abrirRonda(t){
-  RONDA={}; _rondaTipo=t.tipo;
+  EXC=[]; _rondaTipo=t.tipo;
   if(!LOCALES.length) await cargarLocales();
   const esAp=t.tipo==='apertura';
-  // precargar lo ya marcado hoy
-  try{ const pr=await _sb.from('seg_rondas').select('*').eq('fecha',hoyISO()).eq('tipo',t.tipo); (pr.data||[]).forEach(r=>{ RONDA[r.local]={estado:r.estado,fotoUrl:r.foto,nota:r.nota}; }); }catch(e){}
-  const opts = esAp
-    ? [['a_horario','✓','A horario','ok'],['tarde','⏰','Abrió tarde','warn'],['cerrado','✕','No abrió','bad']]
-    : [['a_horario','✓','Cerró a horario','ok'],['temprano','⏰','Cerró temprano','warn'],['abierto','🌙','Seguía abierta','bad']];
+  // precargar las excepciones ya cargadas hoy
+  try{ const pr=await _sb.from('seg_rondas').select('*').eq('fecha',hoyISO()).eq('tipo',t.tipo); (pr.data||[]).forEach(r=>{ if(r.estado!=='a_horario') EXC.push({local:r.local,estado:r.estado,nota:r.nota,fotoUrl:r.foto}); }); }catch(e){}
+  const opts=_opts(t.tipo);
   $('modalHost').innerHTML=
    '<div class="ov"><div class="sheet full">'+
      '<div class="sh-top"><div class="t">'+(esAp?'🔓 ':'🔒 ')+esc(t.titulo)+'</div><button class="x" onclick="cerrarModal()">✕</button></div>'+
      '<div class="sh-body">'+
-       '<div class="desc-box" style="margin-bottom:12px">Marcá cada local. Lo más rápido: tocá <b>“Marcar resto a horario”</b> y después cambiá sólo los que tuvieron algo.</div>'+
-       '<div class="ronda-tools"><button class="todos" onclick="rondaTodos(\'a_horario\')">✓ Marcar resto a horario</button><button onclick="rondaLimpiar()">Limpiar</button></div>'+
-       '<div id="lron"></div>'+
+       '<div class="desc-box" style="margin-bottom:12px">Cargá <b>sólo los locales con novedad</b> ('+(esAp?'abrieron tarde o no abrieron':'cerraron temprano o quedaron abiertos')+'). Si no cargás ninguno, significa que <b>estuvo todo a horario</b>. 👍</div>'+
+       '<div class="card-add"><label class="addlbl">¿Algún local con novedad?</label>'+
+         '<select id="excSel" class="sel-local">'+LOCALES.map(l=>'<option value="'+l.local+'">'+l.local+' · '+esc(l.nombre||('Local '+l.local))+'</option>').join('')+'</select>'+
+         '<div class="add-opts">'+opts.map(o=>'<button class="add-'+o[3]+'" onclick="excAdd(\''+o[0]+'\')"><span class="e">'+o[1]+'</span>'+o[2]+'</button>').join('')+'</div>'+
+       '</div>'+
+       '<div id="lexc"></div>'+
      '</div>'+
      '<div class="sh-foot"><button class="btn ve" id="btnRonda" onclick="guardarRonda(\''+t.id+'\',\''+t.tipo+'\')" style="margin-top:0">Guardar ronda</button></div>'+
    '</div></div>';
-  pintarRonda(opts,t.tipo);
+  pintarExc();
 }
-function pintarRonda(opts,tipo){
-  $('lron').innerHTML=LOCALES.map(l=>{
-    const m=RONDA[l.local]||{};
-    const btns=opts.map(o=>{
-      const sel=m.estado===o[0]?(' sel-'+o[3]):'';
-      return '<button class="'+sel.trim()+'" onclick="rondaSet('+l.local+',\''+o[0]+'\',this)"><span class="e">'+o[1]+'</span>'+o[2]+'</button>';
-    }).join('');
-    const dev = m.estado && m.estado!=='a_horario';
-    return '<div class="lrow" data-l="'+l.local+'">'+
-      '<div class="lh"><span class="lnum">'+l.local+'</span><span class="ln">'+esc(l.nombre||('Local '+l.local))+'</span></div>'+
-      '<div class="opts">'+btns+'</div>'+
-      '<div class="lextra" style="display:'+(dev?'block':'none')+'">'+
-        '<button class="mini-foto'+(m.foto||m.fotoUrl?' has':'')+'" onclick="document.getElementById(\'rf'+l.local+'\').click()">📷 '+(m.foto||m.fotoUrl?'Foto cargada':'Agregar foto')+'</button>'+
-        '<input id="rf'+l.local+'" type="file" accept="image/*" capture="environment" class="hidden" onchange="rondaFoto('+l.local+',this)">'+
-        '<input class="lnota" placeholder="Nota (opcional)" value="'+esc(m.nota||'')+'" oninput="rondaNota('+l.local+',this.value)">'+
+function pintarExc(){
+  const cont=$('lexc'); if(!cont) return;
+  if(!EXC.length){ cont.innerHTML='<div style="text-align:center;color:#94a3b8;font-size:13.5px;padding:26px 10px">Sin novedades por ahora ✅<br><span style="font-size:12px">Agregá un local sólo si tuvo algún problema.</span></div>'; return; }
+  const LBL={tarde:['⏰','Abrió tarde','warn'],cerrado:['✕','No abrió','bad'],temprano:['⏰','Cerró temprano','warn'],abierto:['🌙','Quedó abierta','bad']};
+  cont.innerHTML='<div class="sec-t" style="margin:10px 6px 10px">Novedades cargadas ('+EXC.length+')</div>'+EXC.map((m,i)=>{
+    const L=LBL[m.estado]||['•',m.estado,'warn'];
+    return '<div class="lrow">'+
+      '<div class="lh"><span class="lnum">'+m.local+'</span><span class="ln">'+esc(locNombre(m.local))+'</span>'+
+        '<span class="exc-badge '+L[2]+'">'+L[0]+' '+L[1]+'</span>'+
+        '<button class="exc-del" onclick="excDel('+i+')">✕</button></div>'+
+      '<div class="lextra" style="display:block">'+
+        '<button class="mini-foto'+(m.foto||m.fotoUrl?' has':'')+'" onclick="document.getElementById(\'ef'+i+'\').click()">📷 '+(m.foto||m.fotoUrl?'Foto cargada':'Agregar foto')+'</button>'+
+        '<input id="ef'+i+'" type="file" accept="image/*" capture="environment" class="hidden" onchange="excFoto('+i+',this)">'+
+        '<input class="lnota" placeholder="Nota (opcional): qué pasó…" value="'+esc(m.nota||'')+'" oninput="excNota('+i+',this.value)">'+
       '</div>'+
     '</div>';
   }).join('');
 }
-function _opts(tipo){ return tipo==='apertura'?[['a_horario','✓','A horario','ok'],['tarde','⏰','Abrió tarde','warn'],['cerrado','✕','No abrió','bad']]:[['a_horario','✓','Cerró a horario','ok'],['temprano','⏰','Cerró temprano','warn'],['abierto','🌙','Seguía abierta','bad']]; }
-let _rondaTipo='apertura';
-function rondaSet(local,estado,btn){ const m=RONDA[local]||(RONDA[local]={}); m.estado=estado; const row=btn.closest('.lrow'); row.querySelectorAll('.opts button').forEach(b=>b.className=''); const map={a_horario:'ok',tarde:'warn',temprano:'warn',cerrado:'bad',abierto:'bad'}; btn.className='sel-'+(map[estado]||'ok'); const ex=row.querySelector('.lextra'); if(ex) ex.style.display=(estado!=='a_horario')?'block':'none'; }
-function rondaTodos(estado){ LOCALES.forEach(l=>{ if(!RONDA[l.local]||!RONDA[l.local].estado) RONDA[l.local]=Object.assign(RONDA[l.local]||{},{estado:estado}); }); pintarRonda(_opts(_rondaTipo),_rondaTipo); toast('Listo, cambiá sólo las excepciones','ok'); }
-function rondaLimpiar(){ RONDA={}; pintarRonda(_opts(_rondaTipo),_rondaTipo); }
-function rondaFoto(local,inp){ const f=inp.files&&inp.files[0]; if(!f) return; const m=RONDA[local]||(RONDA[local]={}); m.foto=f; m.fotoUrl=null; const btn=inp.previousElementSibling||inp.parentElement.querySelector('.mini-foto'); const b=inp.parentElement.querySelector('.mini-foto'); if(b){ b.className='mini-foto has'; b.textContent='📷 Foto cargada'; } }
-function rondaNota(local,v){ const m=RONDA[local]||(RONDA[local]={}); m.nota=v; }
+function locNombre(n){ const l=LOCALES.find(x=>x.local===n); return l?(l.nombre||('Local '+n)):('Local '+n); }
+function excAdd(estado){
+  const sel=$('excSel'); if(!sel) return; const local=parseInt(sel.value);
+  const ya=EXC.find(x=>x.local===local);
+  if(ya){ ya.estado=estado; toast('Actualizado','ok'); } else { EXC.push({local:local,estado:estado}); }
+  pintarExc();
+}
+function excDel(i){ EXC.splice(i,1); pintarExc(); }
+function excFoto(i,inp){ const f=inp.files&&inp.files[0]; if(!f) return; EXC[i].foto=f; EXC[i].fotoUrl=null; const b=inp.parentElement.querySelector('.mini-foto'); if(b){ b.className='mini-foto has'; b.textContent='📷 Foto cargada'; } }
+function excNota(i,v){ EXC[i].nota=v; }
 async function guardarRonda(tareaId,tipo){
   const btn=$('btnRonda'); btn.disabled=true;
-  const marcados=Object.keys(RONDA).filter(k=>RONDA[k].estado);
-  if(!marcados.length){ btn.disabled=false; toast('Marcá al menos un local.','bad'); return; }
   try{
     const hoy=hoyISO();
-    // subir fotos nuevas
-    btn.textContent='Subiendo fotos…';
-    for(const k of marcados){ const m=RONDA[k]; if(m.foto){ try{ m.fotoUrl=await subirFoto(m.foto,tipo+'_l'+k); }catch(e){} } }
+    if(EXC.length){ btn.textContent='Subiendo fotos…'; for(let i=0;i<EXC.length;i++){ if(EXC[i].foto){ try{ EXC[i].fotoUrl=await subirFoto(EXC[i].foto,tipo+'_l'+EXC[i].local); }catch(e){} } } }
     btn.textContent='Guardando…';
     await _sb.from('seg_rondas').delete().eq('fecha',hoy).eq('tipo',tipo);
-    const rows=marcados.map(k=>({fecha:hoy,local:parseInt(k),tipo:tipo,estado:RONDA[k].estado,hora:new Date().toISOString(),empleado_id:EMP.id,foto:RONDA[k].fotoUrl||null,nota:(RONDA[k].nota||'').trim()||null}));
-    const ins=await _sb.from('seg_rondas').insert(rows); if(ins.error) throw ins.error;
-    // marcar la tarea del checklist como hecha
+    if(EXC.length){
+      const rows=EXC.map(m=>({fecha:hoy,local:m.local,tipo:tipo,estado:m.estado,hora:new Date().toISOString(),empleado_id:EMP.id,foto:m.fotoUrl||null,nota:(m.nota||'').trim()||null}));
+      const ins=await _sb.from('seg_rondas').insert(rows); if(ins.error) throw ins.error;
+    }
     await _sb.from('seg_registro').delete().eq('fecha',hoy).eq('empleado_id',EMP.id).eq('tarea_id',tareaId);
-    await _sb.from('seg_registro').insert({fecha:hoy,empleado_id:EMP.id,tarea_id:tareaId,titulo:(TAREAS.find(t=>t.id===tareaId)||{}).titulo||tipo,tipo:tipo,estado:'hecho',hora:new Date().toISOString(),nota:marcados.length+' locales marcados'});
-    cerrarModal(); toast('Ronda guardada ✓','ok'); await cargarChecklist();
+    await _sb.from('seg_registro').insert({fecha:hoy,empleado_id:EMP.id,tarea_id:tareaId,titulo:(TAREAS.find(t=>t.id===tareaId)||{}).titulo||tipo,tipo:tipo,estado:'hecho',hora:new Date().toISOString(),nota:EXC.length?(EXC.length+' locales con novedad'):'Sin novedades, todo a horario'});
+    cerrarModal(); toast(EXC.length?'Ronda guardada ✓':'¡Todo a horario! ✓','ok'); await cargarChecklist();
   }catch(e){ btn.disabled=false; btn.textContent='Guardar ronda'; toast('No se pudo guardar. Probá de nuevo.','bad'); }
 }
 
