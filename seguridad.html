@@ -816,13 +816,13 @@ async function guardarAud(tareaId){
       const up={rubro_visto:(m._rv||'').trim()||null,fotos:fotos,estado:hecho?'hecho':'pendiente',empleado_id:EMP.id,hora:new Date().toISOString(),coincide:coincide};
       if(coincide===false && m._notif!=='enviado'){ up.notif_estado='pendiente'; up.notif_cuando=new Date(Date.now()+18*60000).toISOString(); hayDiscrepancia=true; }
       else if(coincide!==false){ up.notif_estado=null; up.notif_cuando=null; }
-      await _sb.from('seg_aud').update(up).eq('id',m.id);
+      const ru=await _sb.from('seg_aud').update(up).eq('id',m.id); if(ru&&ru.error) throw ru.error;
     }
     if(hayDiscrepancia){ setTimeout(function(){ try{ fetch('/api/dispatch-rubros',{method:'POST'}); }catch(e){} }, 18.5*60000); }
     await _sb.from('seg_registro').delete().eq('fecha',hoyISO()).eq('empleado_id',EMP.id).eq('tarea_id',tareaId);
     await _sb.from('seg_registro').insert({fecha:hoyISO(),empleado_id:EMP.id,tarea_id:tareaId,titulo:(TAREAS.find(t=>t.id===tareaId)||{}).titulo||'Auditoría',tipo:'auditoria',estado:'hecho',hora:new Date().toISOString(),nota:PLAN.length+' locales auditados'});
     cerrarModal(); toast('Auditoría guardada ✓','ok'); await cargarChecklist();
-  }catch(e){ if(btn){btn.disabled=false;btn.textContent='Guardar auditoría';} toast('No se pudo guardar.','bad'); }
+  }catch(e){ if(btn){btn.disabled=false;btn.textContent='Guardar auditoría';} toast('No se pudo guardar: '+((e&&(e.message||e.hint))||'error'),'bad'); }
 }
 
 /* ===== LOCALES activos + rubros ===== */
