@@ -176,11 +176,14 @@ async function rRubros(){
     Object.keys(porDia).sort().reverse().forEach(f=>{
       html+='<div class="card"><h3>📅 '+fechaLargaAR(f)+' <span class="badge b-ta">'+porDia[f].length+'</span></h3>'+
         porDia[f].map(x=>{
-          const difer = x.rubro_visto && x.rubro_definido && x.rubro_visto.trim().toLowerCase()!==x.rubro_definido.trim().toLowerCase();
+          const difer = x.coincide===false;      // lo decide el seguridad con el botón, no el texto
+          const coincideOk = x.coincide===true;
+          const vistoColor = difer?'#b91c1c':(coincideOk?'#166534':'#64748b');
+          const verdicto = difer?' ⚠️ no coincide':(coincideOk?' ✓ coincide':'');
           const fotos=(x.fotos||'').split(' | ').filter(Boolean);
           return '<div class="lline" style="align-items:flex-start;flex-wrap:wrap"><span class="lnum">'+x.local+'</span><div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(locNombre(x.local))+(x.estado!=='hecho'?' <span class="badge" style="background:#fef3c7;color:#92400e">pendiente</span>':'')+'</div>'+
             '<div style="font-size:12.5px;margin-top:3px">Registrado: <b>'+esc(x.rubro_definido||'—')+'</b></div>'+
-            '<div style="font-size:12.5px;color:'+(difer?'#b91c1c':'#166534')+'">Visto: <b>'+esc(x.rubro_visto||'—')+'</b>'+(difer?' ⚠️ no coincide':'')+'</div>'+
+            '<div style="font-size:12.5px;color:'+vistoColor+'">Visto: <b>'+esc(x.rubro_visto||'—')+'</b>'+verdicto+'</div>'+
             (x.empleado_id?'<div style="font-size:11px;color:#94a3b8;margin-top:2px">'+esc(empNombre(x.empleado_id))+' · '+horaCorta(x.hora)+'</div>':'')+
             '<button class="btn gh sm" style="margin-top:7px" onclick="avisarRubro('+x.local+',\''+esc((x.rubro_definido||'').replace(/'/g,"")).replace(/\\/g,'')+'\',this)">📣 Avisar al local</button>'+
           '</div>'+
