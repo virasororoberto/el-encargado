@@ -583,6 +583,56 @@ function salir(){
   $('login').classList.remove('hidden');
   $('inClave').value='';
 }
+
+/* ===== AVISO DE HORARIOS (abrió tarde / cerró temprano) ===== */
+var _FRASE_HOR={tarde:'abrió más tarde del horario de apertura',cerrado:'no registró su apertura en el horario habitual',temprano:'cerró antes del horario de cierre',abierto:'permaneció abierto después del horario de cierre'};
+function _horVistas(local){ try{ return JSON.parse(localStorage.getItem('aviso_hor_'+local)||'{}'); }catch(e){ return {}; } }
+function _fechaHorLinda(iso){ try{ return new Date(iso+'T12:00:00').toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'}); }catch(e){ return iso; } }
+async function chequearAvisoHorario(local, nombre){
+  try{
+    var desde=new Date(Date.now()-8*86400000).toISOString().slice(0,10);
+    var r=await _sb.from('seg_rondas').select('fecha,tipo,estado').eq('local',parseInt(local)).gte('fecha',desde).order('fecha',{ascending:false});
+    var rows=(r.data||[]).filter(function(x){ return _FRASE_HOR[x.estado]; });
+    if(!rows.length) return;
+    var vistas=_horVistas(local);
+    var nuevas=rows.filter(function(x){ return !vistas[x.fecha+'|'+x.estado]; });
+    if(!nuevas.length) return;
+    _mostrarAvisoHorario(local, nombre, nuevas);
+  }catch(e){}
+}
+function _mostrarAvisoHorario(local, nombre, items){
+  var old=document.getElementById('avHorOv'); if(old) old.remove();
+  var lista=items.map(function(x){ return '<div style="display:flex;gap:9px;align-items:flex-start;padding:9px 12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;margin-bottom:7px"><span style="font-size:16px">🕐</span><div><div style="font-weight:700;color:#9a3412;font-size:13.5px;text-transform:capitalize">'+esc(_fechaHorLinda(x.fecha))+'</div><div style="font-size:13px;color:#7c2d12">Tu local '+esc(_FRASE_HOR[x.estado])+'.</div></div></div>'; }).join('');
+  var msg='<p style="margin:0 0 11px">Desde la <b>Administración de la Feria del Litoral</b> queremos comentarte, con el mayor respeto, que registramos lo siguiente:</p>'+
+    lista+
+    '<p style="margin:13px 0 11px">No te escribimos como un reclamo, sino como parte de algo que construimos <b>entre todos</b>. Cuando cada local abre y cierra en el mismo horario, la Feria se ve siempre viva, prolija y en movimiento, y los clientes saben que —vengan a la hora que vengan— van a encontrar todo funcionando. Eso nos beneficia a cada uno. 🙌</p>'+
+    '<p style="margin:0 0 11px">Te pedimos por favor que nos acompañes respetando los horarios acordados. Si tuviste algún inconveniente puntual, contanos y lo resolvemos juntos.</p>'+
+    '<p style="margin:0 0 11px;color:#64748b;font-size:13.5px">El cumplimiento de los horarios forma parte del reglamento de la Feria; preferimos construir este hábito en comunidad antes que llegar a cualquier sanción.</p>'+
+    '<p style="margin:0;font-weight:600">¡Gracias por ser parte y por tu compromiso con la Feria del Litoral! 💙</p>';
+  var ov=document.createElement('div');
+  ov.id='avHorOv';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(8,15,30,.7);z-index:600;display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto';
+  ov.innerHTML='<div style="background:#fff;max-width:460px;width:100%;border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.4);margin:auto">'+
+    '<div style="background:linear-gradient(135deg,#0a1628,#1f3a6b);color:#fff;padding:20px 22px">'+
+      '<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#e8b64c;font-weight:800">Mensaje de la Administración</div>'+
+      '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:26px;letter-spacing:1px;margin-top:4px">Hola, '+esc(nombre)+' 👋</div>'+
+    '</div>'+
+    '<div style="padding:20px 22px;font-size:14.5px;color:#334155;line-height:1.55;max-height:60vh;overflow-y:auto">'+msg+'</div>'+
+    '<div style="padding:14px 22px 20px"><button onclick="cerrarAvisoHorario()" style="width:100%;padding:14px;border:none;border-radius:12px;background:#16a34a;color:#fff;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer">Entendido, ¡gracias! 💙</button></div>'+
+  '</div>';
+  document.body.appendChild(ov);
+  window._avHorItems=items; window._avHorLocal=local;
+}
+function cerrarAvisoHorario(){
+  try{
+    var local=window._avHorLocal, items=window._avHorItems||[];
+    var vistas=_horVistas(local);
+    items.forEach(function(x){ vistas[x.fecha+'|'+x.estado]=1; });
+    localStorage.setItem('aviso_hor_'+local, JSON.stringify(vistas));
+  }catch(e){}
+  var ov=document.getElementById('avHorOv'); if(ov) ov.remove();
+}
+
 let NOTIFS=[];
 function fmtFechaNotif(iso){ try{ const d=new Date(iso); const hoy=new Date(); const hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0'); if(d.toDateString()===hoy.toDateString()) return 'Hoy '+hh+':'+mm; const ay=new Date(hoy); ay.setDate(hoy.getDate()-1); if(d.toDateString()===ay.toDateString()) return 'Ayer '+hh+':'+mm; return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})+' '+hh+':'+mm; }catch(e){ return ''; } }
 function _notifVistas(local){ try{ return JSON.parse(localStorage.getItem('notif_vistas_'+local)||'{}'); }catch(e){ return {}; } }
@@ -717,6 +767,7 @@ function mostrar(d){
   $('tNombre').textContent = d.nombre || '';
   $('tFecha').textContent = 'Al '+d.fecha;
   TIENDA = d.tienda || null;
+  if(!window._avisoHorarioChecked){ window._avisoHorarioChecked=true; setTimeout(function(){ chequearAvisoHorario(d.local, d.nombre||('Local '+d.local)); }, 600); }
 
   const debe = d.deuda_combinada > 0;
   let html = '';
