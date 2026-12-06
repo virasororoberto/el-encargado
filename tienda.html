@@ -702,7 +702,7 @@ function filtrar(q){ FILTRO=q||''; pintarGrid(); }
 function abrir(i){
   const p=(DATA.productos||[])[i]; if(!p) return;
   const wa=waNum(DATA.whatsapp);
-  const msg=encodeURIComponent(`¡Hola! Me interesa: ${p.titulo}`);
+  const msg=encodeURIComponent(_msgProd('¡Hola! Te consulto por',p));
   const q=CART[p.id]?CART[p.id].qty:0;
   const bg=p.foto_url?`style="background-image:url('${esc(p.foto_url)}')"`:'';
   const agotado=(p.stock==='AGOTADO');
@@ -768,7 +768,9 @@ function galDots(){
   Array.prototype.forEach.call(d.children,function(el,k){ el.className = k===idx?'on':''; });
 }
 
-function comprar(id,e){ if(e)e.stopPropagation(); const p=(DATA.productos||[]).find(function(x){return x.id===id;}); if(!p)return; const wa=waNum(DATA.whatsapp); const msg='¡Hola! Quiero comprar: '+p.titulo+' ($'+(Number(p.precio)||0).toLocaleString('es-AR')+') 🛒'; if(wa){ window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(msg),'_blank'); } }
+function _linkProdOG(id){ return location.origin+'/p/'+encodeURIComponent(LOCAL)+'/'+encodeURIComponent(id); }
+function _msgProd(intro,p){ const precio=(Number(p.precio)>0)?(' ($'+Number(p.precio).toLocaleString('es-AR')+')'):''; const nom=(typeof DATA!=='undefined'&&DATA.nombre)?DATA.nombre:'tu tienda'; return intro+' *'+p.titulo+'*'+precio+' que vi en '+nom+' 🛒\n'+_linkProdOG(p.id); }
+function comprar(id,e){ if(e)e.stopPropagation(); const p=(DATA.productos||[]).find(function(x){return x.id===id;}); if(!p)return; const wa=waNum(DATA.whatsapp); const msg=_msgProd('¡Hola! Quiero comprar',p); if(wa){ window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(msg),'_blank'); } }
 function add(id,e){ if(e)e.stopPropagation(); const p=(DATA.productos||[]).find(x=>x.id===id); if(!p)return; CART[id]={producto:p,qty:(CART[id]?CART[id].qty:0)+1}; pintarGrid(); }
 function inc(id,e){ if(e)e.stopPropagation(); if(CART[id])CART[id].qty++; pintarGrid(); if($('ovCart').classList.contains('on'))openCart(); }
 function dec(id,e){ if(e)e.stopPropagation(); if(CART[id]){ CART[id].qty--; if(CART[id].qty<=0) delete CART[id]; } pintarGrid(); if($('ovCart').classList.contains('on'))openCart(); }

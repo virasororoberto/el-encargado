@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/p/:l/:p", "destination": "/api/og?l=:l&p=:p" },
     { "source": "/", "destination": "/feria.html" },
     { "source": "/l/:local/:prod", "destination": "/tienda.html?local=:local&prod=:prod" },
     { "source": "/l/:local", "destination": "/tienda.html?local=:local" },
