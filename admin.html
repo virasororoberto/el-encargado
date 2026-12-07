@@ -441,6 +441,8 @@ async function _cargarBase(){
 }
 async function _saldos(){const {data}=await _sb.from('config').select('clave,valor').in('clave',['caja_efectivo','banco_aprox']);const o={};(data||[]).forEach(r=>o[r.clave]=Number(r.valor)||0);return{ef:o.caja_efectivo||0,ba:o.banco_aprox||0};}
 async function _moverSaldo(met,delta){const clave=(String(met).toUpperCase()==='TRANSFERENCIA')?'banco_aprox':'caja_efectivo';const {data,error:e1}=await _sb.from('config').select('valor').eq('clave',clave).single();if(e1)return{error:'No se pudo leer la caja ('+clave+'): '+e1.message};const {error:e2}=await _sb.from('config').update({valor:String((Number(data?.valor)||0)+delta)}).eq('clave',clave);if(e2)return{error:'No se pudo mover la caja ('+clave+'): '+e2.message};return{ok:true};}
+// Ventana del "día de hoy" en hora Argentina (UTC-3), como ISO UTC. Evita que lo cargado después de las 21 hs caiga en el día siguiente.
+function _diaART(fechaBase){const base=fechaBase?new Date(fechaBase):new Date();const artStr=base.toLocaleDateString('en-CA',{timeZone:'America/Argentina/Cordoba'});const desde=new Date(artStr+'T03:00:00.000Z');const hasta=new Date(desde.getTime()+86400000);return{desde:desde.toISOString(),hasta:hasta.toISOString(),dia:artStr};}
 async function _recalcInt(num,alq){const {desde,hasta,dia}=_mesRango();const [{data:pg},{data:l}]=await Promise.all([_sb.from('pagos').select('monto').eq('local',num).gte('fecha',desde).lt('fecha',hasta),_sb.from('locales').select('intereses_acumulado').eq('local',num).single()]);const pagado=(pg||[]).reduce((s,p)=>s+(Number(p.monto)||0),0);const E=Number(alq)||0;let nv;if(E<=0)nv=0;else if(pagado>=E*0.5)nv=0;else if(dia<=10)nv=0;else nv=Math.round(E*0.005*(dia-1));await _sb.from('locales').update({intereses_acumulado:nv}).eq('local',num);}
 
 const _supaGet={
@@ -606,9 +608,7 @@ const _supaGet={
   ,'tiendas_listar':async()=>{const [ti,pr,loc]=await Promise.all([_sb.from('tiendas').select('*'),_sb.from('productos').select('local,estado'),_sb.from('locales').select('local,nombre').gt('alquiler_actual',0).order('local')]);const tmap={};(ti.data||[]).forEach(t=>tmap[t.local]=t);const cnt={};const act={};(pr.data||[]).forEach(p=>{const e=(p.estado||'ACTIVO').toUpperCase();if(e!=='ELIMINADO'){cnt[p.local]=(cnt[p.local]||0)+1;if(e==='ACTIVO')act[p.local]=(act[p.local]||0)+1;}});return{ok:true,data:(loc.data||[]).map(l=>{const t=tmap[l.local]||{};return _D({local:l.local,autorizado:!!t.autorizado,habilitada:!!t.autorizado,nombre:t.titulo||(l.nombre?String(l.nombre).replace(/^\d+\s*-\s*/,'').trim():'')||('Local '+l.local),titulo:t.titulo||l.nombre,whatsapp:_lim(t.whatsapp),visitas:t.visitas||0,productos:cnt[l.local]||0,activos:act[l.local]||0,pedidos:0});})};}
   ,'rubros_listar':async()=>{const [ru,cat,loc]=await Promise.all([_sb.from('rubros').select('*'),_sb.from('rubros_catalogo').select('nombre'),_sb.from('locales').select('local,nombre').gt('alquiler_actual',0).order('local')]);const map={};(ru.data||[]).forEach(r=>map[r.local]=r);const data=(loc.data||[]).map(l=>{const r=map[l.local]||{};const arr=r.rubro?String(r.rubro).split(',').map(x=>x.trim()).filter(Boolean):[];return {local:l.local,LOCAL:l.local,nombre:l.nombre,NOMBRE:l.nombre,rubros:arr,rubro:r.rubro||'',RUBRO:r.rubro||'',detalle:r.detalle||'',DETALLE:r.detalle||''};});return{ok:true,data,catalogo:(cat.data||[]).map(c=>c.nombre),total:data.length};}
   ,'estado_caja_dia':async()=>{
-    const s=await _saldos(); const h=new Date();
-    const desde=`${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}-${String(h.getDate()).padStart(2,'0')}`;
-    const hh=new Date(h.getTime()+86400000); const hasta=`${hh.getFullYear()}-${String(hh.getMonth()+1).padStart(2,'0')}-${String(hh.getDate()).padStart(2,'0')}`;
+    const s=await _saldos(); const {desde,hasta}=_diaART();
     const [pg,ga,ap,re]=await Promise.all([
       _sb.from('pagos').select('local,monto,metodo,fecha,observaciones').gte('fecha',desde).lt('fecha',hasta),
       _sb.from('gastos').select('detalle,total,metodo,fecha').gte('fecha',desde).lt('fecha',hasta),
@@ -617,6 +617,7 @@ const _supaGet={
     ]);
     const movs=[]; (pg.data||[]).forEach(p=>movs.push({tipo:'INGRESO',TIPO:'INGRESO',descripcion:(p.observaciones&&p.observaciones.indexOf('INGRESO')>=0)?'Ingreso a caja':('Pago L'+(p.local||'')),monto:Number(p.monto)||0,MONTO:Number(p.monto)||0,metodo:p.metodo,METODO:p.metodo,hora:p.fecha?new Date(p.fecha).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):''}));
     (ga.data||[]).forEach(g=>movs.push({tipo:'EGRESO',TIPO:'EGRESO',descripcion:g.detalle||'Gasto',monto:-(Math.abs(Number(g.total))||0),MONTO:-(Math.abs(Number(g.total))||0),metodo:g.metodo,METODO:g.metodo,hora:''}));
+    (re.data||[]).forEach(r=>movs.push({tipo:'EGRESO',TIPO:'EGRESO',descripcion:'Retiro socio'+(r.socio?(' - '+r.socio):''),monto:-(Math.abs(Number(r.monto))||0),MONTO:-(Math.abs(Number(r.monto))||0),metodo:'EFECTIVO',METODO:'EFECTIVO',hora:r.fecha?new Date(r.fecha).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):''}));
     const apr=(ap.data||[])[0]; let abierta=false; if(apr&&!apr.fecha_cierre){ try{ abierta=(new Date(apr.fecha_hora).toLocaleDateString('es-AR')===new Date().toLocaleDateString('es-AR')); }catch(e){ abierta=false; } }
     const _pgs=(pg.data||[]), _gas=(ga.data||[]);
     const _esT=x=>String(x.metodo||'').toUpperCase()==='TRANSFERENCIA';
@@ -801,7 +802,7 @@ const _supaPost={
     return{ok:true,ajustado:clave,valor:val};
   }
   ,'abrir_caja':async(b)=>{const s=await _saldos();const cont=Math.abs(Number(b.efectivoContado))||0;const dif=cont-s.ef;await _sb.from('aperturas_caja').insert({id:_uid(),fecha_hora:new Date().toISOString(),operador:b.cargadoPor||'?',efectivo_contado:cont,saldo_sistema:s.ef,diferencia_apertura:dif,observacion:b.observacion||null});await _sb.from('config').update({valor:String(cont)}).eq('clave','caja_efectivo');await _sb.from('auditoria').insert({usuario:b.cargadoPor||'?',accion:'ABRIR_CAJA',detalle:'contado '+cont+' dif '+dif});return{ok:true,saldo_sistema:s.ef,diferencia:dif,efectivo_contado:cont};}
-  ,'cerrar_caja':async(b)=>{const s=await _saldos();const cont=Math.abs(Number(b.efectivoContado))||0;const h=new Date();const pad=n=>String(n).padStart(2,'0');const desde=h.getFullYear()+'-'+pad(h.getMonth()+1)+'-'+pad(h.getDate())+'T00:00:00';const hh=new Date(h.getTime()+86400000);const hasta=hh.getFullYear()+'-'+pad(hh.getMonth()+1)+'-'+pad(hh.getDate())+'T00:00:00';
+  ,'cerrar_caja':async(b)=>{const s=await _saldos();const cont=Math.abs(Number(b.efectivoContado))||0;const {desde,hasta}=_diaART();
     const [apR,pgR,gaR,reR]=await Promise.all([_sb.from('aperturas_caja').select('*').is('fecha_cierre',null).order('fecha_hora',{ascending:false}).limit(1),_sb.from('pagos').select('monto,metodo').gte('fecha',desde).lt('fecha',hasta),_sb.from('gastos').select('total,metodo').gte('fecha',desde).lt('fecha',hasta),_sb.from('socios_mov').select('monto,tipo').eq('tipo','RETIRO').gte('fecha',desde).lt('fecha',hasta)]);
     const ap=(apR.data||[])[0];
     const ingEf=(pgR.data||[]).filter(x=>(x.metodo||'').toUpperCase()!=='TRANSFERENCIA').reduce((a,x)=>a+(Number(x.monto)||0),0);
