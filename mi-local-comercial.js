@@ -302,7 +302,10 @@
   function pedir(nuevas){
     if(ST.pidiendo) return;
     var local = numLocal(), clave = claveSesion();
-    if(!local || !clave || !ST.prods.length || !window.fetch) return;
+    if(!local || !clave || !ST.prods.length || !window.fetch){
+      if(nuevas){ ST.aviso = 'No pudimos preparar publicaciones nuevas ahora. Probá salir y volver a entrar a Mi Local.'; pintarPublicaciones(); }
+      return;
+    }
     ST.pidiendo = true; ST.aviso = ''; pintarPublicaciones();
     var listo = false;
     var corte = setTimeout(function(){ if(!listo){ listo = true; fin(null); } }, 75000);
@@ -312,7 +315,8 @@
       if(j && j.ok && Array.isArray(j.items)){
         j.items.forEach(function(it){ if(it && it.ia && it.titulo && it.descripcion) ST.pubs[String(it.producto_id)] = { titulo: it.titulo, descripcion: it.descripcion, cta: it.cta || CTA_BASE, ia: true }; });
         if(j.aviso) ST.aviso = j.aviso;
-        else if(nuevas && !j.sin_ia) aviso('¡Listo! Publicaciones nuevas ✨');
+        else if(j.sin_ia){ if(nuevas) ST.aviso = 'La escritura con IA todavía no está activada. Mientras tanto tenés estas publicaciones listas con los datos de tus productos.'; }
+        else if(nuevas) aviso('¡Listo! Publicaciones nuevas ✨');
       } else if(nuevas){
         ST.aviso = 'No pudimos preparar publicaciones nuevas ahora. Te dejamos las que había.';
       }
