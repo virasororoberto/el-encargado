@@ -482,7 +482,7 @@ async function portalPost(accion, body={}){
       const row={titulo:p.titulo||p.TITULO,precio:Number(p.precio||p.PRECIO)||0,talles:p.talles||p.TALLES||null,descripcion:p.descripcion||p.DESCRIPCION||null,foto:fotoStr,stock:p.stock||p.STOCK||'DISPONIBLE',precio_antes:Number(p.precio_antes||p.PRECIO_ANTES)||0,destacado:!!(p.destacado||p.DESTACADO),cat:p.cat||p.CAT||null,subcat:p.subcat||p.SUBCAT||null};
       let id=p.id||p.ID;
       const _prev=id?(((TIENDA&&TIENDA.productos)||[]).find(function(x){return x.id===id;})||null):null;
-      if(_prev && _prev.aviso_admin){ row.aviso_admin=null; row.estado='ACTIVO'; }
+      if(_prev && _prev.aviso_admin){ if(row.precio>190000||row.precio<100) return {ok:false,error:'Ese precio sigue pareciendo mal cargado. Revisalo: tiene que estar entre $100 y $190.000.'}; row.aviso_admin=null; row.estado='ACTIVO'; }
       let _wr;
       if(id){ _wr=await _sb.from('productos').update(row).eq('id',id); }
       else { row.id=_uuid(); row.local=num; row.estado='ACTIVO'; row.orden=0; row.fecha=new Date().toISOString(); _wr=await _sb.from('productos').insert(row); id=row.id; }
@@ -884,7 +884,7 @@ function mostrar(d){
               <div style="width:52px;height:52px;border-radius:8px;flex-shrink:0;background:#e9eef5 center/cover no-repeat;${p.foto_url?`background-image:url('${esc(p.foto_url)}');`:''}display:flex;align-items:center;justify-content:center;color:#b8c2d0">${p.foto_url?'':'🖼️'}</div>
               <div style="flex:1;min-width:0">
                 <div style="font-weight:700;font-size:14px;color:var(--nav);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.titulo)}</div>
-                <div style="font-size:13px;color:var(--nav);font-weight:600">${p.precio>0?money(p.precio):'<span style="font-size:11.5px;color:#fff;background:var(--co);padding:2px 7px;border-radius:999px;font-weight:700">Sin precio · no se ve</span>'}${p.destacado?' <span style="font-size:11px;color:#d97706">★</span>':''}${p.estado==='PAUSADO'?' <span style="font-size:11px;color:var(--co)">· pausado</span>':''}</div>${p.aviso_admin?`<div style="margin-top:4px;font-size:12px;line-height:1.35;color:#991b1b;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:5px 8px;white-space:normal">⚠️ ${esc(p.aviso_admin)}</div>`:''}
+                <div style="font-size:13px;color:var(--nav);font-weight:600">${p.precio>0?money(p.precio):'<span style="font-size:11.5px;color:#fff;background:var(--co);padding:2px 7px;border-radius:999px;font-weight:700">Sin precio · no se ve</span>'}${p.destacado?' <span style="font-size:11px;color:#d97706">★</span>':''}${p.estado==='PAUSADO'?' <span style="font-size:11px;color:var(--co)">· pausado</span>':''}</div>${p.aviso_admin?`<div style="margin-top:4px;font-size:12px;line-height:1.35;color:#991b1b;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:5px 8px;white-space:normal">⚠️ ${esc(String(p.aviso_admin).replace(/(\d),(?=\d{3})/g,'$1.'))}</div>`:''}
               </div>
               <div style="display:flex;flex-direction:column;gap:5px">
                 <button onclick="moverProducto('${p.id}',-1)" style="background:#e2e8f0;border:none;border-radius:9px;padding:9px 13px;font-size:17px;line-height:1;cursor:pointer;font-weight:800" title="Subir">▲</button>
