@@ -179,6 +179,15 @@ footer.inst{background:var(--surface);border-top:1px solid var(--line);margin-to
 
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:45;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding:8px max(8px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px))}
 @media(min-width:760px){.bnav{display:none}}
+.litob{position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:44;width:58px;height:58px;border-radius:50%;border:3px solid var(--fucsia);background:#fff;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;animation:litob-in .4s ease-out}
+.litob img{width:120%;height:auto;transform:translate(4%,6%)}
+.litob.oculto{display:none}
+@keyframes litob-in{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@media(min-width:760px){.litob{display:none}}
+.prail{display:grid;grid-auto-flow:column;grid-auto-columns:46%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:8px}
+.prail::-webkit-scrollbar{display:none}
+.prail .pcard{scroll-snap-align:start}
+@media(min-width:620px){.prail{grid-auto-columns:200px}}
 .bnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:10.5px;font-weight:600;padding:4px}
 .bnav a.on{color:var(--fucsia)}
 .bnav .ico{width:22px;height:22px}
@@ -227,8 +236,8 @@ footer.inst{background:var(--surface);border-top:1px solid var(--line);margin-to
   <a href="#" onclick="var i=document.getElementById('gbuscar');if(i){scrollTo(0,0);i.focus();}return false"><svg class="ico"><use href="#i-search"/></svg>Buscar</a>
   <a href="#locales"><svg class="ico"><use href="#i-store"/></svg>Locales</a>
   <a href="#regalos"><svg class="ico"><use href="#i-gift"/></svg>Regalos</a>
-  <a href="#" onclick="litoAbrir();return false"><svg class="ico"><use href="#i-spark"/></svg>Lito</a>
 </nav>
+<button class="litob" id="litob" onclick="litoAbrir()" aria-label="Hablar con Lito"><img src="/lito.png" alt=""></button>
 
 <div class="campview" id="campview"></div>
 <div class="wpop" id="wpop"></div>
@@ -302,7 +311,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const money=n=>'$'+(Number(n)||0).toLocaleString('es-AR');
 let DATA=null, FILTRO='', GRUPO_SEL='';
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } }
-function ordenarProductos(arr){ const now=Date.now(), NOV=21*86400000; const peso=p=>{ if(!p.foto_url) return 9; if(p.stock==='AGOTADO') return 8; if(p.descuento>0) return 0; const f=Date.parse(p.fecha||''); if(f&&now-f<NOV) return 1; if(p.consultas>0) return 2; return 3; }; shuffle(arr); arr.forEach(p=>p._w=peso(p)); arr.sort((a,b)=>(a._w-b._w)||(a._w===2?(b.consultas-a.consultas):0)); return arr; }
+function destacadosPortal(arr){ const now=Date.now(), NOV=21*86400000; const peso=p=>{ if(!p.foto_url||p.stock==='AGOTADO') return 9; if(p.descuento>0) return 0; const f=Date.parse(p.fecha||''); if(f&&now-f<NOV) return 1; if(p.consultas>0) return 2; return 9; }; const sel=arr.filter(p=>peso(p)<9); shuffle(sel); sel.forEach(p=>p._w=peso(p)); sel.sort((a,b)=>a._w-b._w); const vistos={}, out=[]; for(const p of sel){ const k=p.tienda_num; vistos[k]=(vistos[k]||0)+1; if(vistos[k]<=3) out.push(p); if(out.length>=16) break; } return out; }
 function registrarConsulta(local,pid,origen){ try{ _sb.rpc('registrar_consulta',{p_local:parseInt(local),p_producto:pid?String(pid):null,p_origen:origen||'portal'}).then(function(){},function(){}); }catch(e){} }
 function _norm(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
 function waLink(wa,prod,num,id){ const link=location.origin+'/p/'+encodeURIComponent(num)+'/'+encodeURIComponent(id); const t='¡Hola! Te consulto por *'+prod+'* que vi en la Feria del Litoral online 🛒\n'+link; let n=String(wa||'').replace(/[^0-9]/g,''); if(n&&n.length<=11)n='549'+n.replace(/^0/,''); return n?('https://wa.me/'+n+'?text='+encodeURIComponent(t)):('/l/'+num+'/'+id); }
@@ -312,8 +321,8 @@ let _litoCargando=null;
 function litoCargar(){ if(_litoCargando) return _litoCargando; _litoCargando=new Promise(function(res,rej){ var v=document.createElement('script'); v.type='text/javascript'; v.src='https://cdn.voiceflow.com/widget-next/bundle.mjs'; v.onload=function(){ try{ Promise.resolve(window.voiceflow.chat.load({ verify:{projectID:'6934971c774816d337b25210'}, url:'https://general-runtime.voiceflow.com', versionID:'production', voice:{url:'https://runtime-api.voiceflow.com'} })).then(res,res); }catch(e){ rej(e); } }; v.onerror=rej; document.body.appendChild(v); }); return _litoCargando; }
 function _esCel(){ return !(window.matchMedia&&window.matchMedia('(min-width:760px)').matches); }
 // En el celular el botón flotante de Lito tapaba la barra de abajo: al cerrar el chat se esconde.
-window.addEventListener('message',function(ev){ try{ var d=ev.data; if(typeof d==='string'){ try{ d=JSON.parse(d); }catch(e){} } if(d&&d.type==='voiceflow:close'&&_esCel()&&window.voiceflow&&window.voiceflow.chat&&window.voiceflow.chat.hide) window.voiceflow.chat.hide(); }catch(e){} });
-function litoAbrir(){ try{ if(window.voiceflow&&window.voiceflow.chat&&window.voiceflow.chat.open){ try{ window.voiceflow.chat.show&&window.voiceflow.chat.show(); }catch(e){} window.voiceflow.chat.open(); return; } }catch(e){} litoCargar().then(function(){ setTimeout(function(){ try{ window.voiceflow.chat.open(); }catch(e){} },300); },function(){ location.href=LITO_URL; }); }
+window.addEventListener('message',function(ev){ try{ var d=ev.data; if(typeof d==='string'){ try{ d=JSON.parse(d); }catch(e){} } if(d&&d.type==='voiceflow:close'&&_esCel()){ var b=document.getElementById('litob'); if(b) b.classList.remove('oculto'); if(window.voiceflow&&window.voiceflow.chat&&window.voiceflow.chat.hide) window.voiceflow.chat.hide(); } }catch(e){} });
+function litoAbrir(){ if(_esCel()){ var b=document.getElementById('litob'); if(b) b.classList.add('oculto'); } try{ if(window.voiceflow&&window.voiceflow.chat&&window.voiceflow.chat.open){ try{ window.voiceflow.chat.show&&window.voiceflow.chat.show(); }catch(e){} window.voiceflow.chat.open(); return; } }catch(e){} litoCargar().then(function(){ setTimeout(function(){ try{ window.voiceflow.chat.open(); }catch(e){} },300); },function(){ location.href=LITO_URL; }); }
 
 /* ── campaña: funciones reusadas de la página real ── */
 let CAMP_FILTRO={max:null,min:null,oferta:false};
@@ -423,6 +432,9 @@ function render(){
   if(gifts.length){ h+=`<section class="sec" id="regalos"><div class="wrap"><div class="sec-h"><div><h2>Encontrá tu regalo de Navidad</h2><p>Seleccionados por los comercios de la Feria</p></div><button class="see" onclick="abrirCampania()">Ver todo <svg class="ico"><use href="#i-arrow"/></svg></button></div><div class="pgrid">`+gifts.slice(0,10).map(giftCard).join('')+`</div></div></section>`; }
   // carrusel locales destacados
   if(destac.length){ h+=`<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>Locales destacados</h2><p>Comercios recomendados de la Feria</p></div><div class="rail-nav"><button class="rnav" onclick="railMove(-1)"><svg class="ico"><use href="#i-chevl"/></svg></button><button class="rnav" onclick="railMove(1)"><svg class="ico"><use href="#i-chevr"/></svg></button></div></div><div class="rail" id="rail">`+destac.map(lcardRail).join('')+`</div></div></section>`; }
+  // carrusel: ofertas, novedades y más consultados (el resto va al azar abajo)
+  const dest=destacadosPortal(prods);
+  if(dest.length>=4){ h+=`<section class="sec" id="destacados"><div class="wrap"><div class="sec-h"><div><h2>Ofertas y novedades</h2><p>Lo más nuevo y lo más buscado de la Feria</p></div></div><div class="prail">`+dest.map(pcard).join('')+`</div></div></section>`; }
   // productos (catálogo completo con chips + búsqueda)
   h+=`<section class="sec" id="productos"><div class="wrap"><div class="sec-h"><div><h2>Todos los productos</h2><p>${prods.length} artículos · ${tiendas.length} locales</p></div></div>`;
   if(gruposPresentes.length){ h+=`<div class="chips" id="rubros"><button class="chip on" data-grupo="" onclick="setGrupo('',this)">Todos</button>`+gruposPresentes.map(g=>`<button class="chip" data-grupo="${g.k}" onclick="setGrupo('${g.k}',this)">${esc(g.l)}</button>`).join('')+`</div>`; }
@@ -458,7 +470,7 @@ function startCountdownBar(fecha){ var target=new Date(fecha).getTime(); (functi
 function _lazyImgs(){ try{ const els=document.querySelectorAll('.pthumb[data-bg]'); if(!els.length) return; if(!('IntersectionObserver' in window)){ els.forEach(e=>{ const u=e.getAttribute('data-bg'); if(u)e.style.backgroundImage="url('"+u+"')"; e.removeAttribute('data-bg'); }); return; } const io=new IntersectionObserver(ents=>{ ents.forEach(en=>{ if(en.isIntersecting){ const e=en.target,u=e.getAttribute('data-bg'); if(u)e.style.backgroundImage="url('"+u+"')"; e.removeAttribute('data-bg'); io.unobserve(e); } }); },{rootMargin:'300px'}); els.forEach(e=>io.observe(e)); }catch(e){} }
 
 /* ═══════════════ ARRANQUE ═══════════════ */
-feriaPortalSB().then(d=>{ DATA=d; if(DATA&&DATA.productos) ordenarProductos(DATA.productos); render(); try{ _sb.rpc('inc_visita_portal'); }catch(e){} }).catch(()=>{ $('app').innerHTML='<div class="empty">No se pudo cargar la feria. Probá de nuevo.</div>'; });
+feriaPortalSB().then(d=>{ DATA=d; if(DATA&&DATA.productos) shuffle(DATA.productos); render(); try{ _sb.rpc('inc_visita_portal'); }catch(e){} }).catch(()=>{ $('app').innerHTML='<div class="empty">No se pudo cargar la feria. Probá de nuevo.</div>'; });
 </script>
 
 <!-- Lito (Voiceflow): en computadora se carga cuando la página ya está quieta; en el celular, solo al tocar Lito -->
