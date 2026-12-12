@@ -108,7 +108,7 @@
 
   function nombreTienda(){
     var d = ST.d || {}, t = d.tienda || {};
-    return String(t.titulo || d.nombre || ('Local ' + d.local)).trim();
+    return String(t.titulo || String(d.nombre || '').replace(/^\s*\d+\s*[-–]\s*/, '') || ('Local ' + d.local)).trim();
   }
 
   function esNavidad(){ var h = new Date(); return h.getMonth() === 11 && h.getDate() <= 25; }
@@ -119,7 +119,7 @@
     if(desc.length >= 12) return primeraMayus(desc) + (/[.…!?]$/.test(desc) ? '' : '.');
     var antes = Number(p.precio_antes) || 0, precio = Number(p.precio) || 0;
     if(antes > precio) return 'Antes ' + pesos(antes) + ', ahora ' + pesos(precio) + '.';
-    return pesos(precio) + ' en tu local de la Feria.';
+    return pesos(precio) + ' · Local ' + ((ST.d && ST.d.local) || '') + ' de la Feria.';
   }
 
   var APERTURAS = [
