@@ -151,9 +151,6 @@ header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--b
 
 .vermas{display:block;margin:18px auto 0;background:var(--fucsia);color:#fff;border:0;border-radius:100px;padding:12px 26px;font-weight:700;font-size:15px;cursor:pointer}
 .ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:14px}
-.ocard{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:13.5px}
-.ocard b{font-weight:700}.ocard small{display:block;color:var(--muted);font-size:12px}
-.ocard .onum{flex:none;background:var(--card);color:var(--muted);font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:100px;border:1px solid var(--line)}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:15px}
 .dcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
 .dcover{height:86px;background:#eef0f3 center/cover no-repeat;position:relative}
@@ -408,7 +405,7 @@ function render(){
   const rubrosSet=[...new Set(prods.flatMap(p=>p.rubros||[]))].filter(Boolean).sort((a,b)=>a.localeCompare(b));
   const gruposPresentes=GRUPOS.filter(g=>prods.some(p=>(p.rubros||[]).some(r=>grupoDeRubro(r)===g.k)));
   // tiendas con portada primero (destacadas)
-  const _tn={}; tiendas.forEach(t=>_tn[t.num]=1); const _otros=(DATA.locales||[]).filter(l=>!_tn[l.num]);
+ 
   const _wP=tiendas.filter(t=>t.portada_url), _nP=tiendas.filter(t=>!t.portada_url); const destac=_wP.slice(0,10);
 
   let h='';
@@ -431,7 +428,7 @@ function render(){
   if(gruposPresentes.length){ h+=`<div class="chips" id="rubros"><button class="chip on" data-grupo="" onclick="setGrupo('',this)">Todos</button>`+gruposPresentes.map(g=>`<button class="chip" data-grupo="${g.k}" onclick="setGrupo('${g.k}',this)">${esc(g.l)}</button>`).join('')+`</div>`; }
   h+=`<div class="pgrid" id="pgrid"></div><button class="vermas" id="vermas" style="display:none" onclick="verMas()">Ver más productos</button></div></section>`;
   // directorio
-  h+=`<section class="sec" id="locales"><div class="wrap"><div class="sec-h"><div><h2>Todos los locales</h2><p>El directorio completo de la Feria del Litoral</p></div></div><div class="dgrid">`+tiendas.map(dcard).join('')+`</div>`+(_otros.length?`<h3 style="margin-top:22px;font-size:16px">Más locales de la Feria</h3><p style="color:var(--muted);font-size:13px">Visitalos en la Feria · ${_otros.length} locales</p><div class="ogrid">`+_otros.map(ocard).join('')+`</div>`:'')+`</div></section>`;
+  h+=`<section class="sec" id="locales"><div class="wrap"><div class="sec-h"><div><h2>Todos los locales</h2><p>El directorio completo de la Feria del Litoral</p></div></div><div class="dgrid">`+tiendas.map(dcard).join('')+`</div></div></section>`;
   // footer
   h+=`<footer class="inst" id="horarios"><div class="wrap"><div class="fgrid"><div><img class="flogo" src="/logo-feria-nav.png" alt="Feria del Litoral"><p class="addr">Av. Aristóbulo del Valle 8505, Santa Fe · El paseo de compras más grande del litoral.</p><div class="social"><a href="https://www.instagram.com/feriadellitoralok/" target="_blank" rel="noopener" aria-label="Instagram"><svg class="ico"><use href="#i-ig"/></svg></a>${cfg.facebook_url?`<a href="${esc(cfg.facebook_url)}" target="_blank" rel="noopener" aria-label="Facebook"><svg class="ico"><use href="#i-fb"/></svg></a>`:''}${cfg.whatsapp_feria?`<a href="https://wa.me/${esc(String(cfg.whatsapp_feria).replace(/[^0-9]/g,''))}" target="_blank" rel="noopener" aria-label="WhatsApp"><svg class="ico"><use href="#i-wsp"/></svg></a>`:''}</div></div><div class="fcol"><h4>Horarios</h4><span>Mié a Vie · 15 a 21 hs</span><span>Sáb y Dom · 10 a 21 hs</span><span>Lun y Mar · Cerrado</span><span style="color:var(--fucsia);font-weight:700">Navidad 19–24 · ampliados</span></div><div class="fcol"><h4>Servicios</h4><span><svg class="ico"><use href="#i-coffee"/></svg>Patio gastronómico</span><span><svg class="ico"><use href="#i-game"/></svg>Sala de juegos</span></div><div class="fcol"><h4>Visitanos</h4><a href="https://www.google.com/maps/search/?api=1&query=Feria+del+Litoral+Av.+Arist%C3%B3bulo+del+Valle+8505+Santa+Fe" target="_blank" rel="noopener"><svg class="ico"><use href="#i-pin"/></svg>Cómo llegar</a><a href="#" onclick="litoAbrir();return false"><svg class="ico"><use href="#i-spark"/></svg>Consultá con Lito</a></div></div><div class="fbot"><span>© 2026 Feria del Litoral · Santa Fe</span><span>Hecho con <span style="color:var(--fucsia)">♥</span> para nuestros locatarios</span></div></div></footer>`;
 
@@ -448,7 +445,6 @@ function lcardRail(t){ return `<a class="lcard" href="${tiendaLink(t.num)}"><div
 function dcard(t){ let n=String(t.whatsapp||'').replace(/[^0-9]/g,''); if(n&&n.length<=11)n='549'+n.replace(/^0/,''); const wa=n?('https://wa.me/'+n):tiendaLink(t.num);
   return `<article class="dcard"><div class="dcover" style="${t.portada_url?`background-image:url('${esc(t.portada_url)}')`:`background:linear-gradient(135deg,${esc(t.color||'#E80B5E')},#B80A4C)`}"></div><div class="dhead"><div class="dlogo" style="${t.logo_url?`background-image:url('${esc(t.logo_url)}')`:''}">${t.logo_url?'':'<svg class=\'ico\' style=\'width:24px;height:24px;stroke:var(--fucsia)\'><use href=\'#i-store\'/></svg>'}</div><span class="dnum">L-${esc(t.num)}</span></div><div class="dbody"><h3>${esc(t.nombre)}</h3><div class="dmeta"><span>${esc((t.rubros||[])[0]||'Local de la Feria')}</span><span class="sep"></span><span>${t.n} productos</span></div><div class="dacts"><a class="pbtn store" style="flex:1" href="${tiendaLink(t.num)}"><svg class="ico" style="width:15px;height:15px"><use href="#i-store"/></svg>Ver tienda</a><a class="pbtn wsp" style="flex:none;width:42px;padding:9px 0" href="${wa}" target="_blank" aria-label="WhatsApp" onclick="registrarConsulta(${parseInt(t.num)||0},null,'portal_local')"><svg class="ico" style="width:16px;height:16px"><use href="#i-wsp"/></svg></a></div></div></article>`; }
 
-function ocard(l){ return `<div class="ocard"><span class="onum">L-${esc(l.num)}</span><div><b>${esc(l.nombre)}</b>${(l.rubros||[]).length?`<small>${esc(l.rubros.join(' · '))}</small>`:''}</div></div>`; }
 let MOSTRAR=24;
 function visibles(){ const fw=_norm(FILTRO).trim().split(/\s+/).filter(Boolean); return (DATA.productos||[]).filter(p=>{ if(GRUPO_SEL&&!(p.rubros||[]).some(r=>grupoDeRubro(r)===GRUPO_SEL)) return false; if(!fw.length) return true; if(!p._q) p._q=_norm([p.titulo,p.tienda_nombre,(p.rubros||[]).join(' '),p.descripcion].join(' ')); return fw.every(w=>p._q.indexOf(w)>=0); }); }
 function pintarGrid(){ const g=$('pgrid'); if(!g)return; const v=visibles(); g.innerHTML=v.length?v.slice(0,MOSTRAR).map(pcard).join(''):'<div class="empty">No encontramos productos con esa búsqueda. Probá con otra palabra o mirá los locales.</div>'; const b=$('vermas'); if(b){ const r=v.length-MOSTRAR; b.style.display=r>0?'block':'none'; b.textContent='Ver más productos ('+r+')'; } setTimeout(_lazyImgs,30); }
