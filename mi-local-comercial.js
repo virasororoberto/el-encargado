@@ -1,180 +1,154 @@
-/* Mi Local · "Tu sección comercial"
-   Botón arriba de la campaña que abre una pantalla con un texto listo por producto
-   (para copiar, compartir con la foto o pegar en Marketplace) y los lugares donde publicarlo.
-   Los textos se arman acá mismo con los datos del producto (sin servicios externos).
+/* Mi Local · "Tu sección comercial con IA"
+   Banner violeta arriba de la campaña que abre una pantalla completa con:
+   1) publicaciones listas para los 3 productos más baratos que se pueden publicar
+      (texto escrito con IA en el servidor, /api/publicaciones; si no hay IA, un texto armado acá)
+   2) grupos de Facebook para publicar (los carga la administración en portal_config "grupos_facebook").
+   El precio, los talles y la ubicación salen siempre del producto real, nunca de la IA.
+   No publica nada solo: el local copia o comparte y elige dónde.
    Sintaxis ES2017 a propósito (celulares viejos). */
 (function(){
   'use strict';
 
-  var PORTAL = 'https://www.feriadellitoral.com.ar';
-  var DIRECCION = 'Av. Aristóbulo del Valle 8505, Santa Fe';
+  var CANTIDAD = 3;
+  var CTA_BASE = '¡Consultanos por disponibilidad y vení a conocernos!';
 
-  // Grupos sugeridos. Si en portal_config hay una fila clave "grupos_facebook" con un JSON
-  // [{"nombre":"...","url":"https://www.facebook.com/groups/...","miembros":"72.000"}], se usa esa lista.
-  var GRUPOS_DEFAULT = [
-    { nombre: 'La Baulera Santa Fe' },
-    { nombre: 'Compra Venta Santa Fe' },
-    { nombre: 'Mercado Santa Fe' }
-  ];
-
-  var COLORES = [
-    { bg: 'linear-gradient(135deg,#eff6ff,#dbeafe)', bd: '#bfdbfe', tit: '#1e3a8a' },
-    { bg: 'linear-gradient(135deg,#fffbeb,#fef3c7)', bd: '#fde68a', tit: '#78350f' },
-    { bg: 'linear-gradient(135deg,#f0fdf4,#dcfce7)', bd: '#bbf7d0', tit: '#14532d' },
-    { bg: 'linear-gradient(135deg,#fdf2f8,#fce7f3)', bd: '#fbcfe8', tit: '#831843' }
+  // Datos de ejemplo hasta que la administración cargue los grupos reales (hay que verificarlos).
+  var GRUPOS_EJEMPLO = [
+    { nombre: 'La Baulera Santa Fe', miembros: '72.000' },
+    { nombre: 'Compra Venta Santa Fe', miembros: '56.000' },
+    { nombre: 'Mercado Santa Fe', miembros: '60.000' }
   ];
 
   var CSS = [
-    '.sc-cta{display:flex;align-items:center;gap:12px;width:calc(100% - 8px);margin:14px 4px 0;padding:14px 14px 14px 16px;border:none;border-radius:16px;cursor:pointer;font-family:inherit;text-align:left;color:#fff;background:linear-gradient(110deg,#4c1d95 0%,#6d28d9 45%,#a21caf 100%);box-shadow:0 8px 22px rgba(109,40,217,.35)}',
+    '.sc-cta{display:flex;align-items:center;gap:12px;width:calc(100% - 8px);margin:14px 4px 0;padding:14px 14px 14px 16px;border:none;border-radius:16px;cursor:pointer;font-family:inherit;text-align:left;color:#fff;background:linear-gradient(110deg,#4c1d95 0%,#6d28d9 45%,#a21caf 100%);box-shadow:0 8px 22px rgba(109,40,217,.35);-webkit-tap-highlight-color:transparent}',
     '.sc-cta:active{transform:scale(.985)}',
-    '.sc-cta-ico{font-size:26px;line-height:1}',
+    '.sc-ia{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:44px;height:44px;padding:0 8px;border-radius:12px;background:rgba(255,255,255,.18);font-weight:900;font-size:15px;letter-spacing:.5px}',
     '.sc-cta-sep{width:1px;align-self:stretch;background:rgba(255,255,255,.35)}',
-    '.sc-cta-tx{flex:1;min-width:0;display:flex;flex-direction:column}',
-    '.sc-cta-tx b{font-size:17px;font-weight:800;line-height:1.2}',
-    '.sc-cta-tx small{font-size:12px;opacity:.88;margin-top:2px}',
-    '.sc-cta-ar{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}',
-    '#scOverlay{position:fixed;inset:0;z-index:300;background:#eef1f8;overflow-y:auto;-webkit-overflow-scrolling:touch}',
+    '.sc-cta-tx{flex:1;min-width:0;font-size:17px;font-weight:800;line-height:1.2}',
+    '.sc-cta-ar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}',
+    '#scOverlay{position:fixed;top:0;right:0;bottom:0;left:0;z-index:300;background:#eef1f8;overflow-y:auto;-webkit-overflow-scrolling:touch}',
+    '.sc-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 12px;background:#1e3a8a;color:#fff;box-shadow:0 2px 10px rgba(15,23,42,.2)}',
+    '.sc-back{display:inline-flex;align-items:center;gap:4px;border:none;background:rgba(255,255,255,.16);color:#fff;border-radius:10px;padding:8px 12px 8px 8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}',
+    '.sc-back b{font-size:20px;line-height:1}',
+    '.sc-bar-loc{flex:1;min-width:0;text-align:right}',
+    '.sc-bar-loc b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.sc-bar-loc span{display:block;font-size:11px;opacity:.8}',
     '.sc-wrap{max-width:560px;margin:0 auto;padding:0 12px 40px}',
-    '.sc-head{position:relative;display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:18px 48px 18px 16px;border-radius:20px;color:#fff;background:linear-gradient(115deg,#3b0764 0%,#6d28d9 55%,#9333ea 100%);box-shadow:0 0 0 2px #c4b5fd,0 10px 26px rgba(76,29,149,.35)}',
-    '.sc-spark{font-size:34px;line-height:1}',
+    '.sc-head{display:flex;align-items:center;gap:14px;margin:14px 0 0;padding:18px 16px;border-radius:20px;color:#fff;background:linear-gradient(115deg,#3b0764 0%,#6d28d9 55%,#9333ea 100%);box-shadow:0 10px 26px rgba(76,29,149,.3)}',
+    '.sc-head .sc-ia{min-width:52px;height:52px;font-size:18px}',
     '.sc-h1{font-size:21px;font-weight:900;line-height:1.15}',
-    '.sc-h2{font-size:13px;opacity:.92;margin-top:4px}',
-    '.sc-x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.2);color:#fff;font-size:16px;cursor:pointer}',
-    '.sc-pasos{margin:12px 2px 0;padding:11px 13px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;font-size:12.5px;color:#334155;line-height:1.45}',
-    '.sc-sub{font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin:16px 4px 8px}',
-    '.sc-card{border:1.5px solid;border-radius:18px;padding:10px;margin-bottom:10px;box-shadow:0 2px 8px rgba(15,23,42,.05)}',
+    '.sc-h2{font-size:13px;opacity:.92;margin-top:4px;line-height:1.35}',
+    '.sc-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin:18px 4px 8px}',
+    '.sc-aviso{margin:0 2px 10px;padding:10px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;line-height:1.4}',
+    '.sc-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:10px;margin-bottom:12px;box-shadow:0 2px 10px rgba(15,23,42,.06)}',
     '.sc-top{display:flex;gap:12px;align-items:stretch}',
-    '.sc-img{width:96px;height:110px;flex:0 0 96px;border-radius:12px;object-fit:cover;background:#fff}',
-    '.sc-noimg{display:flex;align-items:center;justify-content:center;font-size:30px}',
+    '.sc-img{width:108px;height:132px;flex:0 0 108px;border-radius:12px;object-fit:cover;background:#f1f5f9}',
     '.sc-info{flex:1;min-width:0;display:flex;flex-direction:column}',
-    '.sc-tit{font-size:17px;font-weight:900;line-height:1.15}',
-    '.sc-baj{font-size:13px;color:#334155;margin-top:3px;flex:1}',
-    '.sc-acc{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}',
-    '.sc-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:none;border-radius:10px;padding:9px 11px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;text-decoration:none;white-space:nowrap}',
-    '.sc-btn-lista{flex:1;background:#ede9fe;color:#5b21b6}',
-    '.sc-btn-cop{background:#1d4ed8;color:#fff}',
-    '.sc-btn-sh{flex:1;background:#16a34a;color:#fff}',
+    '.sc-badge{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:#6d28d9;background:#ede9fe;border-radius:20px;padding:3px 9px;margin-bottom:5px}',
+    '.sc-badge-gris{color:#475569;background:#f1f5f9}',
+    '.sc-tit{font-size:15.5px;font-weight:900;line-height:1.2;color:#0f172a}',
+    '.sc-desc{font-size:13px;color:#334155;margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}',
+    '.sc-precio{font-size:17px;font-weight:900;color:#15803d;margin-top:6px}',
+    '.sc-precio s{font-size:12px;color:#94a3b8;font-weight:600;margin-left:6px}',
+    '.sc-cargando{color:#94a3b8;font-style:italic}',
+    '.sc-full{display:none;margin-top:10px;padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:14px;line-height:1.5;color:#0f172a;white-space:pre-wrap;word-wrap:break-word}',
+    '.sc-ver{display:block;width:100%;margin-top:8px;border:none;background:none;color:#6d28d9;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;padding:4px}',
+    '.sc-acc{display:flex;gap:6px;margin-top:6px}',
+    '.sc-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:none;border-radius:11px;padding:11px 6px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;text-decoration:none;white-space:nowrap}',
+    '.sc-btn:disabled{opacity:.55;cursor:default}',
+    '.sc-btn-cop{background:#6d28d9;color:#fff}',
+    '.sc-btn-sh{background:#16a34a;color:#fff}',
     '.sc-btn-gh{background:#fff;color:#334155;border:1px solid #cbd5e1}',
-    '.sc-btn-fb{background:#1d4ed8;color:#fff;flex:0 0 auto}',
-    '.sc-tx{margin-top:10px}',
-    '.sc-tx textarea{width:100%;min-height:160px;padding:11px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;font-family:inherit;line-height:1.45;resize:vertical;background:#fff;color:#0f172a;box-sizing:border-box}',
-    '.sc-acc2{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}',
-    '.sc-nota{font-size:11px;color:#64748b;margin-top:6px;text-align:center}',
+    '.sc-nuevas{width:100%;margin:2px 0 0;padding:13px;border-radius:14px;border:1.5px dashed #a78bfa;background:#faf5ff;color:#5b21b6;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}',
+    '.sc-nuevas:disabled{opacity:.6;cursor:default}',
     '.sc-vacio{margin:16px 2px;padding:22px 16px;background:#fff;border:1px dashed #cbd5e1;border-radius:16px;text-align:center;font-size:13px;color:#475569;line-height:1.5}',
     '.sc-vacio b{display:block;font-size:15px;color:#0f172a;margin:6px 0 4px}',
-    '.sc-band{display:flex;align-items:center;gap:12px;margin:18px 0 8px;padding:13px 14px;border-radius:16px;color:#fff;background:linear-gradient(110deg,#0f766e,#0d9488)}',
-    '.sc-band-fb{background:linear-gradient(110deg,#1e3a8a,#1d4ed8)}',
-    '.sc-band b{display:block;font-size:16px;font-weight:900}',
-    '.sc-band span{display:block;font-size:12px;opacity:.9;margin-top:2px}',
-    '.sc-band-ico{width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:22px}',
-    '.sc-band-f{background:#fff;color:#1d4ed8;font-weight:900;font-size:26px;font-family:Arial,sans-serif}',
-    '.sc-row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px;margin-bottom:8px}',
-    '.sc-ico{width:44px;height:44px;flex:0 0 44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}',
-    '.sc-ico-fb{background:#dbeafe;color:#1d4ed8;font-weight:900;font-size:24px;font-family:Arial,sans-serif}',
-    '.sc-ico-mk{background:#fee2e2}.sc-ico-ig{background:#fce7f3}.sc-ico-ti{background:#ede9fe}',
+    '.sc-fb{margin-top:22px;border-radius:18px;overflow:hidden;background:#fff;border:1px solid #dbeafe;box-shadow:0 2px 10px rgba(15,23,42,.06)}',
+    '.sc-fb-head{display:flex;align-items:center;gap:12px;padding:14px;color:#fff;background:linear-gradient(110deg,#1e3a8a,#1d4ed8)}',
+    '.sc-fb-head b{display:block;font-size:16px;font-weight:900}',
+    '.sc-fb-head span{display:block;font-size:12px;opacity:.9;margin-top:2px;line-height:1.35}',
+    '.sc-flogo{width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:#fff;color:#1d4ed8;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:28px;font-family:Arial,Helvetica,sans-serif;line-height:1;padding-top:6px;box-sizing:border-box}',
+    '.sc-row{display:flex;align-items:center;gap:12px;padding:11px 12px;border-top:1px solid #eef2f7}',
+    '.sc-row:first-child{border-top:none}',
+    '.sc-gico{width:46px;height:46px;flex:0 0 46px;border-radius:12px;background:#dbeafe;color:#1d4ed8;display:flex;align-items:center;justify-content:center;font-size:22px;object-fit:cover}',
     '.sc-rtx{flex:1;min-width:0}',
     '.sc-rtx b{display:block;font-size:15px;color:#0f172a;line-height:1.2}',
-    '.sc-rtx span{display:block;font-size:12px;color:#64748b;margin-top:2px;overflow-wrap:anywhere}',
-    '.sc-row-tienda{margin-top:16px}',
-    '.sc-pie{font-size:11px;color:#94a3b8;text-align:center;margin-top:14px}',
+    '.sc-rtx span{display:block;font-size:12px;color:#64748b;margin-top:2px}',
+    '.sc-btn-fb{flex:0 0 auto;background:#1d4ed8;color:#fff;padding:10px 12px}',
+    '.sc-pie{font-size:11px;color:#94a3b8;text-align:center;margin-top:14px;line-height:1.4}',
     '#scToast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;z-index:400;max-width:90vw;background:#0f172a;color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);transition:all .2s;pointer-events:none;text-align:center}',
     '#scToast.show{opacity:1;transform:translate(-50%,0)}'
   ].join('\n');
   (function(){ var s = document.createElement('style'); s.textContent = CSS; (document.head || document.documentElement).appendChild(s); })();
 
-  var ST = { d: null, prods: [], variante: {}, textos: {}, archivos: {}, grupos: null };
+  var ST = { d: null, prods: [], pubs: {}, archivos: {}, grupos: null, pidiendo: false, aviso: '', abierto: false };
 
+  // ===== Utilidades =====
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
   function pesos(n){ n = Math.round(Number(n) || 0); return '$' + n.toLocaleString('es-AR'); }
-  function waNum(raw){ var w = String(raw || '').replace(/[^\d]/g, ''); if(!w) return ''; if(w.indexOf('54') !== 0) w = '549' + w; return w; }
-  function hash(s){ var h = 0; s = String(s); for(var i = 0; i < s.length; i++){ h = (h * 31 + s.charCodeAt(i)) | 0; } return Math.abs(h); }
-  function corto(s, n){ s = String(s || '').replace(/\s+/g, ' ').trim(); if(s.length <= n) return s; var c = s.slice(0, n); var i = c.lastIndexOf(' '); return (i > n * 0.6 ? c.slice(0, i) : c) + '…'; }
-  function primeraMayus(s){ s = String(s || '').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
-  function fotoUrl(foto, w){ var f = String(foto || '').split(',')[0].trim(); if(!f) return ''; if(f.indexOf('http') === 0) return f; return 'https://lh3.googleusercontent.com/d/' + f + '=w' + (w || 800); }
-  function urlProducto(local, id){ return PORTAL + '/l/' + parseInt(local, 10) + '/' + encodeURIComponent(String(id)); }
-  function hashtag(s){
-    var w = String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/)[0] || '';
-    if(w.length < 4) return '';
-    return '#' + w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
-  }
-
-  function visibles(t){
-    var ps = (t && t.productos) || [];
-    return ps.filter(function(p){
-      var est = String(p.estado || 'ACTIVO').toUpperCase();
-      return est === 'ACTIVO' && Number(p.precio) > 0 && !p.aviso_admin && String(p.stock || '').toUpperCase() !== 'AGOTADO';
-    });
-  }
-
+  function limpio(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function corto(s, n){ s = limpio(s); if(s.length <= n) return s; var c = s.slice(0, n); var i = c.lastIndexOf(' '); return (i > n * 0.6 ? c.slice(0, i) : c) + '…'; }
+  function primeraMayus(s){ s = limpio(s); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function primeraFoto(p){ return String((p && p.foto) || '').split(',')[0].trim(); }
+  function fotoUrl(p, w){ var f = primeraFoto(p); if(!f) return ''; if(f.indexOf('http') === 0) return f; return 'https://lh3.googleusercontent.com/d/' + f + '=w' + (w || 800); }
+  function numLocal(){ return parseInt((ST.d && ST.d.local) || 0, 10) || 0; }
   function nombreTienda(){
     var d = ST.d || {}, t = d.tienda || {};
-    return String(t.titulo || String(d.nombre || '').replace(/^\s*\d+\s*[-–]\s*/, '') || ('Local ' + d.local)).trim();
+    return limpio(t.titulo || String(d.nombre || '').replace(/^\s*\d+\s*[-–]\s*/, '') || ('Local ' + d.local));
+  }
+  function claveSesion(){
+    var d = ST.d || {};
+    if(d.clave) return String(d.clave);
+    try{ if(typeof SES !== 'undefined' && SES && SES.clave) return String(SES.clave); }catch(e){}
+    return '';
   }
 
-  function esNavidad(){ var h = new Date(); return h.getMonth() === 11 && h.getDate() <= 25; }
-
-  // Frase corta para la tarjeta
-  function bajada(p){
-    var desc = corto(String(p.descripcion || '').split(/[.\n!]/)[0], 70);
-    if(desc.length >= 12) return primeraMayus(desc) + (/[.…!?]$/.test(desc) ? '' : '.');
-    var antes = Number(p.precio_antes) || 0, precio = Number(p.precio) || 0;
-    if(antes > precio) return 'Antes ' + pesos(antes) + ', ahora ' + pesos(precio) + '.';
-    return pesos(precio) + ' · Local ' + ((ST.d && ST.d.local) || '') + ' de la Feria.';
+  // Mismo criterio que el servidor: activo, con precio, con foto, sin aviso de la administración y no agotado.
+  function publicable(p){
+    return String(p.estado || 'ACTIVO').toUpperCase() === 'ACTIVO' &&
+      Number(p.precio) > 0 && primeraFoto(p) !== '' && !p.aviso_admin &&
+      String(p.stock || '').toUpperCase() !== 'AGOTADO';
+  }
+  function masBaratos(ps){
+    return (ps || []).filter(publicable).sort(function(a, b){
+      return (Number(a.precio) - Number(b.precio)) || ((Number(a.orden) || 0) - (Number(b.orden) || 0)) || String(a.id).localeCompare(String(b.id));
+    }).slice(0, CANTIDAD);
   }
 
-  var APERTURAS = [
-    function(p, loc){ return '✨ ¡Nuevo en ' + loc + '!'; },
-    function(){ return '🔥 ¡Llegó lo que estabas buscando!'; },
-    function(){ return '🛍️ ¿Ya lo viste?'; },
-    function(){ return '💥 Imperdible en la Feria del Litoral'; },
-    function(){ return '🎁 Ideal para regalar (o regalarte)'; }
-  ];
-  var CIERRES = [
-    'Vení a verlo o pedilo por WhatsApp 🙌',
-    '¡Te esperamos en la Feria! 🙌',
-    'Consultanos sin compromiso 😉',
-    'Stock limitado, ¡no te quedes sin el tuyo! ⚡'
-  ];
+  // Texto armado acá, sin IA, solo con los datos del producto (se usa mientras carga o si no hay IA).
+  function sinContacto(s){
+    return limpio(String(s || '')
+      .replace(/https?:\/\/\S+|www\.\S+|\S+\.(com|ar|net)\S*/gi, '')
+      .replace(/[@#]\w+/g, '')
+      .replace(/\+?\d[\d\s().-]{7,}\d/g, '')
+      .replace(/whats\s?app|wsp|instagram|facebook/gi, ''));
+  }
+  function plantilla(p){
+    var desc = sinContacto(String(p.descripcion || '').split(/\n/)[0]);
+    desc = corto(desc, 220);
+    if(desc.length < 12) desc = 'Lo encontrás en nuestro local de la Feria del Litoral. Vení a verlo.';
+    else desc = primeraMayus(desc) + (/[.…!?]$/.test(desc) ? '' : '.');
+    return { titulo: limpio(p.titulo).toUpperCase(), descripcion: desc, cta: CTA_BASE, ia: false };
+  }
+  function pubDe(p){
+    var x = ST.pubs[String(p.id)];
+    return (x && x.ia) ? x : plantilla(p);
+  }
 
-  function armarTexto(p){
-    var d = ST.d || {}, t = d.tienda || {};
-    var v = ST.variante[p.id] || 0;
-    var base = hash(p.id) + v;
-    var loc = nombreTienda();
-    var aperturas = APERTURAS.slice();
-    if(esNavidad()) aperturas.unshift(function(){ return '🎄 ¡Para esta Navidad!'; });
+  // Texto final: lo de la IA (título, descripción, cierre) + precio, talles y ubicación reales.
+  function textoFinal(p){
+    var x = pubDe(p);
     var precio = Number(p.precio) || 0, antes = Number(p.precio_antes) || 0;
-    var L = [];
-    L.push(aperturas[base % aperturas.length](p, loc));
-    L.push('');
-    L.push('👉 ' + String(p.titulo || '').trim());
-    if(p.descripcion) L.push(corto(p.descripcion, 220));
-    if(p.talles) L.push('📏 Talles: ' + String(p.talles).trim());
-    if(antes > precio){
-      var pct = Math.round((1 - precio / antes) * 100);
-      L.push('💲 Antes ' + pesos(antes) + ' → AHORA ' + pesos(precio) + (pct >= 5 ? ' (' + pct + '% OFF)' : ''));
-    } else {
-      L.push('💲 ' + pesos(precio));
-    }
-    if(String(p.stock || '').toUpperCase() === 'ULTIMAS') L.push('🔥 ¡Últimas unidades!');
-    if(t.formas_pago) L.push('💳 ' + corto(String(t.formas_pago).replace(/\s*\n\s*/g, ' · '), 90));
-    L.push('');
-    L.push('📍 ' + loc + ' · Local ' + d.local + ' de la Feria del Litoral');
-    L.push(DIRECCION);
-    var wa = waNum(t.whatsapp);
-    if(wa) L.push('💬 WhatsApp: https://wa.me/' + wa);
-    if(t.instagram) L.push('📸 Instagram: @' + String(t.instagram).replace(/^@/, ''));
-    L.push('🛒 Miralo acá: ' + urlProducto(d.local, p.id));
-    L.push('');
-    L.push(CIERRES[(base >> 2) % CIERRES.length]);
-    var tags = ['#SantaFe', '#FeriaDelLitoral'];
-    var h = hashtag(p.titulo); if(h && tags.indexOf(h) < 0) tags.push(h);
-    if(esNavidad()) tags.push('#Navidad');
-    L.push(tags.join(' '));
-    return L.join('\n');
+    var lineas = ['🔥 ' + x.titulo, '', x.descripcion, ''];
+    var talles = limpio(p.talles);
+    if(talles) lineas.push('📏 Talles: ' + talles);
+    lineas.push('💰 Precio: ' + pesos(precio) + (antes > precio ? ' (antes ' + pesos(antes) + ')' : ''));
+    lineas.push('📍 Local ' + numLocal() + ' – ' + nombreTienda().toUpperCase());
+    lineas.push('Feria del Litoral');
+    lineas.push('');
+    lineas.push(x.cta || CTA_BASE);
+    return lineas.join('\n');
   }
-
-  function textoDe(p){ return (ST.textos[p.id] != null) ? ST.textos[p.id] : armarTexto(p); }
 
   // ===== Copiar / compartir =====
   function copiarTexto(txt){
@@ -182,7 +156,7 @@
       function viejo(){
         var ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', '');
         ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta);
-        ta.select(); ta.setSelectionRange(0, txt.length);
+        ta.select(); try{ ta.setSelectionRange(0, txt.length); }catch(e){}
         var ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
         document.body.removeChild(ta); res(ok);
       }
@@ -197,18 +171,23 @@
     var t = document.getElementById('scToast');
     if(!t){ t = document.createElement('div'); t.id = 'scToast'; document.body.appendChild(t); }
     t.textContent = msg; t.className = 'show';
-    clearTimeout(aviso._t); aviso._t = setTimeout(function(){ t.className = ''; }, 2600);
+    clearTimeout(aviso._t); aviso._t = setTimeout(function(){ t.className = ''; }, 2800);
   }
 
+  function nombreArchivo(p, ext){
+    var base = String(p.titulo || 'producto');
+    try{ base = base.normalize('NFD').replace(/[̀-ͯ]/g, ''); }catch(e){}
+    return (base.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'producto') + '.' + ext;
+  }
+  // Baja la foto original (sin tocarla) para poder compartirla junto con el texto.
   function prepararArchivo(p){
     if(ST.archivos[p.id] !== undefined) return;
     ST.archivos[p.id] = null;
-    var u = fotoUrl(p.foto, 1200); if(!u || !window.fetch || !window.File) return;
+    var u = fotoUrl(p, 1200); if(!u || !window.fetch || !window.File) return;
     fetch(u, { mode: 'cors' }).then(function(r){ if(!r.ok) throw new Error('foto'); return r.blob(); }).then(function(b){
       var tipo = b.type && b.type.indexOf('image/') === 0 ? b.type : 'image/jpeg';
       var ext = tipo.indexOf('png') > 0 ? 'png' : (tipo.indexOf('webp') > 0 ? 'webp' : 'jpg');
-      var nom = (String(p.titulo || 'producto').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'producto') + '.' + ext;
-      ST.archivos[p.id] = new File([b], nom, { type: tipo });
+      ST.archivos[p.id] = new File([b], nombreArchivo(p, ext), { type: tipo });
     }).catch(function(){ ST.archivos[p.id] = null; });
   }
 
@@ -216,84 +195,157 @@
 
   window.scCopiar = function(id, btn){
     var p = buscar(id); if(!p) return;
-    copiarTexto(textoDe(p)).then(function(ok){
+    copiarTexto(textoFinal(p)).then(function(ok){
       if(ok){
-        aviso('Texto copiado. Pegalo en tu publicación 👍');
-        if(btn){ var o = btn.innerHTML; btn.innerHTML = '✅ Copiado'; setTimeout(function(){ btn.innerHTML = o; }, 1800); }
+        aviso('¡Publicación copiada correctamente!');
+        if(btn){ var o = btn.innerHTML; btn.innerHTML = '✅ Copiada'; setTimeout(function(){ btn.innerHTML = o; }, 1800); }
       } else {
         scVer(id, true);
-        aviso('No pude copiar solo: mantené apretado el texto y elegí Copiar.');
+        aviso('No se pudo copiar solo: mantené apretado el texto y elegí Copiar.');
       }
     });
   };
 
   window.scCompartir = function(id){
     var p = buscar(id); if(!p) return;
-    var txt = textoDe(p);
+    var txt = textoFinal(p);
     copiarTexto(txt);
     var f = ST.archivos[p.id];
-    var data = { title: String(p.titulo || ''), text: txt };
-    if(f && navigator.canShare && navigator.canShare({ files: [f] })) data.files = [f];
-    else data.url = urlProducto(ST.d.local, p.id);
+    var data = { text: txt };
+    var conFoto = !!(f && navigator.canShare && navigator.canShare({ files: [f] }));
+    if(conFoto) data.files = [f];
     if(navigator.share){
-      navigator.share(data).catch(function(e){ if(e && e.name !== 'AbortError') aviso('Texto copiado. Abrí la red y pegalo.'); });
-      if(data.files) aviso('Elegí la red. El texto ya está copiado por si no aparece: pegalo.');
+      navigator.share(data).then(function(){}, function(e){ if(e && e.name !== 'AbortError') aviso('El texto ya está copiado. Abrí la red y pegalo.'); });
+      if(conFoto) aviso('Elegí dónde compartir. El texto también quedó copiado, por si la app no lo pega.');
+      else aviso('El texto quedó copiado. Guardá la foto y subila junto con el texto.');
     } else {
-      aviso('Texto copiado. Descargá la foto y pegá el texto en tu red.');
+      aviso('Publicación copiada. Guardá la foto y pegá el texto en tu red.');
     }
   };
 
   window.scFoto = function(id){
     var p = buscar(id); if(!p) return;
     var f = ST.archivos[p.id];
+    if(f && navigator.share && navigator.canShare && navigator.canShare({ files: [f] }) && /iPhone|iPad|iPod/i.test(navigator.userAgent || '')){
+      // En iPhone, "Guardar imagen" está dentro del menú de compartir.
+      navigator.share({ files: [f] }).then(function(){}, function(){});
+      return;
+    }
     if(f && window.URL && URL.createObjectURL){
       var a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
-      document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); if(a.parentNode) a.parentNode.removeChild(a); }, 1500);
+      aviso('Foto guardada en tu celular.');
     } else {
-      window.open(fotoUrl(p.foto, 1600), '_blank');
+      window.open(fotoUrl(p, 1600), '_blank');
       aviso('Mantené apretada la foto y elegí Guardar imagen.');
     }
   };
 
   window.scVer = function(id, abrir){
-    var box = document.getElementById('scTx_' + id); if(!box) return;
-    var p = buscar(id); if(!p) return;
-    var vis = box.style.display !== 'none';
-    if(vis && !abrir){ box.style.display = 'none'; return; }
-    box.style.display = 'block';
-    var ta = box.querySelector('textarea'); ta.value = textoDe(p);
-    ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 4) + 'px';
+    var box = document.getElementById('scFull_' + id); if(!box) return;
+    var btn = document.getElementById('scVer_' + id);
+    var vis = box.style.display === 'block';
+    if(vis && !abrir){ box.style.display = 'none'; if(btn) btn.textContent = 'Ver publicación completa ▾'; return; }
+    var p = buscar(id); if(p) box.textContent = textoFinal(p);
+    box.style.display = 'block'; if(btn) btn.textContent = 'Ocultar publicación ▴';
   };
 
-  window.scEditar = function(id, el){ ST.textos[id] = el.value; };
+  // ===== Panel =====
+  function tarjeta(p){
+    var x = pubDe(p);
+    var cargando = ST.pidiendo && !(ST.pubs[String(p.id)] && ST.pubs[String(p.id)].ia);
+    var id = esc(p.id), idJs = esc(JSON.stringify(String(p.id)));
+    var precio = Number(p.precio) || 0, antes = Number(p.precio_antes) || 0;
+    var badge = cargando ? '<span class="sc-badge sc-badge-gris">⏳ Preparando con IA…</span>'
+      : (x.ia ? '<span class="sc-badge">✨ Publicación lista con IA</span>' : '<span class="sc-badge sc-badge-gris">✅ Publicación lista</span>');
+    return '<div class="sc-card">' +
+      '<div class="sc-top">' +
+        '<img class="sc-img" src="' + esc(fotoUrl(p, 400)) + '" alt="" loading="lazy">' +
+        '<div class="sc-info">' + badge +
+          '<div class="sc-tit">' + esc(x.titulo) + '</div>' +
+          '<div class="sc-desc' + (cargando ? ' sc-cargando' : '') + '">' + esc(x.descripcion) + '</div>' +
+          '<div class="sc-precio">' + pesos(precio) + (antes > precio ? '<s>' + pesos(antes) + '</s>' : '') + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<button class="sc-ver" id="scVer_' + id + '" onclick="scVer(' + idJs + ')">Ver publicación completa ▾</button>' +
+      '<div class="sc-full" id="scFull_' + id + '"></div>' +
+      '<div class="sc-acc">' +
+        '<button class="sc-btn sc-btn-cop" onclick="scCopiar(' + idJs + ',this)">📋 Copiar</button>' +
+        '<button class="sc-btn sc-btn-sh" onclick="scCompartir(' + idJs + ')">📲 Compartir</button>' +
+        '<button class="sc-btn sc-btn-gh" onclick="scFoto(' + idJs + ')">⬇️ Foto</button>' +
+      '</div>' +
+    '</div>';
+  }
 
-  window.scOtra = function(id){
-    var p = buscar(id); if(!p) return;
-    ST.variante[id] = (ST.variante[id] || 0) + 1;
-    delete ST.textos[id];
-    scVer(id, true);
-    aviso('Listo, otra versión del texto ✨');
-  };
+  function pintarPublicaciones(){
+    var cont = document.getElementById('scPubs'); if(!cont) return;
+    var d = ST.d || {}, t = d.tienda || {};
+    if(!t.autorizado){
+      cont.innerHTML = '<div class="sc-vacio">🛍️<b>Primero necesitás tu tienda online</b>Con la tienda activa, acá vas a tener publicaciones listas de tus productos. Pedila a la administración.</div>';
+      return;
+    }
+    if(!ST.prods.length){
+      cont.innerHTML = '<div class="sc-vacio">📦<b>Todavía no hay productos para publicar</b>Cargá productos con foto y precio en “Mi tienda online” y acá te aparecen las publicaciones listas.</div>';
+      return;
+    }
+    var abiertos = {};
+    ST.prods.forEach(function(p){ var b = document.getElementById('scFull_' + p.id); if(b && b.style.display === 'block') abiertos[p.id] = 1; });
+    cont.innerHTML =
+      '<div class="sc-sub"><span>Tus publicaciones (' + ST.prods.length + ')</span></div>' +
+      (ST.aviso ? '<div class="sc-aviso">' + esc(ST.aviso) + '</div>' : '') +
+      ST.prods.map(tarjeta).join('') +
+      '<button class="sc-nuevas" id="scNuevas" onclick="scNuevas()"' + (ST.pidiendo ? ' disabled' : '') + '>' +
+        (ST.pidiendo ? '⏳ Preparando publicaciones…' : '✨ Generar nuevas publicaciones') + '</button>';
+    Object.keys(abiertos).forEach(function(id){ scVer(id, true); });
+  }
 
-  window.scCerrar = function(){
-    var ov = document.getElementById('scOverlay'); if(ov) ov.remove();
-    document.body.style.overflow = '';
-  };
+  function pedir(nuevas){
+    if(ST.pidiendo) return;
+    var local = numLocal(), clave = claveSesion();
+    if(!local || !clave || !ST.prods.length || !window.fetch) return;
+    ST.pidiendo = true; ST.aviso = ''; pintarPublicaciones();
+    var listo = false;
+    var corte = setTimeout(function(){ if(!listo){ listo = true; fin(null); } }, 75000);
+    function fin(j){
+      clearTimeout(corte);
+      ST.pidiendo = false;
+      if(j && j.ok && Array.isArray(j.items)){
+        j.items.forEach(function(it){ if(it && it.ia && it.titulo && it.descripcion) ST.pubs[String(it.producto_id)] = { titulo: it.titulo, descripcion: it.descripcion, cta: it.cta || CTA_BASE, ia: true }; });
+        if(j.aviso) ST.aviso = j.aviso;
+        else if(nuevas && !j.sin_ia) aviso('¡Listo! Publicaciones nuevas ✨');
+      } else if(nuevas){
+        ST.aviso = 'No pudimos preparar publicaciones nuevas ahora. Te dejamos las que había.';
+      }
+      if(ST.abierto) pintarPublicaciones();
+    }
+    fetch('/api/publicaciones', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ local: local, clave: clave, nuevas: !!nuevas })
+    }).then(function(r){ return r.json(); }).then(function(j){ if(!listo){ listo = true; fin(j); } }, function(){ if(!listo){ listo = true; fin(null); } });
+  }
+
+  window.scNuevas = function(){ pedir(true); };
 
   function filaGrupo(g){
     var url = g.url || ('https://www.facebook.com/search/groups/?q=' + encodeURIComponent(g.nombre));
-    var sub = g.miembros ? ('👥 ' + esc(g.miembros) + ' miembros') : (g.url ? 'Grupo de compra y venta' : 'Lo buscamos en Facebook por vos');
-    return '<div class="sc-row">' +
-      '<div class="sc-ico sc-ico-fb">f</div>' +
+    var ico = g.imagen ? '<img class="sc-gico" src="' + esc(g.imagen) + '" alt="" loading="lazy">' : '<div class="sc-gico">👥</div>';
+    var sub = g.miembros ? (esc(g.miembros) + ' miembros') : 'Grupo de compra y venta';
+    return '<div class="sc-row">' + ico +
       '<div class="sc-rtx"><b>' + esc(g.nombre) + '</b><span>' + sub + '</span></div>' +
-      '<a class="sc-btn sc-btn-fb" href="' + esc(url) + '" target="_blank" rel="noopener">Abrir grupo ↗</a>' +
+      '<a class="sc-btn sc-btn-fb" href="' + esc(url) + '" target="_blank" rel="noopener">Abrir grupo</a>' +
     '</div>';
   }
 
   function pintarGrupos(){
     var cont = document.getElementById('scGrupos'); if(!cont) return;
-    var gs = (ST.grupos && ST.grupos.length) ? ST.grupos : GRUPOS_DEFAULT;
+    var gs = (ST.grupos && ST.grupos.length) ? ST.grupos : GRUPOS_EJEMPLO;
     cont.innerHTML = gs.map(filaGrupo).join('');
+  }
+
+  function grupoValido(g){
+    return g && limpio(g.nombre) && g.activo !== false &&
+      (!g.url || /^https:\/\/(www\.|m\.|web\.)?facebook\.com\//i.test(g.url)) &&
+      (!g.imagen || /^https:\/\//i.test(g.imagen));
   }
 
   function cargarGrupos(){
@@ -305,111 +357,73 @@
         try{
           var v = r && r.data && r.data.valor;
           var arr = typeof v === 'string' ? JSON.parse(v) : v;
-          if(Array.isArray(arr)) ST.grupos = arr.filter(function(g){ return g && g.nombre && (!g.url || /^https:\/\/(www\.|m\.)?facebook\.com\//.test(g.url)); });
+          if(Array.isArray(arr)){
+            ST.grupos = arr.filter(grupoValido).sort(function(a, b){ return (Number(a.orden) || 0) - (Number(b.orden) || 0); });
+          }
         }catch(e){}
         pintarGrupos();
       }, pintarGrupos);
     }catch(e){ pintarGrupos(); }
   }
 
-  function tarjeta(p, i){
-    var c = COLORES[i % COLORES.length];
-    var foto = fotoUrl(p.foto, 400);
-    var id = esc(p.id), idJs = esc(JSON.stringify(String(p.id)));
-    return '<div class="sc-card" style="background:' + c.bg + ';border-color:' + c.bd + '">' +
-      '<div class="sc-top">' +
-        (foto ? '<img class="sc-img" src="' + esc(foto) + '" alt="" loading="lazy">' : '<div class="sc-img sc-noimg">🛍️</div>') +
-        '<div class="sc-info">' +
-          '<div class="sc-tit" style="color:' + c.tit + '">' + esc(p.titulo) + '</div>' +
-          '<div class="sc-baj">' + esc(bajada(p)) + '</div>' +
-          '<div class="sc-acc">' +
-            '<button class="sc-btn sc-btn-lista" onclick="scVer(' + idJs + ')">✨ Ver publicación</button>' +
-            '<button class="sc-btn sc-btn-cop" onclick="scCopiar(' + idJs + ',this)">📋 Copiar</button>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-      '<div class="sc-tx" id="scTx_' + id + '" style="display:none">' +
-        '<textarea oninput="scEditar(' + idJs + ',this)"></textarea>' +
-        '<div class="sc-acc2">' +
-          '<button class="sc-btn sc-btn-sh" onclick="scCompartir(' + idJs + ')">📲 Compartir con foto</button>' +
-          '<button class="sc-btn sc-btn-gh" onclick="scFoto(' + idJs + ')">⬇️ Foto</button>' +
-          '<button class="sc-btn sc-btn-gh" onclick="scOtra(' + idJs + ')">🔄 Otra versión</button>' +
-        '</div>' +
-        '<div class="sc-nota">Podés cambiar el texto antes de copiarlo.</div>' +
-      '</div>' +
-    '</div>';
+  function cerrarPanel(){
+    var ov = document.getElementById('scOverlay'); if(ov && ov.parentNode) ov.parentNode.removeChild(ov);
+    document.body.style.overflow = '';
+    ST.abierto = false;
   }
+
+  // Volver: si abrimos con historial, el botón atrás del celular también cierra.
+  window.scCerrar = function(){
+    if(ST.abierto && window.history && history.state && history.state.scPanel){ history.back(); return; }
+    cerrarPanel();
+  };
+  window.addEventListener('popstate', function(){ if(ST.abierto) cerrarPanel(); });
 
   window.scAbrir = function(){
     var d = ST.d; if(!d) return;
     var t = d.tienda || {};
-    ST.prods = (t.autorizado ? visibles(t) : []);
-    scCerrar();
+    ST.prods = t.autorizado ? masBaratos(t.productos) : [];
+    cerrarPanel();
     var ov = document.createElement('div'); ov.id = 'scOverlay';
-    var cuerpo;
-    if(!t.autorizado){
-      cuerpo = '<div class="sc-vacio">🛍️<b>Primero necesitás tu tienda online</b>Con la tienda activa, acá vas a tener un texto listo para cada producto. Pedila a la administración.</div>';
-    } else if(!ST.prods.length){
-      cuerpo = '<div class="sc-vacio">📦<b>Todavía no hay productos para publicar</b>Cargá productos con foto y precio en “Mi tienda online” y acá te aparece el texto listo de cada uno.</div>';
-    } else {
-      cuerpo = '<div class="sc-sub">Tus productos (' + ST.prods.length + ')</div>' + ST.prods.map(tarjeta).join('');
-    }
-    var tiendaUrl = PORTAL + '/l/' + parseInt(d.local, 10);
     ov.innerHTML =
+      '<div class="sc-bar">' +
+        '<button class="sc-back" onclick="scCerrar()" aria-label="Volver"><b>‹</b> Volver</button>' +
+        '<div class="sc-bar-loc"><b>' + esc(nombreTienda()) + '</b><span>Local ' + numLocal() + ' · Feria del Litoral</span></div>' +
+      '</div>' +
       '<div class="sc-wrap">' +
         '<div class="sc-head">' +
-          '<button class="sc-x" onclick="scCerrar()" aria-label="Cerrar">✕</button>' +
-          '<div class="sc-spark">✨</div>' +
-          '<div><div class="sc-h1">Tu sección comercial</div>' +
-          '<div class="sc-h2">Publicaciones listas, con foto y precio, para vender más en redes.</div></div>' +
+          '<div class="sc-ia">✨IA</div>' +
+          '<div><div class="sc-h1">Tu sección comercial con IA</div>' +
+          '<div class="sc-h2">Publicaciones inteligentes, atractivas y efectivas para vender más en redes.</div></div>' +
         '</div>' +
-        '<div class="sc-pasos"><b>Cómo se usa:</b> 1) Tocá <b>Copiar</b> o <b>Compartir con foto</b>. 2) Abrí Marketplace, tu Instagram o un grupo. 3) Subí la foto y pegá el texto.</div>' +
-        cuerpo +
-        '<div class="sc-band"><div class="sc-band-ico">🛒</div><div><b>Dónde publicar</b><span>Abrí la red, subí la foto y pegá el texto.</span></div></div>' +
-        '<div class="sc-row">' +
-          '<div class="sc-ico sc-ico-mk">🏪</div>' +
-          '<div class="sc-rtx"><b>Facebook Marketplace</b><span>Publicación nueva: foto, título, precio y pegás el texto.</span></div>' +
-          '<a class="sc-btn sc-btn-fb" href="https://www.facebook.com/marketplace/create/item" target="_blank" rel="noopener">Publicar ↗</a>' +
-        '</div>' +
-        '<div class="sc-row">' +
-          '<div class="sc-ico sc-ico-ig">📸</div>' +
-          '<div class="sc-rtx"><b>Instagram y estados de WhatsApp</b><span>Usá “Compartir con foto” en el producto y elegí la app.</span></div>' +
-        '</div>' +
-        '<div class="sc-band sc-band-fb"><div class="sc-band-ico sc-band-f">f</div><div><b>Grupos de Facebook para publicar</b><span>Elegí un grupo, abrí Facebook y compartí tu publicación.</span></div></div>' +
-        '<div id="scGrupos"></div>' +
-        '<div class="sc-row sc-row-tienda">' +
-          '<div class="sc-ico sc-ico-ti">🔗</div>' +
-          '<div class="sc-rtx"><b>El link de tu tienda</b><span>' + esc(tiendaUrl.replace('https://', '')) + '</span></div>' +
-          '<button class="sc-btn sc-btn-cop" onclick="scCopiarTienda(this)">📋 Copiar</button>' +
+        '<div id="scPubs"></div>' +
+        '<div class="sc-fb">' +
+          '<div class="sc-fb-head"><div class="sc-flogo">f</div><div><b>Grupos de Facebook para publicar</b><span>Elegí un grupo, abrí Facebook y compartí tu publicación.</span></div></div>' +
+          '<div id="scGrupos"></div>' +
         '</div>' +
         '<div class="sc-pie">No publicamos nada por vos: vos elegís dónde y cuándo.</div>' +
       '</div>';
-    ov.addEventListener('click', function(e){ if(e.target === ov) scCerrar(); });
     document.body.appendChild(ov);
     document.body.style.overflow = 'hidden';
+    ST.abierto = true;
+    try{ if(window.history && history.pushState) history.pushState({ scPanel: 1 }, ''); }catch(e){}
+    pintarPublicaciones();
     pintarGrupos(); cargarGrupos();
-    ST.prods.slice(0, 40).forEach(prepararArchivo);
+    ST.prods.forEach(prepararArchivo);
+    pedir(false);
   };
 
-  window.scCopiarTienda = function(btn){
-    var d = ST.d || {};
-    var txt = '🛍️ Mirá todos nuestros productos de ' + nombreTienda() + ' (Local ' + d.local + ', Feria del Litoral): ' + PORTAL + '/l/' + parseInt(d.local, 10);
-    copiarTexto(txt).then(function(ok){
-      if(ok){ aviso('Link copiado 👍'); if(btn){ var o = btn.innerHTML; btn.innerHTML = '✅ Copiado'; setTimeout(function(){ btn.innerHTML = o; }, 1800); } }
-      else aviso(txt);
-    });
-  };
-
-  // Se llama desde mostrar(d), después de armar el contenido: deja el botón arriba de todo.
+  // Se llama desde mostrar(d), después de armar el contenido: deja el banner arriba de todo.
   window.scBoton = function(d){
-    ST.d = d; ST.textos = {}; ST.variante = ST.variante || {};
+    if(!ST.d || String(ST.d.local) !== String(d.local)){ ST.pubs = {}; ST.archivos = {}; ST.aviso = ''; }
+    ST.d = d;
     var parent = document.getElementById('contenido'); if(!parent) return;
     var b = document.getElementById('scBoton');
     if(!b){ b = document.createElement('div'); b.id = 'scBoton'; }
     b.innerHTML =
-      '<button class="sc-cta" onclick="scAbrir()">' +
-        '<span class="sc-cta-ico">✨</span><span class="sc-cta-sep"></span>' +
-        '<span class="sc-cta-tx"><b>Tu sección comercial</b><small>Textos listos para Marketplace, redes y grupos</small></span>' +
+      '<button class="sc-cta" onclick="scAbrir()" aria-label="Abrir tu sección comercial con IA">' +
+        '<span class="sc-ia">✨IA</span><span class="sc-cta-sep"></span>' +
+        '<span class="sc-cta-tx">Tu sección comercial con IA</span>' +
         '<span class="sc-cta-ar">›</span>' +
       '</button>';
     parent.insertBefore(b, parent.firstChild);

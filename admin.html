@@ -386,6 +386,7 @@ const MENU_PC = [
     {id:'tiendas', ic:'🛍️', label:'Tiendas online', fn:'rTiendas'},
     {id:'rubros', ic:'🏷️', label:'Rubros', fn:'rRubros'},
     {id:'portal', ic:'🌐', label:'Portal Feria', fn:'rPortal'},
+    {id:'gruposfb', ic:'👥', label:'Grupos de Facebook', fn:'rGruposFb'},
     // {id:'avisos', ic:'📢', label:'Avisos al equipo', fn:'rAvisos'},         // Oculto del menú a pedido de Roberto - función disponible en el código
     {id:'reuniones', ic:'🤝', label:'Reuniones', fn:'rReuniones'},
     {id:'plantilla', ic:'📝', label:'Plantilla de contrato', fn:'rPlantillaContrato'},
@@ -3166,6 +3167,65 @@ async function rTiendas(){
     </div>
   `);
 }
+// ===== Grupos de Facebook (los ven los locales en Mi Local › Tu sección comercial con IA) =====
+let GFB = [];
+async function rGruposFb(){
+  state.view='gruposfb'; loading('Cargando grupos...');
+  const r=await apiGet('feria_config');
+  const c=(r&&r.ok&&r.config)||{};
+  try{ const a=JSON.parse(c.grupos_facebook||'[]'); GFB=Array.isArray(a)?a:[]; }catch(e){ GFB=[]; }
+  GFB.sort((a,b)=>(Number(a.orden)||0)-(Number(b.orden)||0));
+  pintarGruposFb();
+}
+function pintarGruposFb(msg){
+  const fila=(g,i)=>`<div style="border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px;background:${g.activo===false?'#f8fafc':'#fff'}">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
+        ${g.imagen?`<img src="${escapeHTML(g.imagen)}" style="width:42px;height:42px;border-radius:10px;object-fit:cover">`:`<div style="width:42px;height:42px;border-radius:10px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:20px">👥</div>`}
+        <b style="flex:1">${escapeHTML(g.nombre||'(sin nombre)')}</b>
+        <label style="font-size:12px;font-weight:600"><input type="checkbox" ${g.activo===false?'':'checked'} onchange="GFB[${i}].activo=this.checked"> Activo</label>
+      </div>
+      <label class="lbl">Nombre</label><input class="inp" value="${escapeHTML(g.nombre||'')}" oninput="GFB[${i}].nombre=this.value">
+      <label class="lbl">Link del grupo (https://www.facebook.com/groups/...)</label><input class="inp" value="${escapeHTML(g.url||'')}" oninput="GFB[${i}].url=this.value.trim()">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label class="lbl">Miembros (ej: 72.000)</label><input class="inp" value="${escapeHTML(g.miembros||'')}" oninput="GFB[${i}].miembros=this.value"></div>
+        <div><label class="lbl">Orden</label><input class="inp" type="number" value="${escapeHTML(g.orden==null?i+1:g.orden)}" oninput="GFB[${i}].orden=Number(this.value)||0"></div>
+      </div>
+      <label class="lbl">Imagen (link https, opcional)</label><input class="inp" value="${escapeHTML(g.imagen||'')}" oninput="GFB[${i}].imagen=this.value.trim()">
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn ol" style="flex:1;margin:0" onclick="moverGrupoFb(${i},-1)">⬆️ Subir</button>
+        <button class="btn ol" style="flex:1;margin:0" onclick="moverGrupoFb(${i},1)">⬇️ Bajar</button>
+        <button class="btn ol" style="flex:1;margin:0;color:#b91c1c;border-color:#fecaca" onclick="borrarGrupoFb(${i})">🗑️ Borrar</button>
+      </div>
+    </div>`;
+  render(`
+    <div class="greet"><h2>👥 Grupos de Facebook</h2><p>Son los grupos que ven los locales en <b>Mi Local › Tu sección comercial con IA</b>. Al guardar, les aparece enseguida.</p></div>
+    <div class="section" style="max-width:600px">
+      ${GFB.length?'':`<div class="alert"><div class="alert-text">Todavía no hay grupos cargados. Mientras tanto los locales ven 3 grupos de ejemplo (La Baulera, Compra Venta Santa Fe, Mercado Santa Fe) que abren la búsqueda de Facebook.</div></div>`}
+      ${GFB.map(fila).join('')}
+      <button class="btn ol" onclick="agregarGrupoFb()">➕ Agregar grupo</button>
+      <button class="btn pri" style="margin-top:10px" onclick="guardarGruposFb()">💾 Guardar grupos</button>
+      <div id="gfbMsg" style="font-size:13px;margin-top:8px;color:var(--mu)">${msg||''}</div>
+    </div>`);
+}
+function agregarGrupoFb(){ GFB.push({nombre:'',url:'',miembros:'',imagen:'',orden:GFB.length+1,activo:true}); pintarGruposFb(); }
+function moverGrupoFb(i,d){ const j=i+d; if(j<0||j>=GFB.length)return; const t=GFB[i]; GFB[i]=GFB[j]; GFB[j]=t; GFB.forEach((g,k)=>g.orden=k+1); pintarGruposFb(); }
+function borrarGrupoFb(i){ if(!confirm('¿Borrar el grupo "'+(GFB[i].nombre||'')+'"?'))return; GFB.splice(i,1); GFB.forEach((g,k)=>g.orden=k+1); pintarGruposFb(); }
+async function guardarGruposFb(){
+  const lista=[];
+  for(let k=0;k<GFB.length;k++){
+    const g=GFB[k]; const nombre=String(g.nombre||'').trim(); if(!nombre)continue;
+    const url=String(g.url||'').trim(), imagen=String(g.imagen||'').trim();
+    if(url && !/^https:\/\/(www\.|m\.|web\.)?facebook\.com\//i.test(url)){ alert('El link de "'+nombre+'" tiene que empezar con https://www.facebook.com/'); return; }
+    if(imagen && !/^https:\/\//i.test(imagen)){ alert('La imagen de "'+nombre+'" tiene que ser un link que empiece con https://'); return; }
+    lista.push({nombre, url, miembros:String(g.miembros||'').trim(), imagen, orden:Number(g.orden)||k+1, activo:g.activo!==false});
+  }
+  lista.sort((a,b)=>a.orden-b.orden);
+  const m=document.getElementById('gfbMsg'); if(m)m.textContent='Guardando...';
+  const r=await apiPost('feria_config_guardar',{grupos_facebook:JSON.stringify(lista)});
+  if(r&&r.ok){ GFB=lista; toast('✓ Grupos guardados','ve'); pintarGruposFb('✓ Guardado. Los locales ya ven estos grupos.'); }
+  else { const em=(r&&r.error)||'no se pudo guardar'; if(m)m.textContent='Error: '+em; alert('No se pudieron guardar los grupos:\n'+em); }
+}
+
 async function rPortal(){
   state.view='portal'; loading('Cargando portal...');
   const r=await apiGet('feria_config');
