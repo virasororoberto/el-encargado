@@ -62,11 +62,11 @@
     },
     {
       "source": "/",
-      "destination": "/feria.html"
+      "destination": "/api/portal"
     },
     {
       "source": "/l/:local/:prod",
-      "destination": "/tienda.html?local=:local&prod=:prod"
+      "destination": "/api/tienda?local=:local&prod=:prod"
     },
     {
       "source": "/l/:local",
@@ -74,7 +74,7 @@
     },
     {
       "source": "/:slug/:prod",
-      "destination": "/tienda.html?slug=:slug&prod=:prod"
+      "destination": "/api/tienda?slug=:slug&prod=:prod"
     },
     {
       "source": "/:slug",

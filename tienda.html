@@ -527,7 +527,7 @@ function serviciosHTML(cfg){
 }
 function render(d){
   const cfg=d.config||{}; const prods=d.productos||[];
-  const titulo=(cfg.titulo||d.nombre||('Local '+d.local)); try{document.title=titulo+' · Feria del Litoral';}catch(e){}
+  const titulo=(cfg.titulo||d.nombre||('Local '+d.local)); try{ if(!document.querySelector('meta[property="og:type"][content="product"]')) document.title=titulo+' · Feria del Litoral';}catch(e){}
   const cover=cfg.portada_url;
   const conBuscador = prods.length>=6;
   const rub=(d.rubro&&d.rubro.length)?d.rubro.join(' · '):'';
