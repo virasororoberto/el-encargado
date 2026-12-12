@@ -112,6 +112,7 @@ input:focus{border-color:var(--nav2)}
 
 </style>
 <script src="/vendor/supabase-js-2.120.0.js"></script>
+<script src="/mi-local-comercial.js?v=5"></script>
 <script>if(typeof supabase==="undefined"){document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"><\/script>');}</script>
 </head>
 <body>
@@ -1066,6 +1067,7 @@ function mostrar(d){
   $('contenido').innerHTML = html;
   cargarPushBanner();
   cargarCampBanner();
+  try{ if(window.scBoton) scBoton(d); }catch(e){}
   cargarConsultasTienda();
   window.scrollTo(0,0);
 }

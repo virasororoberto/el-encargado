@@ -100,5 +100,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/publicaciones.js": {
+      "maxDuration": 60
+    }
+  }
 }
