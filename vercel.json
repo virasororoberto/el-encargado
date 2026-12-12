@@ -1,14 +1,104 @@
 {
+  "redirects": [
+    {
+      "source": "/feria-viejo.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/feria-sb.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/feria-anterior-20261202.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/tienda-viejo.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/tienda-sb.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/tienda-anterior-20261204.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/tienda-preview-7k2p9.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/preview-rediseno-7k2p9.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/mi-local-viejo.html",
+      "destination": "/mi-local.html",
+      "permanent": true
+    },
+    {
+      "source": "/mi-local-sb.html",
+      "destination": "/mi-local.html",
+      "permanent": true
+    }
+  ],
   "rewrites": [
-    { "source": "/p/:l/:p", "destination": "/api/og?l=:l&p=:p" },
-    { "source": "/", "destination": "/feria.html" },
-    { "source": "/l/:local/:prod", "destination": "/tienda.html?local=:local&prod=:prod" },
-    { "source": "/l/:local", "destination": "/tienda.html?local=:local" },
-    { "source": "/:slug/:prod", "destination": "/tienda.html?slug=:slug&prod=:prod" },
-    { "source": "/:slug", "destination": "/tienda.html?slug=:slug" }
+    {
+      "source": "/p/:l/:p",
+      "destination": "/api/og?l=:l&p=:p"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/",
+      "destination": "/feria.html"
+    },
+    {
+      "source": "/l/:local/:prod",
+      "destination": "/tienda.html?local=:local&prod=:prod"
+    },
+    {
+      "source": "/l/:local",
+      "destination": "/api/tienda?local=:local"
+    },
+    {
+      "source": "/:slug/:prod",
+      "destination": "/tienda.html?slug=:slug&prod=:prod"
+    },
+    {
+      "source": "/:slug",
+      "destination": "/api/tienda?slug=:slug"
+    }
   ],
   "headers": [
-    { "source": "/(.*)\\.html", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }] },
-    { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }] }
+    {
+      "source": "/(.*)\\.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0, must-revalidate"
+        }
+      ]
+    }
   ]
 }

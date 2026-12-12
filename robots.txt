@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /admin-sb.html
+Disallow: /mi-local
+Disallow: /mi-local.html
+Disallow: /seguridad.html
+Disallow: /seguridad-admin.html
+Disallow: /nuevo.html
+Disallow: /index-viejo.html
+Disallow: /api/
+
+Sitemap: https://www.feriadellitoral.com.ar/sitemap.xml

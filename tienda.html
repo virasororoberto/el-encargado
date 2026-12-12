@@ -323,7 +323,7 @@ async function tiendaPublicaSB(local){
     const t=ti.data;
     if(!t || !t.autorizado) return {ok:true,autorizado:false};
     _sb.rpc('inc_visita_tienda',{p_local:local}).then(()=>{}).catch(()=>{});
-    const productos=(pr.data||[]).filter(p=>{const e=(p.estado||'ACTIVO').toUpperCase();return e!=='ELIMINADO'&&e!=='PAUSADO';}).map(p=>{
+    const productos=(pr.data||[]).filter(p=>{const e=(p.estado||'ACTIVO').toUpperCase();return e!=='ELIMINADO'&&e!=='PAUSADO'&&Number(p.precio)>0;}).map(p=>{
       const _pa=Number(p.precio_antes)||0, _pp=Number(p.precio)||0;
       return {
         id:p.id,titulo:p.titulo,precio:_pp,precio_antes:_pa,talles:p.talles,descripcion:p.descripcion,
@@ -561,6 +561,7 @@ function render(d){
         </div>`:''}
       </div>
       ${cfg.descripcion?`<p class="fdesc">${esc(cfg.descripcion)}</p>`:''}
+      ${String(cfg.formas_pago||'').trim()?`<p class="fdesc" style="margin-top:8px">💳 <b>Formas de pago:</b> ${esc(cfg.formas_pago)}</p>`:''}
     </section>
     ${cfg.entrega_on!==false ? `
     <section class="delivband"><div class="in">
@@ -605,9 +606,10 @@ function render(d){
 }
 function _esNovedad(p,now){ if(!p.fecha) return false; var t=new Date(p.fecha).getTime(); if(isNaN(t)) return false; return (now-t) < 21*864e5; }
 function visibles(){
-  const f=FILTRO.toLowerCase().trim(); const now=Date.now();
+  const _n=function(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); };
+  const f=_n(FILTRO).trim(); const now=Date.now(); const fw=f?f.split(/\s+/):[];
   var arr=(DATA.productos||[]).map((p,i)=>({p,i})).filter(o=>
-    (!f || (o.p.titulo||'').toLowerCase().indexOf(f)>=0 || (o.p.descripcion||'').toLowerCase().indexOf(f)>=0)
+    (!fw.length || (function(){ var hay=_n((o.p.titulo||'')+' '+(o.p.descripcion||'')+' '+(o.p.talles||'')); return fw.every(function(w){ return hay.indexOf(w)>=0; }); })())
     && (!FILTRO_CAT || String(o.p.cat||'').replace(/\.0$/,'')===String(FILTRO_CAT||'').replace(/\.0$/,''))
     && (!FILTRO_SUB || String(o.p.subcat||'').replace(/\.0$/,'')===String(FILTRO_SUB||'').replace(/\.0$/,''))
     && (!FILTRO_OFERTAS || o.p.descuento>0)
@@ -649,7 +651,7 @@ function filtrarSub(id){ FILTRO_SUB=id; pintarFiltros(); pintarGrid(); }
 function setOrden(v){ ORDEN=v||''; pintarGrid(); }
 function heroSliderHTML(prods){
   var feat=(prods||[]).filter(function(p){return p.foto_url;});
-  var dest=feat.filter(function(p){return p.destacado;});
+  var dest=feat.filter(function(p){return p.destacado;}).slice(0,6);
   var list=(dest.length?dest:feat).slice(0,6);
   if(list.length<2) return '';
   return '<div class="hslider"><div class="hlabel navidad-titulo"><span class="navidad-destello" aria-hidden="true"></span>'+(dest.length?'Productos destacados':'Lo más nuevo')+'</div><div class="htrack" id="htrack">'+
@@ -670,6 +672,7 @@ function heroAuto(){
     t.scrollTo({left:next, behavior:'smooth'});
   }, Math.round(seg*1000));
 }
+function _pocosDest(){ var n=0; (DATA.productos||[]).forEach(function(x){ if(x.destacado) n++; }); return n>0 && n<=8; }
 function cardHTML(p,i){
   const bg=p.foto_url?`style="background-image:url('${esc(p.foto_url)}')"`:'';
   const nFotos=(p.fotos_urls&&p.fotos_urls.length)||0;
@@ -682,7 +685,7 @@ function cardHTML(p,i){
       ? `<div class="qty"><button onclick="dec('${p.id}',event)">−</button><span>${q}</span><button onclick="inc('${p.id}',event)">+</button></div>`
       : `<button class="add" onclick="comprar('${p.id}',event)">🛒 Comprar</button>`);
   return `<div class="card">
-    <div class="ph" onclick="abrir(${i})">${p.foto_url?`<div class="im" ${bg}></div>`:'🖼️'}${agotado?`<span class="tag" style="left:9px;background:#4b5563">Agotado</span>`:(p.descuento>0?`<span class="tag off">-${p.descuento}%</span>`:'')}${p.destacado?`<span class="tag dest">★ Destacado</span>`:''}${nFotos>1?`<span class="count">📷 ${nFotos}</span>`:''}</div>
+    <div class="ph" onclick="abrir(${i})">${p.foto_url?`<div class="im" ${bg}></div>`:'🖼️'}${agotado?`<span class="tag" style="left:9px;background:#4b5563">Agotado</span>`:(p.descuento>0?`<span class="tag off">-${p.descuento}%</span>`:'')}${(p.destacado&&_pocosDest())?`<span class="tag dest">★ Destacado</span>`:''}${nFotos>1?`<span class="count">📷 ${nFotos}</span>`:''}</div>
     <div class="info">
       <div class="t" onclick="abrir(${i})">${esc(p.titulo)}</div>
       ${_esCamp(p.id)?`<span class="navidad-etiqueta" style="margin-top:5px"><span class="navidad-destello" aria-hidden="true"></span>Especial Navidad</span>`:''}
@@ -720,10 +723,10 @@ function abrir(i){
       ${p.stock==='ULTIMAS'?`<div style="color:#d97706;font-weight:800;font-size:13px;margin-top:2px">🔥 ¡Últimas unidades!</div>`:''}
       ${p.talles?`<div class="lbl">Talles disponibles</div><div class="talles-w">${p.talles.split(/[,\/]/).map(t=>t.trim()).filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
       ${p.descripcion?`<div class="lbl">Descripción</div><div class="dtxt">${esc(p.descripcion)}</div>`:''}
-      <div class="deliv-note">🛵 Comprá antes de las 17 h (miércoles a domingo) y lo recibís hoy.</div>
+      ${(DATA.config||{}).entrega_on!==false?`<div class="deliv-note">🛵 Comprá antes de las 17 h (miércoles a domingo) y lo recibís hoy.</div>`:''}
       <div id="sheetCtrl_${p.id}">${p.precio>0?ctrl:''}</div>
       <div class="btn-row">
-        ${wa?`<a class="btn-ghost" href="https://wa.me/${wa}?text=${msg}" target="_blank">💬 Consultar</a>`:''}
+        ${wa?`<a class="btn-ghost" href="https://wa.me/${wa}?text=${msg}" target="_blank" onclick="registrarConsulta('${p.id}','tienda')">💬 Consultar</a>`:''}
         <button class="btn-ghost" onclick="compartirProd('${p.id}')">🔗 Compartir</button>
       </div>
       ${otrosHTML(p)}
@@ -770,7 +773,8 @@ function galDots(){
 
 function _linkProdOG(id){ return location.origin+'/p/'+encodeURIComponent(LOCAL)+'/'+encodeURIComponent(id); }
 function _msgProd(intro,p){ const precio=(Number(p.precio)>0)?(' ($'+Number(p.precio).toLocaleString('es-AR')+')'):''; const nom=(typeof DATA!=='undefined'&&DATA.nombre)?DATA.nombre:'tu tienda'; return intro+' *'+p.titulo+'*'+precio+' que vi en '+nom+' 🛒\n'+_linkProdOG(p.id); }
-function comprar(id,e){ if(e)e.stopPropagation(); const p=(DATA.productos||[]).find(function(x){return x.id===id;}); if(!p)return; const wa=waNum(DATA.whatsapp); const msg=_msgProd('¡Hola! Quiero comprar',p); if(wa){ window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(msg),'_blank'); } }
+function registrarConsulta(pid,origen){ try{ _sb.rpc('registrar_consulta',{p_local:parseInt(LOCAL),p_producto:pid?String(pid):null,p_origen:origen||'tienda'}).then(function(){},function(){}); }catch(e){} }
+function comprar(id,e){ if(e)e.stopPropagation(); const p=(DATA.productos||[]).find(function(x){return x.id===id;}); if(!p)return; const wa=waNum(DATA.whatsapp); const msg=_msgProd('¡Hola! Quiero comprar',p); if(wa){ registrarConsulta(p.id,'tienda'); window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(msg),'_blank'); } }
 function add(id,e){ if(e)e.stopPropagation(); const p=(DATA.productos||[]).find(x=>x.id===id); if(!p)return; CART[id]={producto:p,qty:(CART[id]?CART[id].qty:0)+1}; pintarGrid(); }
 function inc(id,e){ if(e)e.stopPropagation(); if(CART[id])CART[id].qty++; pintarGrid(); if($('ovCart').classList.contains('on'))openCart(); }
 function dec(id,e){ if(e)e.stopPropagation(); if(CART[id]){ CART[id].qty--; if(CART[id].qty<=0) delete CART[id]; } pintarGrid(); if($('ovCart').classList.contains('on'))openCart(); }
@@ -791,7 +795,7 @@ function openCart(){
           <div class="miniqty"><button onclick="dec('${p.id}')">−</button><b>${it.qty}</b><button onclick="inc('${p.id}')">+</button></div>
         </div>`;}).join('')}
       <div class="totrow"><span>Total</span><span>${money(t)}</span></div>
-      <div class="deliv-note">🛵 Comprando antes de las 17 h (mié a dom) lo recibís hoy en tu casa.</div>
+      ${(DATA.config||{}).entrega_on!==false?`<div class="deliv-note">🛵 Comprando antes de las 17 h (mié a dom) lo recibís hoy en tu casa.</div>`:`<div class="deliv-note">🏬 Coordinás el retiro en el local o el envío por WhatsApp.</div>`}
       ${wa?`<button class="btn-main" onclick="pedidoWhatsApp()">💬 Consultar por WhatsApp</button>`:`<div style="text-align:center;color:var(--gr);margin-top:16px">La tienda aún no cargó su WhatsApp.</div>`}
     </div>`;
   $('ovCart').classList.add('on'); document.body.style.overflow='hidden';
@@ -803,6 +807,7 @@ function pedidoWhatsApp(){
   let msg='¡Hola! Me interesan estos productos:\n';
   items.forEach(it=>{ msg+=`• ${it.qty}x ${it.producto.titulo} — ${money(it.qty*(Number(it.producto.precio)||0))}\n`; });
   msg+=`Total aprox.: ${money(t)}\n¿Me confirmás disponibilidad y cómo seguimos?`;
+  registrarConsulta(null,'carrito');
   try{ _sb.from('pedidos_tienda').insert({id:('xxxxxxxx'.replace(/x/g,()=>((Math.random()*16)|0).toString(16))),local:LOCAL,total:t,items:JSON.stringify(items.map(it=>({qty:it.qty,titulo:it.producto.titulo}))),fecha:new Date().toISOString()}).then(()=>{}); }catch(e){}
   window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`,'_blank');
 }
