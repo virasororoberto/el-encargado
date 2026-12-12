@@ -14,9 +14,9 @@
 
   // Datos de ejemplo hasta que la administración cargue los grupos reales (hay que verificarlos).
   var GRUPOS_EJEMPLO = [
-    { nombre: 'La Baulera Santa Fe', miembros: '72.000' },
-    { nombre: 'Compra Venta Santa Fe', miembros: '56.000' },
-    { nombre: 'Mercado Santa Fe', miembros: '60.000' }
+    { nombre: 'Compra venta Santa Fe' },
+    { nombre: 'Ropa Santa Fe' },
+    { nombre: 'Feria Santa Fe' }
   ];
 
   var CSS = [
@@ -314,7 +314,7 @@
       ST.pidiendo = false;
       if(j && j.ok && Array.isArray(j.items)){
         j.items.forEach(function(it){ if(it && it.ia && it.titulo && it.descripcion) ST.pubs[String(it.producto_id)] = { titulo: it.titulo, descripcion: it.descripcion, cta: it.cta || CTA_BASE, ia: true }; });
-        if(j.aviso) ST.aviso = j.aviso;
+        if(j.aviso){ if(nuevas) ST.aviso = j.aviso; }
         else if(j.sin_ia){ if(nuevas) ST.aviso = 'La escritura con IA todavía no está activada. Mientras tanto tenés estas publicaciones listas con los datos de tus productos.'; }
         else if(nuevas) aviso('¡Listo! Publicaciones nuevas ✨');
       } else if(nuevas){
@@ -333,10 +333,10 @@
   function filaGrupo(g){
     var url = g.url || ('https://www.facebook.com/search/groups/?q=' + encodeURIComponent(g.nombre));
     var ico = g.imagen ? '<img class="sc-gico" src="' + esc(g.imagen) + '" alt="" loading="lazy">' : '<div class="sc-gico">👥</div>';
-    var sub = g.miembros ? (esc(g.miembros) + ' miembros') : 'Grupo de compra y venta';
+    var sub = g.url ? (g.miembros ? (esc(g.miembros) + ' miembros') : 'Grupo de compra y venta') : 'Buscar grupos en Facebook';
     return '<div class="sc-row">' + ico +
       '<div class="sc-rtx"><b>' + esc(g.nombre) + '</b><span>' + sub + '</span></div>' +
-      '<a class="sc-btn sc-btn-fb" href="' + esc(url) + '" target="_blank" rel="noopener">Abrir grupo</a>' +
+      '<a class="sc-btn sc-btn-fb" href="' + esc(url) + '" target="_blank" rel="noopener">' + (g.url ? 'Abrir grupo' : 'Buscar') + '</a>' +
     '</div>';
   }
 
