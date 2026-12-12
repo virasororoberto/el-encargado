@@ -85,7 +85,7 @@
     '.sc-solotxt{display:block;margin:6px auto 0;border:none;background:none;color:#64748b;font-size:12px;text-decoration:underline;cursor:pointer;font-family:inherit}',
     '.sc-fb-vacio{padding:16px 14px;font-size:13px;color:#475569;line-height:1.45;text-align:center}',
     '#scSel{position:fixed;top:0;right:0;bottom:0;left:0;z-index:350;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center}',
-    '.sc-sheet{width:100%;max-width:560px;max-height:88vh;display:flex;flex-direction:column;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25)}',
+    '.sc-sheet{width:100%;max-width:560px;height:85vh;max-height:720px;display:flex;flex-direction:column;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25)}',
     '.sc-sheet-h{display:flex;align-items:center;gap:10px;padding:14px 14px 8px}',
     '.sc-sheet-h b{flex:1;font-size:17px;font-weight:900;color:#0f172a}',
     '.sc-x{border:none;background:#f1f5f9;color:#334155;width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer;font-family:inherit}',
@@ -396,10 +396,11 @@
   function disponibles(){ var c = ST.cupo; return c ? Math.max(0, (Number(c.limite) || 0) - (Number(c.usadas) || 0)) : 0; }
   function fechaRenueva(){
     var c = ST.cupo; if(!c || !c.renueva) return 'el lunes';
-    try{
-      var f = new Date(c.renueva);
-      return 'el ' + f.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'long', day: 'numeric', month: 'numeric' }).replace(',', '') + ' a las 00:00';
-    }catch(e){ return 'el lunes'; }
+    // Argentina no tiene horario de verano: hora local = UTC - 3.
+    var t = new Date(c.renueva).getTime(); if(!t) return 'el lunes';
+    var f = new Date(t - 3 * 3600000);
+    var dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    return 'el ' + dias[f.getUTCDay()] + ' ' + f.getUTCDate() + '/' + (f.getUTCMonth() + 1) + ' a las 00:00';
   }
   function textoCupo(){
     var c = ST.cupo, lim = Number(c.limite) || 0, disp = disponibles();

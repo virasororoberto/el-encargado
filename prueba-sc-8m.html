@@ -2,12 +2,20 @@
 <title>Prueba sección comercial (simulada)</title>
 <style>body{font-family:system-ui,sans-serif;background:#f1f5f9;margin:0}.wrap{max-width:520px;margin:0 auto;padding:0 14px 40px}.hd{background:#0a1628;color:#fff;padding:18px 16px;border-radius:0 0 18px 18px}.fake{margin:14px 4px 0;height:120px;border-radius:16px;background:#b91c1c;color:#fff;padding:14px;font-weight:800}</style>
 <script src="https://www.feriadellitoral.com.ar/vendor/supabase-js-2.120.0.js"></script>
-<script src="mi-local-comercial.js?v=6t"></script></head><body>
+<script src="mi-local-comercial.js?v=6u"></script></head><body>
 <div class="hd"><b id="t">LOCAL</b></div><div class="wrap"><div id="contenido"><div class="fake">CAMPAÑA ACTIVA (simulada)</div></div></div>
 <script>
 // Página de prueba: solo lee datos públicos. La IA y el cupo están SIMULADOS acá (no se llama al servidor real).
 const _sb=supabase.createClient('https://gygjvlrudrqtwoqblywj.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5Z2p2bHJ1ZHJxdHdvcWJseXdqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkzMDAwMjEsImV4cCI6MjEwNDg3NjAyMX0.BJGAV_csE4bQYJX9Jgdik8ZLlLgT028lW7g8Pd_zhlo');
 const Q=new URLSearchParams(location.search);
+if(Q.get('g')){ // grupos de ejemplo SOLO para ver el diseño (no son reales ni se guardan)
+  const realFrom=_sb.from.bind(_sb);
+  const G=[{nombre:'Grupo de prueba A',url:'https://m.facebook.com/groups/123456789?ref=share',miembros:'72.000',orden:2,activo:true},
+           {nombre:'Grupo de prueba B',url:'https://www.facebook.com/share/g/AbCdEf123/',orden:1,activo:true},
+           {nombre:'Grupo inactivo',url:'https://www.facebook.com/groups/999',orden:3,activo:false},
+           {nombre:'Link de búsqueda (se descarta)',url:'https://www.facebook.com/search/groups/?q=ropa',orden:4,activo:true}];
+  _sb.from=t=>t==='portal_config'?{select:()=>({eq:()=>({maybeSingle:()=>Promise.resolve({data:{valor:JSON.stringify(G)}})})})}:realFrom(t);
+}
 const SIM={usadas:parseInt(Q.get('u')||'0'),limite:parseInt(Q.get('lim')||'2'),pubs:[],id:1,falla:Q.get('falla')==='1'};
 const lunes=(()=>{const d=new Date();const ar=new Date(d.getTime()-3*3600e3);const dow=(ar.getUTCDay()+6)%7;const m=Date.UTC(ar.getUTCFullYear(),ar.getUTCMonth(),ar.getUTCDate()-dow+7,3);return new Date(m).toISOString();})();
 const estado=()=>({usadas:SIM.usadas,limite:SIM.limite,renueva:lunes,publicaciones:SIM.pubs.slice()});
