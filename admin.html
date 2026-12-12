@@ -386,7 +386,6 @@ const MENU_PC = [
     {id:'tiendas', ic:'🛍️', label:'Tiendas online', fn:'rTiendas'},
     {id:'rubros', ic:'🏷️', label:'Rubros', fn:'rRubros'},
     {id:'portal', ic:'🌐', label:'Portal Feria', fn:'rPortal'},
-    {id:'gruposfb', ic:'👥', label:'Grupos de Facebook', fn:'rGruposFb'},
     // {id:'avisos', ic:'📢', label:'Avisos al equipo', fn:'rAvisos'},         // Oculto del menú a pedido de Roberto - función disponible en el código
     {id:'reuniones', ic:'🤝', label:'Reuniones', fn:'rReuniones'},
     {id:'plantilla', ic:'📝', label:'Plantilla de contrato', fn:'rPlantillaContrato'},
@@ -3167,63 +3166,154 @@ async function rTiendas(){
     </div>
   `);
 }
-// ===== Grupos de Facebook (los ven los locales en Mi Local › Tu sección comercial con IA) =====
-let GFB = [];
-async function rGruposFb(){
-  state.view='gruposfb'; loading('Cargando grupos...');
-  const r=await apiGet('feria_config');
+// ===== Configuración comercial con IA (dentro de Portal Feria) =====
+// A) Grupos de Facebook que ven los locales en Mi Local › Tu sección comercial con IA (portal_config "grupos_facebook").
+// B) Cupo semanal de publicaciones con IA a pedido por local (portal_config "ia_cupo_semanal").
+// C) Estadísticas de la semana (función ia_extra_estadisticas de la base).
+// Todo se guarda en la base: los locales lo ven al instante, sin publicar nada nuevo.
+let GFB = [], GFB_EDIT = null, CIA = { cupo: 2, stats: null, statsErr: '' };
+function urlGrupoFb(u){
+  const m=String(u||'').trim().match(/^https?:\/\/(?:www\.|m\.|web\.|mbasic\.)?facebook\.com(\/(?:groups\/[A-Za-z0-9._-]+|share\/g\/[A-Za-z0-9_-]+))\/?(?:[?#].*)?$/i);
+  return m?'https://www.facebook.com'+m[1]+'/':'';
+}
+function esAdminIA(){ return !!(state.user && state.user.role==='Admin'); }
+async function rComercialIA(msg){
+  state.view='portal'; loading('Cargando configuración comercial...');
+  let st=null;
+  const [r]=await Promise.all([apiGet('feria_config'), (async()=>{ try{ st=await _sb.rpc('ia_extra_estadisticas'); }catch(e){ st={error:e}; } })()]);
   const c=(r&&r.ok&&r.config)||{};
   try{ const a=JSON.parse(c.grupos_facebook||'[]'); GFB=Array.isArray(a)?a:[]; }catch(e){ GFB=[]; }
-  GFB.sort((a,b)=>(Number(a.orden)||0)-(Number(b.orden)||0));
-  pintarGruposFb();
+  GFB.sort((a,b)=>(Number(a.orden)||0)-(Number(b.orden)||0)); GFB.forEach((g,k)=>g.orden=k+1);
+  const n=parseInt(String(c.ia_cupo_semanal==null||c.ia_cupo_semanal===''?'2':c.ia_cupo_semanal).replace(/\D/g,''),10);
+  CIA.cupo=isNaN(n)?2:n;
+  CIA.stats=(st&&!st.error&&st.data)?st.data:null;
+  CIA.statsErr=(st&&st.error)?String(st.error.message||st.error):'';
+  GFB_EDIT=null;
+  pintarComercialIA(msg);
 }
-function pintarGruposFb(msg){
-  const fila=(g,i)=>`<div style="border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px;background:${g.activo===false?'#f8fafc':'#fff'}">
-      <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
-        ${g.imagen?`<img src="${escapeHTML(g.imagen)}" style="width:42px;height:42px;border-radius:10px;object-fit:cover">`:`<div style="width:42px;height:42px;border-radius:10px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:20px">👥</div>`}
-        <b style="flex:1">${escapeHTML(g.nombre||'(sin nombre)')}</b>
-        <label style="font-size:12px;font-weight:600"><input type="checkbox" ${g.activo===false?'':'checked'} onchange="GFB[${i}].activo=this.checked"> Activo</label>
-      </div>
-      <label class="lbl">Nombre</label><input class="inp" value="${escapeHTML(g.nombre||'')}" oninput="GFB[${i}].nombre=this.value">
-      <label class="lbl">Link del grupo (https://www.facebook.com/groups/...)</label><input class="inp" value="${escapeHTML(g.url||'')}" oninput="GFB[${i}].url=this.value.trim()">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <div><label class="lbl">Miembros (ej: 72.000)</label><input class="inp" value="${escapeHTML(g.miembros||'')}" oninput="GFB[${i}].miembros=this.value"></div>
-        <div><label class="lbl">Orden</label><input class="inp" type="number" value="${escapeHTML(g.orden==null?i+1:g.orden)}" oninput="GFB[${i}].orden=Number(this.value)||0"></div>
-      </div>
-      <label class="lbl">Imagen (link https, opcional)</label><input class="inp" value="${escapeHTML(g.imagen||'')}" oninput="GFB[${i}].imagen=this.value.trim()">
-      <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="btn ol" style="flex:1;margin:0" onclick="moverGrupoFb(${i},-1)">⬆️ Subir</button>
-        <button class="btn ol" style="flex:1;margin:0" onclick="moverGrupoFb(${i},1)">⬇️ Bajar</button>
-        <button class="btn ol" style="flex:1;margin:0;color:#b91c1c;border-color:#fecaca" onclick="borrarGrupoFb(${i})">🗑️ Borrar</button>
-      </div>
-    </div>`;
+function filaGfb(g,i){
+  const url=urlGrupoFb(g.url), on=g.activo!==false;
+  const ico=g.imagen?`<img src="${escapeHTML(g.imagen)}" style="width:40px;height:40px;border-radius:10px;object-fit:cover;flex:0 0 40px">`:`<div style="width:40px;height:40px;flex:0 0 40px;border-radius:10px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:19px">👥</div>`;
+  const b='class="btn ol" style="margin:0;padding:7px 9px;font-size:12px;width:auto"';
+  return `<div style="border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px;background:${on?'#fff':'#f8fafc'}">
+    <div style="display:flex;gap:10px;align-items:center">
+      <div style="font-weight:800;color:var(--mu);width:20px;text-align:center">${i+1}</div>${ico}
+      <div style="flex:1;min-width:0"><b style="display:block">${escapeHTML(g.nombre||'(sin nombre)')}</b>
+        <span style="font-size:12px;color:var(--mu)">${g.miembros?escapeHTML(g.miembros)+' miembros · ':''}${url?escapeHTML(url.replace('https://www.',''))
+          :'<span style="color:#b91c1c">enlace inválido</span>'}</span></div>
+      <span style="font-size:11px;font-weight:800;border-radius:20px;padding:3px 9px;${on?'background:#dcfce7;color:#166534':'background:#f1f5f9;color:#475569'}">${on?'Activo':'Inactivo'}</span>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+      <button ${b} onclick="editarGrupoFb(${i})">✏️ Editar</button>
+      <button ${b} onclick="probarGrupoFb(${JSON.stringify(url).replace(/"/g,'&quot;')})"${url?'':' disabled'}>🔗 Probar enlace</button>
+      <button ${b} onclick="moverGrupoFb(${i},-1)"${i?'':' disabled'}>⬆️</button>
+      <button ${b} onclick="moverGrupoFb(${i},1)"${i<GFB.length-1?'':' disabled'}>⬇️</button>
+      <button ${b} onclick="activarGrupoFb(${i})">${on?'⏸️ Desactivar':'▶️ Activar'}</button>
+      <button ${b.replace('style="','style="color:#b91c1c;border-color:#fecaca;')} onclick="borrarGrupoFb(${i})">🗑️ Borrar</button>
+    </div></div>`;
+}
+function formGfb(){
+  if(!GFB_EDIT) return `<button class="btn ol" onclick="nuevoGrupoFb()">➕ Agregar grupo</button>`;
+  const g=GFB_EDIT.g, nuevo=GFB_EDIT.i<0;
+  return `<div style="border:2px solid #c4b5fd;border-radius:12px;padding:12px;background:#faf5ff">
+    <div style="font-weight:800;margin-bottom:6px">${nuevo?'➕ Nuevo grupo':'✏️ Editar grupo'}</div>
+    <label class="lbl">Nombre del grupo *</label><input id="gfNombre" class="inp" value="${escapeHTML(g.nombre||'')}">
+    <label class="lbl">Enlace directo del grupo * (https://www.facebook.com/groups/... )</label><input id="gfUrl" class="inp" inputmode="url" value="${escapeHTML(g.url||'')}" placeholder="https://www.facebook.com/groups/nombre-o-numero">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div><label class="lbl">Miembros (opcional)</label><input id="gfMiembros" class="inp" value="${escapeHTML(g.miembros||'')}" placeholder="ej: 72.000"></div>
+      <div><label class="lbl">Orden</label><input id="gfOrden" class="inp" type="number" min="1" value="${escapeHTML(g.orden||GFB.length+1)}"></div>
+    </div>
+    <label class="lbl">Imagen o ícono (link https, opcional)</label><input id="gfImagen" class="inp" inputmode="url" value="${escapeHTML(g.imagen||'')}">
+    <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin-top:8px"><input type="checkbox" id="gfActivo" ${g.activo===false?'':'checked'}> Activo (lo ven los locales)</label>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn pri" style="flex:1;margin:0" onclick="guardarGrupoFb()">💾 Guardar grupo</button>
+      <button class="btn ol" style="flex:1;margin:0" onclick="probarGrupoFb(document.getElementById('gfUrl').value)">🔗 Probar enlace</button>
+      <button class="btn ol" style="flex:1;margin:0" onclick="GFB_EDIT=null;pintarComercialIA()">Cancelar</button>
+    </div></div>`;
+}
+function statsIA(){
+  const s=CIA.stats;
+  if(!s) return `<div class="alert"><div class="alert-text">Las estadísticas aparecen cuando se corra en Supabase el SQL de las mejoras (seccion-comercial-ia-mejoras.sql).${CIA.statsErr?'<br><small>'+escapeHTML(CIA.statsErr)+'</small>':''}</div></div>`;
+  const f=d=>{ try{ return new Date(d).toLocaleDateString('es-AR',{timeZone:'America/Argentina/Buenos_Aires',day:'numeric',month:'numeric'}); }catch(e){ return ''; } };
+  const tok=Number(s.tokens)||0;
+  const caja=(n,t)=>`<div style="flex:1;min-width:100px;border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:900">${n}</div><div style="font-size:12px;color:var(--mu)">${t}</div></div>`;
+  const filas=(s.por_local||[]).map(l=>`<tr><td style="padding:6px 4px">${escapeHTML(l.local)}</td><td style="padding:6px 4px">${escapeHTML(l.nombre||'')}</td><td style="padding:6px 4px;text-align:center">${l.generadas}</td><td style="padding:6px 4px;text-align:center">${l.disponibles}</td><td style="padding:6px 4px;text-align:right">${Number(l.tokens)||'—'}</td></tr>`).join('');
+  return `<div style="font-size:12px;color:var(--mu);margin-bottom:8px">Semana del ${f(s.desde)} (se renueva el lunes ${f(s.renueva)} a las 00:00). Cupo actual: ${Number(s.limite)} por local. Las 3 publicaciones automáticas no se cuentan.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${caja(Number(s.total)||0,'publicaciones a pedido esta semana')}${caja(Number(s.locales)||0,'locales que lo usaron')}${caja(tok?tok.toLocaleString('es-AR'):'—','tokens usados')}</div>
+    ${filas?`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;color:var(--mu);font-size:12px"><th style="padding:6px 4px">Local</th><th style="padding:6px 4px">Nombre</th><th style="padding:6px 4px;text-align:center">Usadas</th><th style="padding:6px 4px;text-align:center">Disponibles</th><th style="padding:6px 4px;text-align:right">Tokens</th></tr></thead><tbody>${filas}</tbody></table></div>`
+      :'<div style="font-size:13px;color:var(--mu)">Ningún local generó publicaciones a pedido esta semana.</div>'}`;
+}
+function pintarComercialIA(msg){
+  const adm=esAdminIA();
+  const tit=t=>`<div style="font-weight:900;font-size:16px;margin:4px 0 10px">${t}</div>`;
   render(`
-    <div class="greet"><h2>👥 Grupos de Facebook</h2><p>Son los grupos que ven los locales en <b>Mi Local › Tu sección comercial con IA</b>. Al guardar, les aparece enseguida.</p></div>
-    <div class="section" style="max-width:600px">
-      ${GFB.length?'':`<div class="alert"><div class="alert-text">Todavía no hay grupos cargados. Mientras tanto los locales ven 3 grupos de ejemplo (La Baulera, Compra Venta Santa Fe, Mercado Santa Fe) que abren la búsqueda de Facebook.</div></div>`}
-      ${GFB.map(fila).join('')}
-      <button class="btn ol" onclick="agregarGrupoFb()">➕ Agregar grupo</button>
-      <button class="btn pri" style="margin-top:10px" onclick="guardarGruposFb()">💾 Guardar grupos</button>
-      <div id="gfbMsg" style="font-size:13px;margin-top:8px;color:var(--mu)">${msg||''}</div>
+    <div class="greet"><h2>🤖 Configuración comercial con IA</h2><p>Lo que ven los locales en <b>Mi Local › Tu sección comercial con IA</b>. Los cambios se aplican al instante.</p></div>
+    <div class="section" style="max-width:640px">
+      <button class="btn ol" style="width:auto;margin:0 0 12px" onclick="rPortal()">‹ Volver al Editor del Portal</button>
+      ${msg?`<div class="alert" style="background:#ecfdf5;border-color:#a7f3d0"><div class="alert-text">${escapeHTML(msg)}</div></div>`:''}
+      ${tit('👥 A. Grupos de Facebook')}
+      <div style="font-size:12px;color:var(--mu);margin:-4px 0 10px">Los locales ven solo los grupos activos, en este orden, con el botón «Abrir grupo», que abre la app de Facebook directo en el grupo.</div>
+      ${GFB.length?GFB.map(filaGfb).join(''):'<div class="alert"><div class="alert-text">Todavía no hay grupos. Los locales ven un aviso de que pronto se van a sumar.</div></div>'}
+      ${formGfb()}
+      <div style="border-top:1px solid var(--bd);margin:18px 0 0;padding-top:14px">
+        ${tit('✨ B. Publicaciones con IA')}
+        <label class="lbl">Publicaciones adicionales con IA permitidas por local por semana</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn ol" style="width:46px;margin:0" onclick="pasoCupoIA(-1)"${adm?'':' disabled'}>−</button>
+          <input id="ciaCupo" class="inp" type="number" min="0" step="1" inputmode="numeric" value="${CIA.cupo}" style="width:90px;text-align:center;margin:0"${adm?'':' disabled'}>
+          <button class="btn ol" style="width:46px;margin:0" onclick="pasoCupoIA(1)"${adm?'':' disabled'}>+</button>
+        </div>
+        <div style="font-size:12px;color:var(--mu);margin-top:6px">Se cuenta por local, de lunes 00:00 a domingo. Si lo subís, los locales tienen más esta misma semana; si lo bajás por debajo de lo que ya usaron, no pueden generar más, pero no se borra nada.</div>
+        ${adm?`<button class="btn pri" style="margin-top:10px" onclick="guardarCupoIA()">💾 Guardar configuración</button>`:'<div style="font-size:12px;color:#b45309;margin-top:8px">Solo un usuario Admin puede cambiar este número.</div>'}
+      </div>
+      <div style="border-top:1px solid var(--bd);margin:18px 0 0;padding-top:14px">
+        ${tit('📊 C. Estadísticas de esta semana')}
+        ${statsIA()}
+      </div>
     </div>`);
 }
-function agregarGrupoFb(){ GFB.push({nombre:'',url:'',miembros:'',imagen:'',orden:GFB.length+1,activo:true}); pintarGruposFb(); }
-function moverGrupoFb(i,d){ const j=i+d; if(j<0||j>=GFB.length)return; const t=GFB[i]; GFB[i]=GFB[j]; GFB[j]=t; GFB.forEach((g,k)=>g.orden=k+1); pintarGruposFb(); }
-function borrarGrupoFb(i){ if(!confirm('¿Borrar el grupo "'+(GFB[i].nombre||'')+'"?'))return; GFB.splice(i,1); GFB.forEach((g,k)=>g.orden=k+1); pintarGruposFb(); }
-async function guardarGruposFb(){
-  const lista=[];
-  for(let k=0;k<GFB.length;k++){
-    const g=GFB[k]; const nombre=String(g.nombre||'').trim(); if(!nombre)continue;
-    const url=String(g.url||'').trim(), imagen=String(g.imagen||'').trim();
-    if(url && !/^https:\/\/(www\.|m\.|web\.)?facebook\.com\//i.test(url)){ alert('El link de "'+nombre+'" tiene que empezar con https://www.facebook.com/'); return; }
-    if(imagen && !/^https:\/\//i.test(imagen)){ alert('La imagen de "'+nombre+'" tiene que ser un link que empiece con https://'); return; }
-    lista.push({nombre, url, miembros:String(g.miembros||'').trim(), imagen, orden:Number(g.orden)||k+1, activo:g.activo!==false});
-  }
-  lista.sort((a,b)=>a.orden-b.orden);
-  const m=document.getElementById('gfbMsg'); if(m)m.textContent='Guardando...';
+function nuevoGrupoFb(){ GFB_EDIT={i:-1,g:{nombre:'',url:'',miembros:'',imagen:'',orden:GFB.length+1,activo:true}}; pintarComercialIA(); }
+function editarGrupoFb(i){ GFB_EDIT={i,g:Object.assign({},GFB[i])}; pintarComercialIA(); setTimeout(()=>{ const e=document.getElementById('gfNombre'); if(e&&e.scrollIntoView)e.scrollIntoView({block:'center'}); },50); }
+function probarGrupoFb(u){
+  const url=urlGrupoFb(u);
+  if(!url){ alert('Ese enlace no es de un grupo de Facebook. Tiene que ser como https://www.facebook.com/groups/... o https://www.facebook.com/share/g/...'); return; }
+  const ua=navigator.userAgent||'';
+  if(/Android/i.test(ua)) location.href='intent://'+url.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=com.facebook.katana;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+  else window.open(url,'_blank','noopener');
+}
+async function guardarListaGfb(lista, okMsg){
   const r=await apiPost('feria_config_guardar',{grupos_facebook:JSON.stringify(lista)});
-  if(r&&r.ok){ GFB=lista; toast('✓ Grupos guardados','ve'); pintarGruposFb('✓ Guardado. Los locales ya ven estos grupos.'); }
-  else { const em=(r&&r.error)||'no se pudo guardar'; if(m)m.textContent='Error: '+em; alert('No se pudieron guardar los grupos:\n'+em); }
+  if(r&&r.ok){ GFB=lista; GFB_EDIT=null; toast('✓ '+okMsg,'ve'); pintarComercialIA(okMsg+'. Los locales ya lo ven.'); return true; }
+  alert('No se pudo guardar:\n'+((r&&r.error)||'error desconocido')); return false;
+}
+function limpiarGfb(lista){ return lista.map((g,k)=>({nombre:String(g.nombre||'').trim(),url:urlGrupoFb(g.url),miembros:String(g.miembros||'').trim(),imagen:String(g.imagen||'').trim(),orden:k+1,activo:g.activo!==false})); }
+async function guardarGrupoFb(){
+  const v=id=>String((document.getElementById(id)||{}).value||'').trim();
+  const nombre=v('gfNombre'), url=urlGrupoFb(v('gfUrl')), imagen=v('gfImagen'), miembros=v('gfMiembros');
+  const orden=Math.max(1,parseInt(v('gfOrden'),10)||GFB.length+1), activo=!!(document.getElementById('gfActivo')||{}).checked;
+  if(!nombre){ alert('Poné el nombre del grupo.'); return; }
+  if(!url){ alert('El enlace tiene que ser directo a un grupo de Facebook, como https://www.facebook.com/groups/... (no un link de búsqueda).'); return; }
+  if(imagen && !/^https:\/\//i.test(imagen)){ alert('La imagen tiene que ser un link que empiece con https://'); return; }
+  const i=GFB_EDIT?GFB_EDIT.i:-1;
+  const otros=GFB.filter((g,k)=>k!==i);
+  if(otros.some(g=>urlGrupoFb(g.url)===url)){ alert('Ese enlace ya está cargado en otro grupo.'); return; }
+  if(otros.some(g=>String(g.nombre||'').trim().toLowerCase()===nombre.toLowerCase())){ alert('Ya hay un grupo con ese nombre.'); return; }
+  const lista=otros.slice();
+  lista.splice(Math.min(orden-1,lista.length),0,{nombre,url,miembros,imagen,activo});
+  await guardarListaGfb(limpiarGfb(lista), i<0?'Grupo agregado':'Grupo guardado');
+}
+async function moverGrupoFb(i,d){ const j=i+d; if(j<0||j>=GFB.length)return; const l=GFB.slice(); const t=l[i]; l[i]=l[j]; l[j]=t; await guardarListaGfb(limpiarGfb(l),'Orden guardado'); }
+async function activarGrupoFb(i){ const l=GFB.map(g=>Object.assign({},g)); l[i].activo=l[i].activo===false; await guardarListaGfb(limpiarGfb(l), l[i].activo?'Grupo activado':'Grupo desactivado'); }
+async function borrarGrupoFb(i){ if(!confirm('¿Borrar el grupo "'+(GFB[i].nombre||'')+'"?'))return; const l=GFB.slice(); l.splice(i,1); await guardarListaGfb(limpiarGfb(l),'Grupo borrado'); }
+function pasoCupoIA(d){ const e=document.getElementById('ciaCupo'); if(!e)return; e.value=Math.max(0,(parseInt(e.value,10)||0)+d); }
+async function guardarCupoIA(){
+  if(!esAdminIA()){ alert('Solo un usuario Admin puede cambiar este número.'); return; }
+  const raw=String((document.getElementById('ciaCupo')||{}).value||'').trim();
+  if(!/^\d+$/.test(raw)){ alert('Poné un número entero, 0 o más.'); return; }
+  const n=parseInt(raw,10); if(n>999){ alert('El máximo es 999.'); return; }
+  const r=await apiPost('feria_config_guardar',{ia_cupo_semanal:String(n)});
+  if(r&&r.ok){ CIA.cupo=n; toast('✓ Configuración guardada','ve'); rComercialIA('Listo: ahora cada local puede generar '+n+' publicaciones con IA por semana.'); }
+  else alert('No se pudo guardar:\n'+((r&&r.error)||'error desconocido'));
 }
 
 async function rPortal(){
@@ -3243,6 +3333,7 @@ async function rPortal(){
         <a class="btn" href="/feria.html" target="_blank" style="flex:1;text-align:center;text-decoration:none">👁️ Ver el portal</a>
         <button class="btn ol" style="flex:1" onclick="compartirPortal()">📤 Compartir / QR</button>
       </div>
+      <button class="btn" onclick="rComercialIA()" style="width:100%;margin:0 0 16px;background:linear-gradient(110deg,#4c1d95,#6d28d9 55%,#a21caf);color:#fff;border:none;font-weight:800">🤖 Configuración comercial con IA <span style="font-weight:600;opacity:.85">· grupos de Facebook, cupo semanal y estadísticas</span></button>
 
       <label class="lbl">Título del portal</label>
       <input id="poTitulo" class="inp" value="${escapeHTML(c.titulo||'Feria del Litoral')}">
