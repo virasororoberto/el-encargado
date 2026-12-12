@@ -286,17 +286,19 @@ footer.inst{background:var(--surface);border-top:1px solid var(--line);margin-to
 const _sb=supabase.createClient('https://gygjvlrudrqtwoqblywj.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5Z2p2bHJ1ZHJxdHdvcWJseXdqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkzMDAwMjEsImV4cCI6MjEwNDg3NjAyMX0.BJGAV_csE4bQYJX9Jgdik8ZLlLgT028lW7g8Pd_zhlo');
 function _limpiarNum(v){ if(v==null) return ''; return String(v).trim().replace(/\.0+$/,''); }
 function _fu(foto){ const f=String(foto||'').split(',')[0].trim(); if(!f) return ''; if(f.startsWith('http')) return f; return 'https://lh3.googleusercontent.com/d/'+f+'=w600'; }
+function _conTiempo(p,ms){ return Promise.race([p,new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('tiempo')); },ms||12000); })]); }
 async function feriaPortalSB(){
   let supa={config:{},tiendas:[],productos:[],locales:[],rubMap:{},locNom:{}};
   try{
-    const [ti,pr,loc,pc,ru,_tc]=await Promise.all([
+    const E=window.__FERIA_DATOS__;
+    const [ti,pr,loc,pc,ru,_tc]=(E&&E.ti&&E.pr)?[{data:E.ti},{data:E.pr},{data:E.loc||[]},{data:E.pc||[]},{data:E.ru||[]},{data:E.tc||[]}]:await _conTiempo(Promise.all([
       _sb.from('tiendas').select('*').eq('autorizado',true),
       _sb.from('productos').select('id,local,titulo,precio,precio_antes,foto,stock,estado,fecha,descripcion').order('fecha',{ascending:false,nullsFirst:false}),
       _sb.from('locales').select('local,nombre').gt('alquiler_actual',0),
       _sb.from('portal_config').select('*'),
       _sb.from('rubros').select('local,rubro'),
       _sb.rpc('consultas_top',{p_dias:30}).then(r=>r,()=>({data:[]}))
-    ]);
+    ]),15000);
     const topC={}; ((_tc&&Array.isArray(_tc.data))?_tc.data:[]).forEach(x=>{ topC[String(x.producto_id)]=Number(x.n)||0; });
     const auth={}; (ti.data||[]).forEach(t=>auth[t.local]=t);
     const config={}; (pc.data||[]).forEach(c=>config[c.clave]=c.valor);
@@ -310,9 +312,13 @@ async function feriaPortalSB(){
   }catch(e){}
   let campania=null, campProds=[];
   try{
-    const cq=await _sb.from('campanias').select('*').eq('activa',true).limit(1);
+    const E=window.__FERIA_DATOS__;
+    if(E&&('camp' in E)){ campania=E.camp||null; campProds=E.cp||[]; }
+    else {
+    const cq=await _conTiempo(_sb.from('campanias').select('*').eq('activa',true).limit(1),8000);
     campania=(cq.data&&cq.data[0])||null;
-    if(campania){ const cp=await _sb.from('campania_productos').select('*').eq('campania_id',campania.id); campProds=cp.data||[]; }
+    if(campania){ const cp=await _conTiempo(_sb.from('campania_productos').select('*').eq('campania_id',campania.id),8000); campProds=cp.data||[]; }
+    }
   }catch(e){}
   return {ok:true,config:supa.config,tiendas:supa.tiendas,productos:supa.productos,locales:supa.locales,campania:campania,campProds:campProds};
 }
