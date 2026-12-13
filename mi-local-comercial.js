@@ -54,6 +54,11 @@
     '.sc-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:none;border-radius:11px;padding:11px 6px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;text-decoration:none;white-space:nowrap}',
     '.sc-btn:disabled{opacity:.55;cursor:default}',
     '.sc-btn-cop{background:#6d28d9;color:#fff}',
+    '.sc-btn-pub{background:linear-gradient(110deg,#6d28d9,#a21caf);color:#fff;font-size:15px;padding:13px 8px;box-shadow:0 6px 16px rgba(109,40,217,.3)}',
+    '.sc-acc4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}',
+    '.sc-mini{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:7px 2px;border:1px solid #e2e8f0;border-radius:11px;background:#f8fafc;color:#334155;font-size:11.5px;font-weight:800;line-height:1.15;text-align:center;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}',
+    '.sc-mini i{font-style:normal;font-size:17px;line-height:1}',
+    '.sc-mini-sh{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}',
     '.sc-btn-sh{background:#16a34a;color:#fff}',
     '.sc-btn-gh{background:#fff;color:#334155;border:1px solid #cbd5e1}',
     '.sc-nuevas{width:100%;margin:2px 0 0;padding:13px;border-radius:14px;border:1.5px dashed #a78bfa;background:#faf5ff;color:#5b21b6;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}',
@@ -110,7 +115,7 @@
   (function(){ var s = document.createElement('style'); s.textContent = CSS; (document.head || document.documentElement).appendChild(s); })();
 
   var ST = { d: null, prods: [], todos: [], pubs: {}, extras: [], cupo: null, cupoEstado: 'cargando',
-    archivos: {}, fotoProm: {}, png: {}, pngListo: {}, grupos: null, pidiendo: false, aviso: '', abierto: false,
+    archivos: {}, fotoProm: {}, imgs: {}, ads: {}, logo: null, fuentes: null, ultimaVerif: null, grupos: null, pidiendo: false, aviso: '', abierto: false,
     sel: null, generando: false, selError: '', borrando: {} };
 
   // ===== Utilidades =====
@@ -192,24 +197,39 @@
     return null;
   }
 
-  // Texto final: lo de la IA (título, descripción, cierre, palabras clave) + precio, talles y ubicación reales.
-  function textoFinal(it){
+  // Partes de la publicación: lo de la IA (título, descripción, cierre, palabras clave) + precio, talles y ubicación reales.
+  // El texto para copiar y la imagen publicitaria salen de estas mismas partes, así nunca dicen cosas distintas.
+  function partes(it){
     var p = it.p, x = it.pub;
     var precio = Number(p.precio) || 0, antes = Number(p.precio_antes) || 0;
-    var lineas = ['🔥 ' + x.titulo, '', x.descripcion, ''];
-    var talles = limpio(p.talles);
-    if(talles) lineas.push('📏 Talles: ' + talles);
-    lineas.push('💰 Precio: ' + pesos(precio) + (antes > precio ? ' (antes ' + pesos(antes) + ')' : ''));
-    lineas.push('📍 Local ' + numLocal() + ' – ' + nombreTienda().toUpperCase());
-    lineas.push('Feria del Litoral');
+    var talles = limpio(p.talles), pal = limpio(x.palabras);
+    return {
+      titulo: '🔥 ' + x.titulo,
+      descripcion: String(x.descripcion == null ? '' : x.descripcion),
+      talles: talles ? '📏 Talles: ' + talles : '',
+      precioRotulo: '💰 Precio:',
+      precio: pesos(precio),
+      antes: antes > precio ? '(antes ' + pesos(antes) + ')' : '',
+      local: '📍 Local ' + numLocal() + ' – ' + nombreTienda().toUpperCase(),
+      feria: 'Feria del Litoral',
+      cta: x.cta || CTA_BASE,
+      palabras: pal ? '🔎 ' + pal : ''
+    };
+  }
+  function textoFinal(it){
+    var t = partes(it);
+    var lineas = [t.titulo, '', t.descripcion, ''];
+    if(t.talles) lineas.push(t.talles);
+    lineas.push(t.precioRotulo + ' ' + t.precio + (t.antes ? ' ' + t.antes : ''));
+    lineas.push(t.local);
+    lineas.push(t.feria);
     lineas.push('');
-    lineas.push(x.cta || CTA_BASE);
-    if(limpio(x.palabras)){ lineas.push(''); lineas.push('🔎 ' + limpio(x.palabras)); }
+    lineas.push(t.cta);
+    if(t.palabras){ lineas.push(''); lineas.push(t.palabras); }
     return lineas.join('\n');
   }
-  function htmlDeTexto(txt){ return '<div>' + esc(txt).split('\n').join('<br>') + '</div>'; }
 
-  // ===== Copiar / compartir =====
+  // ===== Utilidades de copia =====
   function copiarTexto(txt){
     return new Promise(function(res){
       function viejo(){
@@ -230,16 +250,18 @@
     var t = document.getElementById('scToast');
     if(!t){ t = document.createElement('div'); t.id = 'scToast'; document.body.appendChild(t); }
     t.textContent = msg; t.className = 'show';
-    clearTimeout(aviso._t); aviso._t = setTimeout(function(){ t.className = ''; }, 3600);
+    clearTimeout(aviso._t); aviso._t = setTimeout(function(){ t.className = ''; }, 3800);
   }
 
-  function nombreArchivo(p, ext){
-    var base = sinTildes(p.titulo || 'producto');
-    return (base.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'producto') + '.' + ext;
+  function slug(s){ return sinTildes(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function nombreArchivo(p, ext){ return (slug(p.titulo || 'producto') || 'producto') + '.' + ext; }
+  function nombreAnuncio(it){
+    return ['local' + numLocal(), slug(nombreTienda()), slug(it.p.titulo || 'producto')].filter(Boolean).join('-').slice(0, 90) + '.png';
   }
-  // Baja la foto original (sin tocarla) para poder compartirla o copiarla junto con el texto.
+  function claveFoto(p){ return String(p.id) + '|' + primeraFoto(p); }
+  // Baja la foto original (sin tocarla) para la imagen publicitaria y para «Foto original».
   function prepararArchivo(p){
-    var id = String(p.id);
+    var id = claveFoto(p);
     if(ST.fotoProm[id]) return ST.fotoProm[id];
     ST.archivos[id] = null;
     var u = fotoUrl(p, 1200);
@@ -249,49 +271,26 @@
       var ext = tipo.indexOf('png') > 0 ? 'png' : (tipo.indexOf('webp') > 0 ? 'webp' : 'jpg');
       ST.archivos[id] = new File([b], nombreArchivo(p, ext), { type: tipo });
       return ST.archivos[id];
-    }).catch(function(){ ST.archivos[id] = null; return null; });
+    }).catch(function(){ ST.archivos[id] = null; delete ST.fotoProm[id]; return null; });
     return ST.fotoProm[id];
   }
-  // El portapapeles solo acepta imágenes PNG: se convierte la foto (en el celular, sin subir nada).
-  function aPng(f){
-    return new Promise(function(res){
-      if(!f) return res(null);
-      if(f.type === 'image/png') return res(f);
-      var url = URL.createObjectURL(f), img = new Image();
-      img.onload = function(){
-        try{
-          var w = img.naturalWidth, h = img.naturalHeight, m = Math.max(w, h);
-          if(m > 1600){ w = Math.round(w * 1600 / m); h = Math.round(h * 1600 / m); }
-          var c = document.createElement('canvas'); c.width = w; c.height = h;
-          c.getContext('2d').drawImage(img, 0, 0, w, h);
-          c.toBlob(function(b){ URL.revokeObjectURL(url); res(b || null); }, 'image/png');
-        }catch(e){ URL.revokeObjectURL(url); res(null); }
-      };
-      img.onerror = function(){ URL.revokeObjectURL(url); res(null); };
-      img.src = url;
-    });
-  }
-  function prepararPng(p){
-    var id = String(p.id);
-    if(ST.png[id]) return ST.png[id];
-    ST.png[id] = prepararArchivo(p).then(aPng).then(function(b){ ST.pngListo[id] = b || null; return b || null; });
-    return ST.png[id];
-  }
-  function puedeCopiarFoto(){
+  function puedeCopiarImagen(){
     try{
       if(!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write && window.isSecureContext)) return false;
       if(typeof ClipboardItem.supports === 'function' && !ClipboardItem.supports('image/png')) return false;
       return true;
     }catch(e){ return false; }
   }
+  function esIphone(){ return /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
 
-  function marcar(btn, txt){ if(!btn) return; var o = btn.innerHTML; btn.innerHTML = txt; setTimeout(function(){ btn.innerHTML = o; }, 1800); }
+  function marcar(btn, html){ if(!btn) return; if(!btn._orig) btn._orig = btn.innerHTML; btn.innerHTML = html; clearTimeout(btn._t); btn._t = setTimeout(function(){ btn.innerHTML = btn._orig; btn._orig = null; }, 2000); }
+  function esMini(btn){ return !!(btn && /sc-mini/.test(btn.className)); }
 
-  function copiarSoloTexto(it, btn, motivo){
+  function copiarSoloTexto(it, btn){
     copiarTexto(textoFinal(it)).then(function(ok){
       if(ok){
-        aviso(motivo === 'sinfoto' ? 'Se copió solo el texto. La foto guardala con ⬇️ Foto.' : 'Texto copiado ✅');
-        marcar(btn, '✅ Texto copiado');
+        aviso('Texto copiado ✅');
+        marcar(btn, esMini(btn) ? '<i>✅</i>Copiado' : '✅ Texto copiado');
       } else {
         scVer(it.key, true);
         aviso('No se pudo copiar solo: mantené apretado el texto y elegí Copiar.');
@@ -299,91 +298,413 @@
     });
   }
 
-  // Archivo de la foto para compartir: la original; si vino en un formato que Facebook puede no aceptar (webp), la versión PNG ya preparada.
-  function archivoParaCompartir(p){
-    var id = String(p.id), f = ST.archivos[id];
-    if(f && /webp/i.test(f.type) && ST.pngListo[id] && window.File) f = new File([ST.pngListo[id]], nombreArchivo(p, 'png'), { type: 'image/png' });
-    return (f && navigator.share && navigator.canShare && navigator.canShare({ files: [f] })) ? f : null;
+  // ===== Imagen publicitaria =====
+  // Se arma en el mismo celular con canvas, con la foto original y exactamente las mismas partes del texto.
+  // No usa IA, no llama al servidor y no descuenta cupo. No se muestra en pantalla: se copia, se descarga o se comparte.
+  var PLANTILLA_V = 1;
+  var FUENTE = '"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  var FUENTE_PRECIO = '"Bebas Neue",' + FUENTE;
+  var ANCHO = 1080, ALTO_MIN = 1350, MARGEN = 56, MAX_PIXELES = 16000000;
+  // De más grande a más chico: se usa el primero que entra en 1080 × 1350; si ninguno entra, el último y la imagen crece hacia abajo.
+  var DISENOS = [
+    { tit: 66, desc: 40, cta: 42, precio: 136, foto: 1000 },
+    { tit: 62, desc: 38, cta: 40, precio: 128, foto: 920 },
+    { tit: 60, desc: 37, cta: 39, precio: 124, foto: 840 },
+    { tit: 58, desc: 36, cta: 38, precio: 120, foto: 760 },
+    { tit: 56, desc: 35, cta: 37, precio: 116, foto: 700 },
+    { tit: 54, desc: 34, cta: 36, precio: 112, foto: 640 }
+  ];
+
+  function fuente(peso, tam, fam){ return peso + ' ' + tam + 'px ' + (fam || FUENTE); }
+  function grafemas(s){
+    try{ if(window.Intl && Intl.Segmenter){ var sg = new Intl.Segmenter('es', { granularity: 'grapheme' }); return Array.from(sg.segment(s), function(x){ return x.segment; }); } }catch(e){}
+    return Array.from(s);
+  }
+  // Corta el texto en renglones sin perder nada: respeta los saltos de línea y solo parte una palabra si no entra sola en el renglón.
+  function renglones(ctx, texto, ancho){
+    var out = [];
+    String(texto == null ? '' : texto).replace(/\r/g, '').split('\n').forEach(function(par){
+      var pals = par.split(/[ \t]+/).filter(function(w){ return w !== ''; });
+      if(!pals.length){ out.push(''); return; }
+      var cur = '';
+      pals.forEach(function(w){
+        var prueba = cur ? cur + ' ' + w : w;
+        if(ctx.measureText(prueba).width <= ancho){ cur = prueba; return; }
+        if(cur){ out.push(cur); cur = ''; }
+        if(ctx.measureText(w).width <= ancho){ cur = w; return; }
+        grafemas(w).forEach(function(g){
+          if(cur && ctx.measureText(cur + g).width > ancho){ out.push(cur); cur = g; } else cur += g;
+        });
+      });
+      if(cur) out.push(cur);
+    });
+    return out;
+  }
+  function caja(ctx, x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath(); ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
-  // Botón Copiar: en el celular hace todo con un toque. Copia el texto y abre el menú de compartir con la foto ya adjunta.
-  // Facebook toma la foto como adjunto; el texto se pega en «Escribe algo…» (Facebook no acepta texto escrito de antemano).
+  // Arma la pieza. Con dib=false solo mide y devuelve el alto; con dib=true dibuja y anota en log cada texto que escribió.
+  function componer(ctx, d, c, dib, log){
+    var W = ANCHO, M = MARGEN, CW = W - 2 * M, g = c.gap, t = d.t, y, lh, i;
+    ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    function anotar(parte, s){ if(log) log[parte] = (log[parte] || '') + s; }
+    function escribir(parte, s, x, yy){ if(dib) ctx.fillText(s, x, yy); anotar(parte, s); }
+
+    if(dib){ ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, c.alto); }
+
+    // Encabezado: logo (o número del local), nombre del local, número y Feria del Litoral.
+    var L = 116, xT = M + L + 30, wT = W - xT - M;
+    ctx.font = fuente(700, 46);
+    var nl = renglones(ctx, d.nombre, wT);
+    var hT = nl.length * 56 + 8 + 36, HH = Math.max(L + 68, hT + 68);
+    if(dib){
+      var gr = ctx.createLinearGradient(0, 0, W, HH);
+      gr.addColorStop(0, '#3b0764'); gr.addColorStop(0.55, '#6d28d9'); gr.addColorStop(1, '#a21caf');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, HH);
+      ctx.fillStyle = 'rgba(255,255,255,.08)';
+      ctx.beginPath(); ctx.arc(W - 70, 10, 170, 0, 2 * Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.arc(W - 250, HH + 40, 90, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.fillRect(0, HH, W, 8);
+      var lx = M, ly = (HH - L) / 2;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(lx + L / 2, ly + L / 2, L / 2, 0, 2 * Math.PI); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.clip();
+      if(d.logo){
+        var la = (d.logo.naturalWidth || 1) / (d.logo.naturalHeight || 1), lw = L - 14, lh2 = L - 14;
+        if(la > 1) lh2 = lw / la; else lw = lh2 * la;
+        ctx.drawImage(d.logo, lx + (L - lw) / 2, ly + (L - lh2) / 2, lw, lh2);
+      } else {
+        ctx.fillStyle = '#6d28d9'; ctx.font = fuente(400, 66, FUENTE_PRECIO); ctx.textAlign = 'center';
+        ctx.fillText(String(d.local), lx + L / 2, ly + (L - 66) / 2 + 4); ctx.textAlign = 'left';
+      }
+      ctx.restore();
+      var ty = (HH - hT) / 2;
+      ctx.fillStyle = '#ffffff'; ctx.font = fuente(700, 46);
+      for(i = 0; i < nl.length; i++) ctx.fillText(nl[i], xT, ty + i * 56 + 4);
+      ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.font = fuente(500, 28);
+      ctx.fillText('Local ' + d.local + ' · Feria del Litoral', xT, ty + nl.length * 56 + 8);
+    }
+    y = HH + 8 + g;
+
+    // Foto original: entera, sin recortar ni deformar, solo se ajusta el tamaño.
+    var a = (d.img.naturalWidth || 1) / (d.img.naturalHeight || 1);
+    var ph = Math.min(c.foto, CW / a), pw = ph * a, px = (W - pw) / 2;
+    if(dib){
+      ctx.save(); ctx.shadowColor = 'rgba(15,23,42,.22)'; ctx.shadowBlur = 34; ctx.shadowOffsetY = 12;
+      caja(ctx, px, y, pw, ph, 16); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
+      ctx.save(); caja(ctx, px, y, pw, ph, 16); ctx.clip();
+      ctx.imageSmoothingEnabled = true; try{ ctx.imageSmoothingQuality = 'high'; }catch(e){}
+      ctx.drawImage(d.img, px, y, pw, ph); ctx.restore();
+    }
+    y += ph + g;
+
+    // Título
+    ctx.font = fuente(700, c.tit); ctx.fillStyle = '#111827';
+    lh = Math.round(c.tit * 1.2);
+    var tl = renglones(ctx, t.titulo, CW);
+    for(i = 0; i < tl.length; i++) escribir('titulo', tl[i], M, y + i * lh + (lh - c.tit) / 2);
+    y += tl.length * lh + Math.round(g * 0.45);
+
+    // Descripción completa, con sus párrafos
+    ctx.font = fuente(400, c.desc); ctx.fillStyle = '#334155';
+    lh = Math.round(c.desc * 1.45);
+    renglones(ctx, t.descripcion, CW).forEach(function(s){
+      if(!s){ y += Math.round(lh * 0.5); return; }
+      escribir('descripcion', s, M, y + (lh - c.desc) / 2); y += lh;
+    });
+    y += Math.round(g * 0.7);
+
+    // Talles
+    if(t.talles){
+      var ts = c.desc - 2; ctx.font = fuente(600, ts); lh = Math.round(ts * 1.4);
+      var tal = renglones(ctx, t.talles, CW - 56), th = tal.length * lh + 36;
+      if(dib){ caja(ctx, M, y, CW, th, 22); ctx.fillStyle = '#f3e8ff'; ctx.fill(); ctx.fillStyle = '#5b21b6'; ctx.font = fuente(600, ts); }
+      for(i = 0; i < tal.length; i++) escribir('talles', tal[i], M + 28, y + 18 + i * lh + (lh - ts) / 2);
+      y += th + Math.round(g * 0.7);
+    }
+
+    // Precio destacado
+    var ps = c.precio, plh = Math.round(ps * 1.02);
+    ctx.font = fuente(400, ps, FUENTE_PRECIO);
+    var pl = renglones(ctx, t.precio, CW - 64), pwid = 0;
+    pl.forEach(function(s){ pwid = Math.max(pwid, ctx.measureText(s).width); });
+    ctx.font = fuente(600, 34);
+    var aw = t.antes ? ctx.measureText(t.antes).width : 0;
+    var alLado = !!t.antes && pl.length === 1 && pwid + 28 + aw <= CW - 64;
+    var al = (t.antes && !alLado) ? renglones(ctx, t.antes, CW - 64) : [];
+    var bh = 28 + 40 + pl.length * plh + al.length * 46 + 22;
+    if(dib){
+      caja(ctx, M, y, CW, bh, 26); ctx.fillStyle = '#f0fdf4'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#bbf7d0'; ctx.stroke();
+      caja(ctx, M, y, 12, bh, 6); ctx.fillStyle = '#16a34a'; ctx.fill();
+    }
+    ctx.font = fuente(600, 30); ctx.fillStyle = '#166534';
+    escribir('precio', t.precioRotulo, M + 32, y + 28);
+    ctx.font = fuente(400, ps, FUENTE_PRECIO); ctx.fillStyle = '#15803d';
+    for(i = 0; i < pl.length; i++) escribir('precio', pl[i], M + 32, y + 68 + i * plh);
+    if(t.antes){
+      ctx.font = fuente(600, 34); ctx.fillStyle = '#64748b';
+      var tachar = function(s, x, yy){
+        if(!dib) return;
+        var w = ctx.measureText(s).width; ctx.fillRect(x, yy + 19, w, 3);
+      };
+      if(alLado){
+        var ay = y + 68 + plh - 52;
+        escribir('precio', t.antes, M + 32 + pwid + 28, ay); tachar(t.antes, M + 32 + pwid + 28, ay);
+      } else {
+        for(i = 0; i < al.length; i++){
+          var by = y + 68 + pl.length * plh + i * 46;
+          escribir('precio', al[i], M + 32, by); tachar(al[i], M + 32, by);
+        }
+      }
+    }
+    y += bh + g;
+
+    // Llamada a la acción
+    ctx.font = fuente(700, c.cta); lh = Math.round(c.cta * 1.3);
+    var cl = renglones(ctx, t.cta, CW - 80), ch = cl.length * lh + 64;
+    if(dib){
+      var gc = ctx.createLinearGradient(M, 0, M + CW, 0);
+      gc.addColorStop(0, '#6d28d9'); gc.addColorStop(1, '#a21caf');
+      ctx.save(); ctx.shadowColor = 'rgba(109,40,217,.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+      caja(ctx, M, y, CW, ch, 28); ctx.fillStyle = gc; ctx.fill(); ctx.restore();
+      ctx.fillStyle = '#ffffff'; ctx.font = fuente(700, c.cta);
+    }
+    for(i = 0; i < cl.length; i++){
+      var cw = ctx.measureText(cl[i]).width;
+      escribir('cta', cl[i], M + (CW - cw) / 2, y + 32 + i * lh + (lh - c.cta) / 2);
+    }
+    y += ch + Math.round(g * 0.7);
+
+    // Palabras clave
+    if(t.palabras){
+      ctx.font = fuente(500, 27); ctx.fillStyle = '#64748b'; lh = 38;
+      var kl = renglones(ctx, t.palabras, CW);
+      for(i = 0; i < kl.length; i++) escribir('palabras', kl[i], M, y + i * lh + 5);
+      y += kl.length * lh + Math.round(g * 0.7);
+    }
+
+    y += c.extra || 0;
+
+    // Pie: local y Feria del Litoral
+    ctx.font = fuente(700, 34);
+    var fl = renglones(ctx, t.local, CW), fh = 36 + fl.length * 46 + 6 + 38 + 34;
+    if(dib){ ctx.fillStyle = '#1e1b4b'; ctx.fillRect(0, y, W, fh); ctx.fillStyle = '#facc15'; ctx.fillRect(0, y, W, 6); ctx.fillStyle = '#ffffff'; ctx.font = fuente(700, 34); }
+    for(i = 0; i < fl.length; i++) escribir('local', fl[i], M, y + 36 + i * 46 + 5);
+    ctx.font = fuente(600, 28); ctx.fillStyle = '#c4b5fd';
+    escribir('feria', t.feria, M, y + 36 + fl.length * 46 + 6 + 4);
+    y += fh;
+    return Math.ceil(y);
+  }
+
+  function elegirDiseno(ctx, d){
+    var c = null, h = 0, i;
+    for(i = 0; i < DISENOS.length; i++){
+      c = Object.assign({ gap: 44, extra: 0, alto: 0 }, DISENOS[i]);
+      h = componer(ctx, d, c, false);
+      if(h <= ALTO_MIN) break;
+    }
+    if(h > ALTO_MIN){ c.alto = h; return c; }
+    // Sobra lugar: un poco más de aire entre bloques y el resto antes del pie.
+    c.gap = 44 + Math.min(30, (ALTO_MIN - h) / 6);
+    h = componer(ctx, d, c, false);
+    c.extra = Math.max(0, ALTO_MIN - h);
+    c.alto = ALTO_MIN;
+    return c;
+  }
+
+  function sinEsp(s){ return String(s || '').replace(/\s+/g, ''); }
+  // Control final: cada parte del texto tiene que estar entera en la imagen. Si falta algo, no se entrega la imagen.
+  function verificar(log, t){
+    var f = [];
+    ['titulo', 'descripcion', 'talles', 'cta', 'palabras', 'local', 'feria'].forEach(function(k){ if(sinEsp(log[k]) !== sinEsp(t[k])) f.push(k); });
+    if(sinEsp(log.precio) !== sinEsp(t.precioRotulo + t.precio + t.antes)) f.push('precio');
+    return f;
+  }
+
+  function dibujarAnuncio(t, img, logo){
+    var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+    if(!ctx) return Promise.reject(new Error('canvas'));
+    cv.width = ANCHO; cv.height = 10;
+    var d = { t: t, img: img, logo: logo, nombre: nombreTienda(), local: numLocal() };
+    var c = elegirDiseno(ctx, d);
+    var esc2 = ANCHO * c.alto > MAX_PIXELES ? Math.sqrt(MAX_PIXELES / (ANCHO * c.alto)) : 1;
+    cv.width = Math.floor(ANCHO * esc2); cv.height = Math.floor(c.alto * esc2);
+    ctx = cv.getContext('2d'); ctx.setTransform(esc2, 0, 0, esc2, 0, 0);
+    var log = {};
+    componer(ctx, d, c, true, log);
+    var fallas = verificar(log, t);
+    ST.ultimaVerif = { fallas: fallas, ancho: cv.width, alto: cv.height, diseno: DISENOS.indexOf(DISENOS.filter(function(x){ return x.foto === c.foto; })[0]) };
+    if(fallas.length){ cv.width = cv.height = 0; return Promise.reject(new Error('incompleta')); }
+    return new Promise(function(res, rej){
+      cv.toBlob(function(b){ cv.width = 0; cv.height = 0; if(b) res(b); else rej(new Error('png')); }, 'image/png');
+    });
+  }
+
+  function imagenDe(blob){
+    return new Promise(function(res){
+      if(!blob || !window.URL) return res(null);
+      var u = URL.createObjectURL(blob), im = new Image();
+      im.onload = function(){ res(im); };
+      im.onerror = function(){ URL.revokeObjectURL(u); res(null); };
+      im.src = u;
+    });
+  }
+  function precargarImg(p){
+    var id = claveFoto(p);
+    if(ST.imgs[id]) return ST.imgs[id];
+    ST.imgs[id] = prepararArchivo(p).then(imagenDe).then(function(im){ if(!im) delete ST.imgs[id]; return im; });
+    return ST.imgs[id];
+  }
+  function urlLogo(){
+    var t = (ST.d && ST.d.tienda) || {};
+    var u = String(t.logo || (t.config && t.config.logo_url) || '').trim();
+    return /^https:\/\//i.test(u) ? u : '';
+  }
+  function cargarLogo(){
+    var u = urlLogo();
+    if(ST.logo && ST.logo.u === u) return ST.logo.prom;
+    var prom = (!u || !window.fetch) ? Promise.resolve(null)
+      : fetch(u, { mode: 'cors' }).then(function(r){ if(!r.ok) throw new Error('logo'); return r.blob(); }).then(imagenDe).catch(function(){ return null; });
+    ST.logo = { u: u, prom: prom };
+    return prom;
+  }
+  function fuentesListas(){
+    if(ST.fuentes) return ST.fuentes;
+    var f = document.fonts;
+    if(!f || !f.load){ ST.fuentes = Promise.resolve(); return ST.fuentes; }
+    var cargar = Promise.all(['400 40px Inter', '500 28px Inter', '600 30px Inter', '700 60px Inter', '400 120px "Bebas Neue"'].map(function(x){ return f.load(x).then(null, function(){}); }));
+    ST.fuentes = Promise.race([cargar, new Promise(function(r){ setTimeout(r, 2500); })]);
+    return ST.fuentes;
+  }
+
+  // Una imagen por publicación y por versión: si cambia la foto, el texto, el precio, el local o la plantilla, se arma de nuevo.
+  function firmaDe(it){ return JSON.stringify([PLANTILLA_V, numLocal(), nombreTienda(), urlLogo(), primeraFoto(it.p), partes(it)]); }
+  function anuncio(it){
+    var f = firmaDe(it), c = ST.ads[it.key];
+    if(c && c.firma === f && !c.error) return c;
+    c = { firma: f, blob: null, error: false };
+    var t = partes(it);
+    c.prom = Promise.all([precargarImg(it.p), cargarLogo(), fuentesListas()]).then(function(r){
+      if(!r[0]) throw new Error('sin foto');
+      return dibujarAnuncio(t, r[0], r[1]);
+    }).then(function(b){ c.blob = b; return b; }, function(e){ c.error = true; throw e; });
+    c.prom.then(null, function(){});
+    ST.ads[it.key] = c;
+    return c;
+  }
+  // Deja listas de antemano (una por vez) las imágenes de lo que está en pantalla, así el botón responde al instante.
+  function prepararAnuncios(){
+    if(ST.pidiendo || !ST.abierto) return;
+    var its = ST.prods.map(function(p){ return item('a' + p.id); }).concat(extrasVisibles()).filter(Boolean);
+    var i = 0;
+    (function sig(){
+      if(!ST.abierto || i >= its.length) return;
+      var it = its[i++];
+      setTimeout(function(){ anuncio(it).prom.then(sig, sig); }, 60);
+    })();
+  }
+  var MSG_SIN_IMAGEN = 'No pudimos armar la imagen de este producto. Usá Copiar texto y Foto original.';
+
+  function descargarBlob(b, nombre){
+    var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombre;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); if(a.parentNode) a.parentNode.removeChild(a); }, 4000);
+  }
+  function compartirArchivo(b, nombre){
+    if(!(navigator.share && navigator.canShare && window.File)) return null;
+    var f = new File([b], nombre, { type: 'image/png' });
+    return navigator.canShare({ files: [f] }) ? f : null;
+  }
+
+  // «Copiar publicidad»: copia al portapapeles una sola imagen PNG con la foto y todo el texto.
+  // La escritura se pide en el mismo toque (iPhone lo exige) y la imagen se entrega como promesa si todavía se está armando.
   window.scCopiar = function(key, btn){
     var it = item(key); if(!it) return;
-    var txt = textoFinal(it), f = archivoParaCompartir(it.p);
-    if(f){
-      var copiado = copiarTextoYa(txt);
+    var c = anuncio(it);
+    if(!puedeCopiarImagen()){
+      var f = c.blob ? compartirArchivo(c.blob, nombreAnuncio(it)) : null;
+      if(f){
+        navigator.share({ files: [f] }).then(function(){}, function(e){ if(e && e.name !== 'AbortError') aviso('No se pudo abrir el menú. Probá con ⬇️ Descargar imagen.'); });
+        aviso('Este teléfono no deja copiar imágenes: elegí la app para compartir la publicidad.');
+      } else aviso('Este dispositivo no deja copiar imágenes. Usá 📲 Compartir o ⬇️ Descargar imagen.');
+      return;
+    }
+    var escrito;
+    try{ escrito = navigator.clipboard.write([new ClipboardItem({ 'image/png': c.blob || c.prom })]); }
+    catch(e){ escrito = Promise.reject(e); }
+    if(!c.blob) marcar(btn, '⏳ Preparando…');
+    escrito.then(function(){
+      aviso('Publicidad copiada ✅ Abrí Facebook o WhatsApp y tocá Pegar.');
+      marcar(btn, '✅ Publicidad copiada');
+    }, function(){
+      if(c.error){ aviso(MSG_SIN_IMAGEN); if(btn && btn._orig) marcar(btn, btn._orig); return; }
+      if(!c.blob){
+        // Navegadores que no aceptan la imagen «en preparación»: se termina de armar y se pide otro toque.
+        c.prom.then(function(){ aviso('La publicidad ya está lista. Tocá Copiar publicidad de nuevo.'); if(btn && btn._orig) marcar(btn, btn._orig); }, function(){ aviso(MSG_SIN_IMAGEN); });
+        return;
+      }
+      aviso('Este teléfono no dejó copiar la imagen. Usá 📲 Compartir o ⬇️ Descargar imagen.');
+      if(btn && btn._orig) marcar(btn, btn._orig);
+    });
+  };
+  window.scCopiarTexto = function(key, btn){ var it = item(key); if(it) copiarSoloTexto(it, btn); };
+
+  // «Descargar imagen»: la misma imagen publicitaria. En iPhone abre el menú donde está «Guardar imagen» (va a Fotos).
+  window.scDescargar = function(key, btn){
+    var it = item(key); if(!it) return;
+    var c = anuncio(it), nombre = nombreAnuncio(it);
+    function bajar(b, enElToque){
+      var f = (enElToque && esIphone()) ? compartirArchivo(b, nombre) : null;
+      if(f){
+        navigator.share({ files: [f] }).then(function(){}, function(e){ if(e && e.name !== 'AbortError'){ descargarBlob(b, nombre); aviso('Descargando la imagen…'); } });
+        aviso('Tocá «Guardar imagen» para guardarla en tus fotos.');
+        return;
+      }
+      descargarBlob(b, nombre);
+      aviso('Descargando la imagen…');
+    }
+    if(c.blob) return bajar(c.blob, true);
+    marcar(btn, '<i>⏳</i>Preparando');
+    aviso('Preparando la imagen…');
+    c.prom.then(function(b){ bajar(b, false); }, function(){ aviso(MSG_SIN_IMAGEN); });
+  };
+
+  // «Compartir»: la misma imagen publicitaria con el menú del celular (WhatsApp, Facebook, Instagram…).
+  window.scCompartir = function(key, btn){
+    var it = item(key); if(!it) return;
+    if(!(navigator.share && navigator.canShare)){ aviso('Este dispositivo no comparte imágenes desde acá. Usá 📋 Copiar publicidad o ⬇️ Descargar imagen.'); return; }
+    var c = anuncio(it), nombre = nombreAnuncio(it);
+    function compartir(b){
+      var f = compartirArchivo(b, nombre);
+      if(!f){ aviso('Este dispositivo no comparte imágenes desde acá. Usá ⬇️ Descargar imagen.'); return; }
       navigator.share({ files: [f] }).then(function(){}, function(e){
         if(e && e.name === 'AbortError') return;
-        aviso(copiado ? 'No se abrió el menú. El texto quedó copiado: guardá la foto con ⬇️ Foto y pegá el texto.' : 'No se abrió el menú. Probá con ⬇️ Foto y Copiar solo el texto.');
+        if(e && e.name === 'NotAllowedError') aviso('La imagen ya está lista. Tocá 📲 Compartir de nuevo.');
+        else aviso('No se pudo abrir el menú de compartir. Probá con ⬇️ Descargar imagen.');
       });
-      aviso(copiado ? 'Texto copiado. Elegí Facebook y el grupo, y donde se escribe mantené apretado y tocá Pegar.' : 'Elegí Facebook y el grupo. Después volvé y tocá Copiar solo el texto.');
-      if(copiado) marcar(btn, '✅ Texto copiado');
-      return;
     }
-    copiarConPortapapeles(it, btn);
+    if(c.blob) return compartir(c.blob);
+    marcar(btn, '<i>⏳</i>Preparando');
+    aviso('Preparando la imagen…');
+    c.prom.then(compartir, function(){ aviso(MSG_SIN_IMAGEN); });
   };
 
-  // Sin menú de compartir (computadora o foto no lista): foto + texto al portapapeles en una sola copia, o solo el texto.
-  function copiarConPortapapeles(it, btn){
-    var id = String(it.p.id), txt = textoFinal(it);
-    if(!puedeCopiarFoto() || !primeraFoto(it.p) || ST.pngListo[id] === null) return copiarSoloTexto(it, btn, 'sinfoto');
-    var png = ST.pngListo[id] ? ST.pngListo[id] : prepararPng(it.p).then(function(b){ if(!b) throw new Error('sin foto'); return b; });
-    var datos = { 'image/png': png, 'text/plain': new Blob([txt], { type: 'text/plain' }) };
-    try{ if(typeof ClipboardItem.supports !== 'function' || ClipboardItem.supports('text/html')) datos['text/html'] = new Blob([htmlDeTexto(txt)], { type: 'text/html' }); }catch(e){}
-    var escrito;
-    try{ escrito = navigator.clipboard.write([new ClipboardItem(datos)]); }catch(e){ escrito = Promise.reject(e); }
-    escrito.then(function(){
-      aviso('Copiamos la foto y el texto. Si al pegar aparece solo la foto, tocá Copiar solo el texto y pegalo.');
-      marcar(btn, '✅ Copiada');
-    }, function(){ copiarSoloTexto(it, btn, 'sinfoto'); });
-  }
-  window.scCopiarTexto = function(key){ var it = item(key); if(it) copiarSoloTexto(it, null, ''); };
-
-  // Copia de texto inmediata (sin promesas): termina antes de que se abra el menú de compartir,
-  // así el texto queda copiado aunque la página pierda el foco.
-  function copiarTextoYa(txt){
-    var ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', '');
-    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta);
-    ta.select(); try{ ta.setSelectionRange(0, txt.length); }catch(e){}
-    var ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
-    document.body.removeChild(ta); return ok;
-  }
-
-  // Compartir: la foto original va como archivo y el texto queda copiado antes de abrir el menú.
-  // Facebook no acepta texto escrito de antemano, así que en Facebook el texto se pega a mano.
-  window.scCompartir = function(key){
-    var it = item(key); if(!it) return;
-    var txt = textoFinal(it);
-    var copiado = copiarTextoYa(txt);
-    var f = ST.archivos[String(it.p.id)];
-    var conFoto = !!(f && navigator.canShare && navigator.canShare({ files: [f] }));
-    if(!navigator.share){
-      if(!copiado) copiarTexto(txt).then(function(ok){ aviso(ok ? 'Texto copiado. Guardá la foto con ⬇️ Foto y pegá el texto en tu red.' : 'No se pudo copiar: mantené apretado el texto y elegí Copiar.'); if(!ok) scVer(it.key, true); });
-      else aviso('Texto copiado. Guardá la foto con ⬇️ Foto y pegá el texto en tu red.');
-      return;
-    }
-    var data = { text: txt };
-    if(conFoto) data.files = [f];
-    navigator.share(data).then(function(){}, function(e){
-      if(e && e.name !== 'AbortError') aviso(copiado ? 'No se abrió el menú. El texto quedó copiado: pegalo en tu red.' : 'No se pudo compartir. Probá con 📋 Copiar.');
-    });
-    if(conFoto) aviso(copiado ? 'Elegí la app. Si no trae el texto, mantené apretado donde se escribe y tocá Pegar.' : 'Elegí la app. Si no trae el texto, volvé y tocá Copiar solo el texto.');
-    else aviso(copiado ? 'El texto quedó copiado. Guardá la foto con ⬇️ Foto y subila junto con el texto.' : 'Guardá la foto con ⬇️ Foto y copiá el texto con Copiar solo el texto.');
-  };
-
+  // «Foto original»: solo la foto que cargó el local, sin diseño.
   window.scFoto = function(key){
     var it = item(key); if(!it) return;
-    var p = it.p, f = ST.archivos[String(p.id)];
-    if(f && navigator.share && navigator.canShare && navigator.canShare({ files: [f] }) && /iPhone|iPad|iPod/i.test(navigator.userAgent || '')){
+    var p = it.p, f = ST.archivos[claveFoto(p)];
+    if(f && navigator.share && navigator.canShare && navigator.canShare({ files: [f] }) && esIphone()){
       // En iPhone, "Guardar imagen" está dentro del menú de compartir.
       navigator.share({ files: [f] }).then(function(){}, function(){});
       return;
     }
     if(f && window.URL && URL.createObjectURL){
-      var a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
-      document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); if(a.parentNode) a.parentNode.removeChild(a); }, 1500);
-      aviso('Foto guardada en tu celular.');
+      descargarBlob(f, f.name);
+      aviso('Descargando la foto…');
     } else if(fotoUrl(p, 1600)){
       window.open(fotoUrl(p, 1600), '_blank');
       aviso('Mantené apretada la foto y elegí Guardar imagen.');
@@ -391,6 +712,10 @@
       aviso('Este producto no tiene foto cargada.');
     }
   };
+
+  // Solo para la página de prueba: qué se verificó en la última imagen armada (no expone datos de nadie).
+  window.scDiagnostico = function(){ return ST.ultimaVerif || null; };
+  window.scImagenDePrueba = function(key){ var it = item(key); return it ? anuncio(it).prom : Promise.reject(new Error('no')); };
 
   window.scVer = function(key, abrir){
     var box = document.getElementById('scFull_' + key); if(!box) return;
@@ -422,12 +747,15 @@
       '<button class="sc-ver" id="scVer_' + key + '" onclick="scVer(' + kJs + ')">Ver publicación completa ▾</button>' +
       '<div class="sc-full" id="scFull_' + key + '"></div>' +
       '<div class="sc-acc">' +
-        '<button class="sc-btn sc-btn-cop" onclick="scCopiar(' + kJs + ',this)">📋 Copiar</button>' +
-        '<button class="sc-btn sc-btn-sh" onclick="scCompartir(' + kJs + ')">📲 Compartir</button>' +
-        '<button class="sc-btn sc-btn-gh" onclick="scFoto(' + kJs + ')">⬇️ Foto</button>' +
+        '<button class="sc-btn sc-btn-pub" onclick="scCopiar(' + kJs + ',this)">📋 Copiar publicidad</button>' +
         (it.tipo === 'e' ? '<button class="sc-btn sc-btn-del" onclick="scBorrar(' + esc(JSON.stringify(it.ex.id)) + ')"' + (ST.borrando[it.ex.id] ? ' disabled' : '') + ' aria-label="Eliminar">🗑️</button>' : '') +
       '</div>' +
-      '<button class="sc-solotxt" onclick="scCopiarTexto(' + kJs + ')">Copiar solo el texto</button>' +
+      '<div class="sc-acc4">' +
+        '<button class="sc-mini" onclick="scCopiarTexto(' + kJs + ',this)"><i>📝</i>Copiar texto</button>' +
+        '<button class="sc-mini" onclick="scDescargar(' + kJs + ',this)"><i>⬇️</i>Descargar imagen</button>' +
+        '<button class="sc-mini sc-mini-sh" onclick="scCompartir(' + kJs + ',this)"><i>📲</i>Compartir</button>' +
+        '<button class="sc-mini" onclick="scFoto(' + kJs + ')"><i>🖼️</i>Foto original</button>' +
+      '</div>' +
     '</div>';
   }
 
@@ -510,7 +838,7 @@
   function pedir(){
     if(ST.pidiendo) return;
     var local = numLocal(), clave = claveSesion();
-    if(!local || !clave || !window.fetch){ ST.cupoEstado = 'listo'; pintarPublicaciones(); return; }
+    if(!local || !clave || !window.fetch){ ST.cupoEstado = 'listo'; pintarPublicaciones(); prepararAnuncios(); return; }
     ST.pidiendo = true; pintarPublicaciones();
     api({ local: local, clave: clave }).then(function(j){
       ST.pidiendo = false;
@@ -519,7 +847,7 @@
       }
       leerCupo(j || {});
       if(ST.cupoEstado === 'cargando') ST.cupoEstado = 'listo';
-      extrasVisibles().forEach(function(it){ prepararPng(it.p); });
+      prepararAnuncios();
       if(ST.abierto) pintarPublicaciones();
     });
   }
@@ -568,7 +896,7 @@
   window.scElegir = function(id){
     if(ST.generando) return;
     ST.sel = String(id); ST.selError = '';
-    var p = buscar(id); if(p) prepararPng(p);
+    var p = buscar(id); if(p) precargarImg(p);
     pintarLista(); pintarPie();
   };
   window.scGenerar = function(){
@@ -585,6 +913,7 @@
         scCerrarSel();
         pintarPublicaciones();
         aviso('¡Publicación lista! ✨ Quedó en “Mis publicaciones generadas”.');
+        prepararAnuncios();
         var c = document.getElementById('scCard_e' + j.publicacion.id);
         if(c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } else {
@@ -723,14 +1052,14 @@
     try{ if(window.history && history.pushState) history.pushState({ scPanel: 1 }, ''); }catch(e){}
     pintarPublicaciones();
     cargarGrupos();
-    ST.prods.forEach(prepararPng);
+    ST.prods.forEach(precargarImg);
     pedir();
   };
 
   // Se llama desde mostrar(d), después de armar el contenido: deja el banner arriba de todo.
   window.scBoton = function(d){
     if(!ST.d || String(ST.d.local) !== String(d.local)){
-      ST.pubs = {}; ST.archivos = {}; ST.fotoProm = {}; ST.png = {}; ST.pngListo = {}; ST.aviso = '';
+      ST.pubs = {}; ST.archivos = {}; ST.fotoProm = {}; ST.imgs = {}; ST.ads = {}; ST.logo = null; ST.aviso = '';
       ST.extras = []; ST.cupo = null; ST.cupoEstado = 'cargando';
     }
     ST.d = d;
