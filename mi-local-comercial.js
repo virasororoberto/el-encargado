@@ -948,7 +948,7 @@
   // ===== Grupos de Facebook =====
   // Deja solo enlaces directos a un grupo de Facebook, siempre en www.facebook.com (lo abre la app en iPhone y Android).
   function urlGrupo(u){
-    var m = String(u || '').trim().match(/^https?:\/\/(?:www\.|m\.|web\.|mbasic\.)?facebook\.com(\/(?:groups\/[A-Za-z0-9._-]+|share\/g\/[A-Za-z0-9_-]+|marketplace\/create\/item))\/?(?:[?#].*)?$/i);
+    var m = String(u || '').trim().match(/^https?:\/\/(?:www\.|m\.|web\.|mbasic\.)?facebook\.com(\/(?:groups\/[A-Za-z0-9._-]+|share\/g\/[A-Za-z0-9_-]+))\/?(?:[?#].*)?$/i);
     return m ? 'https://www.facebook.com' + m[1] + '/' : '';
   }
   function esAndroid(){ var ua = navigator.userAgent || ''; return /Android/i.test(ua) && !/FBAN|FBAV|FB_IAB|Instagram/i.test(ua); }
@@ -978,13 +978,60 @@
     '</div>';
   }
 
-  // Primera fila fija: publicar directo en Marketplace (abre la app de Facebook igual que los grupos).
-  var URL_MARKET = 'https://www.facebook.com/marketplace/create/item/';
+  // Primera fila: publicar directo en Marketplace. El enlace y si se muestra o no se configuran
+  // en El Encargado (portal_config "marketplace_acceso"); acá no queda ninguna URL fija.
+  function urlMarket(u){
+    var s = String(u || '').trim();
+    if(s && !/^https?:\/\//i.test(s)) s = 'https://' + s;
+    var m = s.match(/^https?:\/\/((?:www\.|m\.|web\.|mbasic\.)?facebook\.com)(\/[^\s#]*)?(?:#.*)?$/i);
+    if(!m) return '';
+    var p = m[2] || '/';
+    if(/[<>"'\\]/.test(p)) return '';
+    return 'https://' + m[1].toLowerCase() + p;
+  }
+  // Botón "Abrir" de Marketplace: abre el enlace https configurado tal cual, con el mismo mecanismo
+  // que los grupos (Android: pide la app de Facebook; iPhone: el enlace https lo abre la app).
+  window.scMarket = function(ev, a){
+    var ahora = Date.now();
+    if(ST.ultGrupo && ahora - ST.ultGrupo < 2500){ if(ev) ev.preventDefault(); return false; }
+    ST.ultGrupo = ahora;
+    var url = urlMarket(a && a.getAttribute('href'));
+    if(!url){ if(ev) ev.preventDefault(); return false; }
+    if(esAndroid()){
+      if(ev) ev.preventDefault();
+      window.location.href = 'intent://' + url.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.facebook.katana;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+      return false;
+    }
+    return true;
+  };
+  // En iPhone el enlace va sin pestaña nueva: es igual a tocar el enlace suelto, que es lo que abre la app.
+  function esIOS(){ var ua = navigator.userAgent || ''; return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
   function filaMarket(){
+    var mk = ST.market;
+    if(!mk || !mk.url) return '';
     return '<div class="sc-row sc-row-mk"><div class="sc-gico sc-gico-mk">🛒</div>' +
       '<div class="sc-rtx"><b>PUBLICÁ DIRECTO EN MARKETPLACE</b><span>Abrí Facebook Marketplace y cargá tu producto</span></div>' +
-      '<a class="sc-btn sc-btn-fb" href="' + URL_MARKET + '" target="_blank" rel="noopener" onclick="return scGrupo(event,this)">Abrir</a>' +
+      '<a class="sc-btn sc-btn-fb" href="' + esc(mk.url) + '"' + (esIOS() ? '' : ' target="_blank"') + ' rel="noopener" onclick="return scMarket(event,this)">Abrir</a>' +
     '</div>';
+  }
+  function cargarMarket(){
+    if(ST.market !== undefined && ST.market !== 'cargando'){ pintarGrupos(); return; }
+    if(ST.market === 'cargando') return;
+    ST.market = 'cargando';
+    function listo(v){ ST.market = v; pintarGrupos(); }
+    try{
+      if(typeof _sb === 'undefined') return listo(null);
+      _sb.from('portal_config').select('valor').eq('clave', 'marketplace_acceso').maybeSingle().then(function(r){
+        var out = null;
+        try{
+          var v = r && r.data && r.data.valor;
+          var o = typeof v === 'string' ? JSON.parse(v) : v;
+          var url = o && urlMarket(o.url);
+          if(url && o.activo !== false) out = { url: url };
+        }catch(e){}
+        listo(out);
+      }, function(){ listo(null); });
+    }catch(e){ listo(null); }
   }
 
   function pintarGrupos(){
@@ -1068,6 +1115,7 @@
     try{ if(window.history && history.pushState) history.pushState({ scPanel: 1 }, ''); }catch(e){}
     pintarPublicaciones();
     cargarGrupos();
+    cargarMarket();
     ST.prods.forEach(precargarImg);
     pedir();
   };

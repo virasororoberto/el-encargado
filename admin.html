@@ -3172,6 +3172,17 @@ async function rTiendas(){
 // C) Estadísticas de la semana (función ia_extra_estadisticas de la base).
 // Todo se guarda en la base: los locales lo ven al instante, sin publicar nada nuevo.
 let GFB = [], GFB_EDIT = null, CIA = { cupo: 2, stats: null, statsErr: '' };
+// D) Acceso directo a Marketplace (portal_config "marketplace_acceso" = {"url":"...","activo":true}).
+let MKT = { url: '', activo: false, existe: false };
+function urlMarketFb(u){
+  let s=String(u||'').trim();
+  if(s && !/^https?:\/\//i.test(s)) s='https://'+s;
+  const m=s.match(/^https?:\/\/((?:www\.|m\.|web\.|mbasic\.)?facebook\.com)(\/[^\s#]*)?(?:#.*)?$/i);
+  if(!m) return '';
+  const p=m[2]||'/';
+  if(/[<>"'\\]/.test(p)) return '';
+  return 'https://'+m[1].toLowerCase()+p;
+}
 function urlGrupoFb(u){
   const m=String(u||'').trim().match(/^https?:\/\/(?:www\.|m\.|web\.|mbasic\.)?facebook\.com(\/(?:groups\/[A-Za-z0-9._-]+|share\/g\/[A-Za-z0-9_-]+))\/?(?:[?#].*)?$/i);
   return m?'https://www.facebook.com'+m[1]+'/':'';
@@ -3186,6 +3197,8 @@ async function rComercialIA(msg){
   GFB.sort((a,b)=>(Number(a.orden)||0)-(Number(b.orden)||0)); GFB.forEach((g,k)=>g.orden=k+1);
   const n=parseInt(String(c.ia_cupo_semanal==null||c.ia_cupo_semanal===''?'2':c.ia_cupo_semanal).replace(/\D/g,''),10);
   CIA.cupo=isNaN(n)?2:n;
+  MKT={url:'',activo:false,existe:false};
+  try{ const v=c.marketplace_acceso, o=typeof v==='string'?(v?JSON.parse(v):null):v; if(o&&typeof o==='object'){ MKT={url:urlMarketFb(o.url)||String(o.url||''),activo:o.activo!==false,existe:true}; } }catch(e){}
   CIA.stats=(st&&!st.error&&st.data)?st.data:null;
   CIA.statsErr=(st&&st.error)?String(st.error.message||st.error):'';
   GFB_EDIT=null;
@@ -3256,6 +3269,10 @@ function pintarComercialIA(msg){
       ${GFB.length?GFB.map(filaGfb).join(''):'<div class="alert"><div class="alert-text">Todavía no hay grupos. Los locales ven un aviso de que pronto se van a sumar.</div></div>'}
       ${formGfb()}
       <div style="border-top:1px solid var(--bd);margin:18px 0 0;padding-top:14px">
+        ${tit('🛒 Acceso directo a Marketplace')}
+        ${bloqueMarket()}
+      </div>
+      <div style="border-top:1px solid var(--bd);margin:18px 0 0;padding-top:14px">
         ${tit('✨ B. Publicaciones con IA')}
         <label class="lbl">Publicaciones adicionales con IA permitidas por local por semana</label>
         <div style="display:flex;gap:8px;align-items:center">
@@ -3271,6 +3288,45 @@ function pintarComercialIA(msg){
         ${statsIA()}
       </div>
     </div>`);
+}
+function bloqueMarket(){
+  const on=MKT.existe&&MKT.activo&&!!urlMarketFb(MKT.url);
+  const est=!MKT.existe?'<span style="font-size:11px;font-weight:800;border-radius:20px;padding:3px 9px;background:#fef3c7;color:#92400e">Sin configurar</span>'
+    :`<span style="font-size:11px;font-weight:800;border-radius:20px;padding:3px 9px;${on?'background:#dcfce7;color:#166534':'background:#f1f5f9;color:#475569'}">${on?'Activo':'Inactivo'}</span>`;
+  const b='class="btn ol" style="flex:1;margin:0"';
+  return `<div style="font-size:12px;color:var(--mu);margin:-4px 0 10px">Es la primera fila de la lista de grupos («PUBLICÁ DIRECTO EN MARKETPLACE»). El botón «Abrir» intenta abrir este enlace en la app de Facebook del local. Si lo cambiás acá, cambia para todos los locales al instante.</div>
+    <div style="border:1px solid var(--bd);border-radius:12px;padding:12px;background:${on?'#fff':'#f8fafc'}">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1">Enlace de Marketplace</b>${est}</div>
+      <input id="mkUrl" class="inp" inputmode="url" value="${escapeHTML(MKT.url||'')}" placeholder="https://m.facebook.com/marketplace/create/" style="margin:0">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn pri" style="flex:1;margin:0" onclick="guardarMarket()">💾 Guardar enlace</button>
+        <button ${b} onclick="probarMarket()">🔗 Probar enlace</button>
+        <button ${b} onclick="activarMarket()"${MKT.existe?'':' disabled'}>${MKT.existe&&MKT.activo?'⏸️ Desactivar':'▶️ Activar'}</button>
+      </div>
+      ${MKT.existe&&!MKT.activo?'<div style="font-size:12px;color:#475569;margin-top:8px">Desactivado: los locales no ven la fila de Marketplace.</div>':''}
+    </div>`;
+}
+async function guardarMarketCfg(cfg, okMsg){
+  const r=await apiPost('feria_config_guardar',{marketplace_acceso:JSON.stringify(cfg)});
+  if(r&&r.ok){ MKT={url:cfg.url,activo:cfg.activo,existe:true}; toast('✓ '+okMsg,'ve'); pintarComercialIA(okMsg+'. Los locales ya lo ven.'); return true; }
+  alert('No se pudo guardar:\n'+((r&&r.error)||'error desconocido')); return false;
+}
+async function guardarMarket(){
+  const url=urlMarketFb((document.getElementById('mkUrl')||{}).value);
+  if(!url){ alert('El enlace tiene que ser de Facebook, por ejemplo https://m.facebook.com/marketplace/create/'); return; }
+  await guardarMarketCfg({url,activo:MKT.existe?MKT.activo:true},'Enlace de Marketplace guardado');
+}
+async function activarMarket(){
+  const url=urlMarketFb(MKT.url);
+  if(!url){ alert('Primero guardá un enlace de Facebook válido.'); return; }
+  await guardarMarketCfg({url,activo:!MKT.activo}, MKT.activo?'Marketplace desactivado':'Marketplace activado');
+}
+function probarMarket(){
+  const url=urlMarketFb((document.getElementById('mkUrl')||{}).value);
+  if(!url){ alert('El enlace tiene que ser de Facebook, por ejemplo https://m.facebook.com/marketplace/create/'); return; }
+  const ua=navigator.userAgent||'';
+  if(/Android/i.test(ua)) location.href='intent://'+url.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=com.facebook.katana;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+  else window.open(url,'_blank','noopener');
 }
 function nuevoGrupoFb(){ GFB_EDIT={i:-1,g:{nombre:'',url:'',miembros:'',imagen:'',orden:GFB.length+1,activo:true}}; pintarComercialIA(); }
 function editarGrupoFb(i){ GFB_EDIT={i,g:Object.assign({},GFB[i])}; pintarComercialIA(); setTimeout(()=>{ const e=document.getElementById('gfNombre'); if(e&&e.scrollIntoView)e.scrollIntoView({block:'center'}); },50); }
