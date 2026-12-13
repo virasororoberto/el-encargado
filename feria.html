@@ -148,6 +148,15 @@ header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--b
 .rail-nav{display:flex;gap:8px}
 .rnav{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center}
 .rnav:hover{border-color:var(--fucsia);color:var(--fucsia)}
+.rwrap{position:relative}
+.rarr{display:none}
+@media (hover:hover) and (pointer:fine) and (min-width:620px){
+.rarr{display:grid;place-items:center;position:absolute;top:42%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.18);z-index:3;cursor:pointer;transition:opacity .2s}
+.rarr.l{left:-12px}.rarr.r{right:-12px}
+.rarr:hover{border-color:var(--fucsia);color:var(--fucsia)}
+.rarr.off{opacity:0;pointer-events:none}
+.sec-h .rail-nav{display:none}
+}
 
 .vermas{display:block;margin:18px auto 0;background:var(--fucsia);color:#fff;border:0;border-radius:100px;padding:12px 26px;font-weight:700;font-size:15px;cursor:pointer}
 .ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:14px}
@@ -462,6 +471,7 @@ function render(){
   h+=`<footer class="inst" id="horarios"><div class="wrap"><div class="fgrid"><div><img class="flogo" src="/logo-feria-nav.png" alt="Feria del Litoral"><p class="addr">Av. Aristóbulo del Valle 8505, Santa Fe · El paseo de compras más grande del litoral.</p><div class="social"><a href="https://www.instagram.com/feriadellitoralok/" target="_blank" rel="noopener" aria-label="Instagram"><svg class="ico"><use href="#i-ig"/></svg></a>${cfg.facebook_url?`<a href="${esc(cfg.facebook_url)}" target="_blank" rel="noopener" aria-label="Facebook"><svg class="ico"><use href="#i-fb"/></svg></a>`:''}${cfg.whatsapp_feria?`<a href="https://wa.me/${esc(String(cfg.whatsapp_feria).replace(/[^0-9]/g,''))}" target="_blank" rel="noopener" aria-label="WhatsApp"><svg class="ico"><use href="#i-wsp"/></svg></a>`:''}</div></div><div class="fcol"><h4>Horarios</h4><span>Mié a Vie · 15 a 21 hs</span><span>Sáb y Dom · 10 a 21 hs</span><span>Lun y Mar · Cerrado</span><span style="color:var(--fucsia);font-weight:700">Navidad 19–24 · ampliados</span></div><div class="fcol"><h4>Servicios</h4><span><svg class="ico"><use href="#i-coffee"/></svg>Patio gastronómico</span><span><svg class="ico"><use href="#i-game"/></svg>Sala de juegos</span></div><div class="fcol"><h4>Visitanos</h4><a href="https://www.google.com/maps/search/?api=1&query=Feria+del+Litoral+Av.+Arist%C3%B3bulo+del+Valle+8505+Santa+Fe" target="_blank" rel="noopener"><svg class="ico"><use href="#i-pin"/></svg>Cómo llegar</a><a href="#" onclick="litoAbrir();return false"><svg class="ico"><use href="#i-spark"/></svg>Consultá con Lito</a></div></div><div class="fbot"><span>© 2026 Feria del Litoral · Santa Fe</span><span>Hecho con <span style="color:var(--fucsia)">♥</span> para nuestros locatarios</span></div></div></footer>`;
 
   $('app').innerHTML=h;
+  try{ initRails(); }catch(e){}
   pintarGrid(); startCountdownBar(CD_FECHA); setTimeout(_lazyImgs,30);
   if(camp) setTimeout(mostrarPopupBienvenida,10000);
 }
@@ -481,6 +491,16 @@ function verMas(){ MOSTRAR+=24; pintarGrid(); }
 let _buscT=null, _buscScroll=false;
 function buscar(q){ const antes=FILTRO; FILTRO=q; MOSTRAR=24; window._interactuo=true; if(!String(antes).trim()&&String(q).trim()) _buscScroll=true; clearTimeout(_buscT); _buscT=setTimeout(()=>{ pintarGrid(); if(_buscScroll&&String(FILTRO).trim()){ _buscScroll=false; const s=$('productos'); if(s){ const y=s.getBoundingClientRect().top+scrollY-90; window.scrollTo({top:y,behavior:'smooth'}); } } },250); }
 function setGrupo(k,el,scroll){ GRUPO_SEL=k||''; MOSTRAR=24; document.querySelectorAll('.chip,.cat').forEach(c=>c.classList.remove('on')); document.querySelectorAll('[data-grupo]').forEach(c=>{ if((c.getAttribute('data-grupo')||'')===GRUPO_SEL) c.classList.add('on'); }); pintarGrid(); if(scroll){ const g=$('productos'); if(g)g.scrollIntoView({behavior:'smooth',block:'start'}); } }
+function initRails(){
+  document.querySelectorAll('.rail,.prail').forEach(function(r){
+    if(r.parentNode && r.parentNode.classList.contains('rwrap')) return;
+    var w=document.createElement('div'); w.className='rwrap'; r.parentNode.insertBefore(w,r); w.appendChild(r);
+    function mk(d){ var b=document.createElement('button'); b.type='button'; b.className='rarr '+(d<0?'l':'r'); b.setAttribute('aria-label',d<0?'Anterior':'Siguiente'); b.innerHTML='<svg class="ico"><use href="#i-chev'+(d<0?'l':'r')+'"/></svg>'; b.onclick=function(){ r.scrollBy({left:d*r.clientWidth*.85,behavior:'smooth'}); }; w.appendChild(b); return b; }
+    var L=mk(-1), R=mk(1);
+    function upd(){ L.classList.toggle('off', r.scrollLeft<=4); R.classList.toggle('off', r.scrollLeft+r.clientWidth>=r.scrollWidth-4); }
+    r.addEventListener('scroll',upd,{passive:true}); window.addEventListener('resize',upd); upd();
+  });
+}
 function railMove(d){ const r=$('rail'); if(r)r.scrollBy({left:d*(r.clientWidth*.85),behavior:'smooth'}); }
 function mtoggle(){ const m=$('mmenu'); if(m)m.classList.toggle('open'); }
 function startCountdownBar(fecha){ var target=new Date(fecha).getTime(); (function tick(){ var box=$('count'); if(!box) return; var d=target-Date.now(); if(d<=0){ box.innerHTML='<div style="font-family:var(--head);font-weight:800;font-size:18px;color:var(--fucsia)">¡YA EMPEZÓ! 🎄</div>'; return; } var s=Math.floor(d/1000),dd=Math.floor(s/86400),hh=Math.floor(s%86400/3600),mm=Math.floor(s%3600/60),ss=s%60,p=function(n){return String(n).padStart(2,'0');}; var cd=$('cd'),ch=$('ch'),cm=$('cm'),cs=$('cs'); if(cd)cd.textContent=p(dd); if(ch)ch.textContent=p(hh); if(cm)cm.textContent=p(mm); if(cs)cs.textContent=p(ss); setTimeout(tick,1000); })(); }
