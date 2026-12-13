@@ -1004,12 +1004,14 @@
     }
     return true;
   };
+  // En iPhone el enlace va sin pestaña nueva: es igual a tocar el enlace suelto, que es lo que abre la app.
+  function esIOS(){ var ua = navigator.userAgent || ''; return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
   function filaMarket(){
     var mk = ST.market;
     if(!mk || !mk.url) return '';
     return '<div class="sc-row sc-row-mk"><div class="sc-gico sc-gico-mk">🛒</div>' +
       '<div class="sc-rtx"><b>PUBLICÁ DIRECTO EN MARKETPLACE</b><span>Abrí Facebook Marketplace y cargá tu producto</span></div>' +
-      '<a class="sc-btn sc-btn-fb" href="' + esc(mk.url) + '" target="_blank" rel="noopener" onclick="return scMarket(event,this)">Abrir</a>' +
+      '<a class="sc-btn sc-btn-fb" href="' + esc(mk.url) + '"' + (esIOS() ? '' : ' target="_blank"') + ' rel="noopener" onclick="return scMarket(event,this)">Abrir</a>' +
     '</div>';
   }
   function cargarMarket(){
