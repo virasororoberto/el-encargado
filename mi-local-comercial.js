@@ -310,27 +310,42 @@
     var escrito;
     try{ escrito = navigator.clipboard.write([new ClipboardItem(datos)]); }catch(e){ escrito = Promise.reject(e); }
     escrito.then(function(){
-      aviso('¡Foto y texto copiados! Pegalos en tu publicación. Si la app pega solo uno, usá ⬇️ Foto para la imagen.');
+      aviso('Copiamos la foto y el texto. Si al pegar aparece solo la foto, tocá Copiar solo el texto y pegalo.');
       marcar(btn, '✅ Copiada');
     }, function(){ copiarSoloTexto(it, btn, 'sinfoto'); });
   };
   window.scCopiarTexto = function(key){ var it = item(key); if(it) copiarSoloTexto(it, null, ''); };
 
+  // Copia de texto inmediata (sin promesas): termina antes de que se abra el menú de compartir,
+  // así el texto queda copiado aunque la página pierda el foco.
+  function copiarTextoYa(txt){
+    var ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta);
+    ta.select(); try{ ta.setSelectionRange(0, txt.length); }catch(e){}
+    var ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta); return ok;
+  }
+
+  // Compartir: la foto original va como archivo y el texto queda copiado antes de abrir el menú.
+  // Facebook no acepta texto escrito de antemano, así que en Facebook el texto se pega a mano.
   window.scCompartir = function(key){
     var it = item(key); if(!it) return;
     var txt = textoFinal(it);
-    copiarTexto(txt);
+    var copiado = copiarTextoYa(txt);
     var f = ST.archivos[String(it.p.id)];
-    var data = { text: txt };
     var conFoto = !!(f && navigator.canShare && navigator.canShare({ files: [f] }));
-    if(conFoto) data.files = [f];
-    if(navigator.share){
-      navigator.share(data).then(function(){}, function(e){ if(e && e.name !== 'AbortError') aviso('El texto ya está copiado. Abrí la red y pegalo.'); });
-      if(conFoto) aviso('Elegí dónde compartir. El texto también quedó copiado, por si la app no lo pega.');
-      else aviso('El texto quedó copiado. Guardá la foto y subila junto con el texto.');
-    } else {
-      aviso('Texto copiado. Guardá la foto con ⬇️ Foto y pegá el texto en tu red.');
+    if(!navigator.share){
+      if(!copiado) copiarTexto(txt).then(function(ok){ aviso(ok ? 'Texto copiado. Guardá la foto con ⬇️ Foto y pegá el texto en tu red.' : 'No se pudo copiar: mantené apretado el texto y elegí Copiar.'); if(!ok) scVer(it.key, true); });
+      else aviso('Texto copiado. Guardá la foto con ⬇️ Foto y pegá el texto en tu red.');
+      return;
     }
+    var data = { text: txt };
+    if(conFoto) data.files = [f];
+    navigator.share(data).then(function(){}, function(e){
+      if(e && e.name !== 'AbortError') aviso(copiado ? 'No se abrió el menú. El texto quedó copiado: pegalo en tu red.' : 'No se pudo compartir. Probá con 📋 Copiar.');
+    });
+    if(conFoto) aviso(copiado ? 'Elegí la app. Si no trae el texto, mantené apretado donde se escribe y tocá Pegar.' : 'Elegí la app. Si no trae el texto, volvé y tocá Copiar solo el texto.');
+    else aviso(copiado ? 'El texto quedó copiado. Guardá la foto con ⬇️ Foto y subila junto con el texto.' : 'Guardá la foto con ⬇️ Foto y copiá el texto con Copiar solo el texto.');
   };
 
   window.scFoto = function(key){

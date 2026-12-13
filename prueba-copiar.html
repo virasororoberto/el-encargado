@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prueba: copiar foto y texto</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:14px;background:#f4f5f7;color:#1c1e21;max-width:560px;margin:auto}
+  h1{font-size:19px;margin:6px 0 4px}
+  p{font-size:14px;line-height:1.4;margin:6px 0}
+  .info{font-size:12px;color:#555;background:#fff;border-radius:10px;padding:8px 10px;margin:8px 0}
+  .muestra{display:flex;gap:10px;background:#fff;border-radius:12px;padding:10px;margin:10px 0}
+  .muestra img{width:96px;height:96px;object-fit:cover;border-radius:8px}
+  .muestra pre{white-space:pre-wrap;font:12px/1.35 system-ui,sans-serif;margin:0;max-height:96px;overflow:hidden}
+  .p{background:#fff;border-radius:12px;padding:10px 12px;margin:10px 0}
+  .p b{font-size:15px}
+  .p small{display:block;color:#555;font-size:13px;margin:4px 0 8px;line-height:1.35}
+  button{width:100%;font-size:16px;font-weight:600;padding:13px;border:0;border-radius:10px;background:#1877f2;color:#fff}
+  button.sec{background:#e4e6eb;color:#1c1e21}
+  .res{font-size:13px;margin-top:6px;min-height:1em}
+  .ok{color:#137333}.mal{color:#b3261e}
+  #pegar{background:#fff;border:2px dashed #999;border-radius:12px;min-height:90px;padding:10px;font-size:14px}
+  #pegado{font-size:13px;background:#fff;border-radius:10px;padding:8px 10px;margin-top:8px}
+  #pegado img{max-width:120px;display:block;margin-top:6px;border-radius:6px}
+</style>
+</head>
+<body>
+<h1>Prueba: copiar foto y texto</h1>
+<p>Esta página no publica nada ni guarda nada. Usa una foto y un texto de ejemplo para ver qué recibe Facebook con cada forma de copiar o compartir.</p>
+<div class="info" id="info">Revisando el teléfono…</div>
+
+<div class="muestra"><img id="foto" src="navidad-banner-v2.jpg" alt=""><pre id="texto"></pre></div>
+
+<div class="p"><b>1. Solo el texto</b><small>Tocá, andá al grupo, «Escribe algo…», mantené apretado y Pegar.</small>
+  <button onclick="p1(this)">Copiar solo texto</button><div class="res"></div></div>
+
+<div class="p"><b>2. Solo la foto</b><small>Tocá, andá al grupo y pegá. Debería aparecer solo la foto.</small>
+  <button onclick="p2(this)">Copiar solo foto</button><div class="res"></div></div>
+
+<div class="p"><b>3. Foto y texto juntos (como está hoy)</b><small>Una sola copia con foto y texto. Pegá en el grupo y fijate qué aparece.</small>
+  <button onclick="p3(this)">Copiar foto + texto</button><div class="res"></div></div>
+
+<div class="p"><b>4. Foto y texto como dos copias</b><small>Para iPhone: guarda la foto y el texto como dos cosas separadas en una misma copia. Pegá en el grupo.</small>
+  <button onclick="p4(this)">Copiar en dos partes</button><div class="res"></div></div>
+
+<div class="p"><b>5. Foto y texto en formato web</b><small>Guarda una «página» con la foto y el texto dentro. Pegá en el grupo.</small>
+  <button onclick="p5(this)">Copiar formato web</button><div class="res"></div></div>
+
+<div class="p"><b>6. Compartir foto + texto</b><small>Abre el menú de compartir del teléfono. Elegí Facebook y fijate si deja elegir un grupo y si trae el texto. El texto también queda copiado para pegarlo.</small>
+  <button onclick="p6(this)">Compartir foto + texto</button><div class="res"></div></div>
+
+<div class="p"><b>7. Compartir solo la foto (texto ya copiado)</b><small>Igual que la 6, pero manda solo la foto. En Facebook, mantené apretado donde se escribe y Pegar para sumar el texto.</small>
+  <button onclick="p7(this)">Compartir foto, texto copiado</button><div class="res"></div></div>
+
+<div class="p"><b>Revisar qué quedó copiado</b><small>Después de tocar 1 a 5, mantené apretado este recuadro y elegí Pegar. Abajo dice qué había en la copia.</small>
+  <div id="pegar" contenteditable="true"></div>
+  <div id="pegado">Todavía no pegaste nada.</div>
+  <button class="sec" style="margin-top:8px" onclick="limpiarPegar()">Vaciar recuadro</button></div>
+
+<script>
+(function(){
+  var TXT = [
+    '🔥 Remera deportiva respirable',
+    '',
+    'Liviana y cómoda para entrenar o para todos los días. Tela que se seca rápido.',
+    '',
+    '📏 Talles: S, M, L, XL',
+    '💰 Precio: $ 18.500',
+    '📍 Local 12 – EJEMPLO DEPORTES',
+    'Feria del Litoral',
+    '',
+    '¡Consultanos por disponibilidad y vení a conocernos!'
+  ].join('\n');
+  document.getElementById('texto').textContent = TXT;
+
+  var ua = navigator.userAgent || '';
+  var IOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var AND = /Android/i.test(ua);
+  var PWA = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+
+  var archivo = null, png = null;
+  var listo = fetch('navidad-banner-v2.jpg').then(function(r){ return r.blob(); }).then(function(b){
+    archivo = new File([b], 'remera-deportiva.jpg', { type: 'image/jpeg' });
+    return aPng(b);
+  }).then(function(b){ png = b; info(); }).catch(function(){ info(); });
+
+  function aPng(b){
+    return new Promise(function(res){
+      var u = URL.createObjectURL(b), i = new Image();
+      i.onload = function(){ var c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight;
+        c.getContext('2d').drawImage(i, 0, 0); c.toBlob(function(x){ URL.revokeObjectURL(u); res(x); }, 'image/png'); };
+      i.onerror = function(){ res(null); }; i.src = u;
+    });
+  }
+  function soporta(t){ try{ return !!window.ClipboardItem && (typeof ClipboardItem.supports !== 'function' || ClipboardItem.supports(t)); }catch(e){ return false; } }
+  function info(){
+    var f = [];
+    f.push(IOS ? 'iPhone/iPad' : (AND ? 'Android' : 'Computadora'));
+    f.push(PWA ? 'app instalada' : 'navegador');
+    f.push('copiar foto: ' + (soporta('image/png') && navigator.clipboard && navigator.clipboard.write ? 'sí' : 'no'));
+    f.push('compartir con foto: ' + (archivo && navigator.canShare && navigator.canShare({ files: [archivo] }) ? 'sí' : 'no'));
+    f.push('foto lista: ' + (png ? 'sí' : 'no'));
+    document.getElementById('info').textContent = f.join(' · ');
+  }
+  info();
+
+  function res(btn, ok, msg){ var r = btn.parentNode.querySelector('.res'); r.className = 'res ' + (ok ? 'ok' : 'mal'); r.textContent = msg; }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function html(conFoto, dataUrl){
+    return '<div>' + (conFoto ? '<img src="' + dataUrl + '" alt=""><br>' : '') + esc(TXT).split('\n').join('<br>') + '</div>';
+  }
+  // Copia de texto inmediata (sin esperar), para que termine antes de que se abra otra app.
+  function copiarTextoYa(){
+    var ta = document.createElement('textarea'); ta.value = TXT; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta);
+    ta.select(); try{ ta.setSelectionRange(0, TXT.length); }catch(e){}
+    var ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta); return ok;
+  }
+  function escribir(btn, items, msg){
+    var w; try{ w = navigator.clipboard.write(items); }catch(e){ w = Promise.reject(e); }
+    w.then(function(){ res(btn, true, 'El teléfono aceptó la copia. ' + msg); },
+           function(e){ res(btn, false, 'El teléfono no aceptó esta copia (' + (e && (e.name || e.message) || 'error') + ').'); });
+  }
+  function pngPromesa(){ return png ? png : listo.then(function(){ if(!png) throw new Error('sin foto'); return png; }); }
+  function sinApi(btn){ if(!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem)){ res(btn, false, 'Este navegador no permite copiar fotos.'); return true; } return false; }
+
+  window.p1 = function(btn){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(TXT).then(function(){ res(btn, true, 'Texto copiado. Ahora pegalo en el grupo.'); },
+        function(){ res(btn, copiarTextoYa(), 'Texto copiado con el método viejo. Ahora pegalo.'); });
+    } else res(btn, copiarTextoYa(), 'Texto copiado con el método viejo.');
+  };
+  window.p2 = function(btn){
+    if(sinApi(btn)) return;
+    escribir(btn, [new ClipboardItem({ 'image/png': pngPromesa() })], 'Ahora pegá en el grupo.');
+  };
+  window.p3 = function(btn){
+    if(sinApi(btn)) return;
+    var d = { 'image/png': pngPromesa(), 'text/plain': new Blob([TXT], { type: 'text/plain' }) };
+    if(soporta('text/html')) d['text/html'] = new Blob([html(false)], { type: 'text/html' });
+    escribir(btn, [new ClipboardItem(d)], 'Pegá en el grupo y fijate si vienen foto y texto.');
+  };
+  window.p4 = function(btn){
+    if(sinApi(btn)) return;
+    escribir(btn, [new ClipboardItem({ 'image/png': pngPromesa() }), new ClipboardItem({ 'text/plain': new Blob([TXT], { type: 'text/plain' }) })],
+      'Pegá en el grupo y fijate si vienen foto y texto.');
+  };
+  window.p5 = function(btn){
+    if(sinApi(btn)) return;
+    var h = pngPromesa().then(function(b){ return new Promise(function(r){ var fr = new FileReader(); fr.onload = function(){ r(new Blob([html(true, fr.result)], { type: 'text/html' })); }; fr.readAsDataURL(b); }); });
+    escribir(btn, [new ClipboardItem({ 'text/html': h, 'text/plain': new Blob([TXT], { type: 'text/plain' }) })], 'Pegá en el grupo y fijate si vienen foto y texto.');
+  };
+  function compartir(btn, conTexto){
+    var copiado = copiarTextoYa();
+    if(!(archivo && navigator.share && navigator.canShare && navigator.canShare({ files: [archivo] }))){
+      res(btn, false, 'Este teléfono no permite compartir fotos desde la web.' + (copiado ? ' El texto sí quedó copiado.' : '')); return;
+    }
+    var d = { files: [archivo] }; if(conTexto) d.text = TXT;
+    navigator.share(d).then(function(){
+      res(btn, true, 'Se abrió el menú y elegiste una app.' + (copiado ? ' El texto quedó copiado para pegar.' : ' El texto no se pudo copiar.'));
+    }, function(e){
+      res(btn, false, (e && e.name === 'AbortError') ? 'Cerraste el menú sin elegir.' : 'No se pudo compartir (' + (e && (e.name || e.message) || 'error') + ').');
+    });
+  }
+  window.p6 = function(btn){ compartir(btn, true); };
+  window.p7 = function(btn){ compartir(btn, false); };
+
+  var caja = document.getElementById('pegar'), out = document.getElementById('pegado');
+  caja.addEventListener('paste', function(ev){
+    var cd = ev.clipboardData; if(!cd) return;
+    ev.preventDefault();
+    var tipos = Array.prototype.slice.call(cd.types || []);
+    var partes = ['Había en la copia: ' + (tipos.length ? tipos.join(', ') : 'nada')];
+    var hayFoto = false;
+    for(var i = 0; i < (cd.items || []).length; i++){ if(cd.items[i].kind === 'file' && /^image\//.test(cd.items[i].type)) hayFoto = true; }
+    var t = cd.getData('text/plain');
+    partes.push('Foto: ' + (hayFoto ? 'sí' : 'no'));
+    partes.push('Texto: ' + (t ? 'sí (' + t.split('\n')[0] + '…)' : 'no'));
+    out.innerHTML = esc(partes.join('\n')).split('\n').join('<br>');
+    for(var j = 0; j < (cd.items || []).length; j++){
+      var it = cd.items[j];
+      if(it.kind === 'file' && /^image\//.test(it.type)){ var f = it.getAsFile(); if(f){ var im = document.createElement('img'); im.src = URL.createObjectURL(f); out.appendChild(im); } }
+    }
+  });
+  window.limpiarPegar = function(){ caja.innerHTML = ''; out.textContent = 'Todavía no pegaste nada.'; };
+})();
+</script>
+</body>
+</html>
