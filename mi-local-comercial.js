@@ -983,40 +983,23 @@
   function urlMarket(u){
     var s = String(u || '').trim();
     if(s && !/^https?:\/\//i.test(s)) s = 'https://' + s;
-    var m = s.match(/^https?:\/\/(?:www\.|m\.|web\.|mbasic\.)?facebook\.com(\/[^\s#]*)?(?:#.*)?$/i);
+    var m = s.match(/^https?:\/\/((?:www\.|m\.|web\.|mbasic\.)?facebook\.com)(\/[^\s#]*)?(?:#.*)?$/i);
     if(!m) return '';
-    var p = m[1] || '/';
+    var p = m[2] || '/';
     if(/[<>"'\\]/.test(p)) return '';
-    return 'https://www.facebook.com' + p;
+    return 'https://' + m[1].toLowerCase() + p;
   }
-  // Botón "Abrir" de Marketplace: pide la app de Facebook y le pasa el enlace configurado
-  // (fb://facewebmodal abre esa página dentro de la app, con la sesión del local).
-  // Si la app no responde, sigue en el navegador con el mismo enlace.
+  // Botón "Abrir" de Marketplace: abre el enlace https configurado tal cual, con el mismo mecanismo
+  // que los grupos (Android: pide la app de Facebook; iPhone: el enlace https lo abre la app).
   window.scMarket = function(ev, a){
     var ahora = Date.now();
     if(ST.ultGrupo && ahora - ST.ultGrupo < 2500){ if(ev) ev.preventDefault(); return false; }
     ST.ultGrupo = ahora;
     var url = urlMarket(a && a.getAttribute('href'));
     if(!url){ if(ev) ev.preventDefault(); return false; }
-    var ua = navigator.userAgent || '';
-    if(/FBAN|FBAV|FB_IAB/i.test(ua)) return true;
-    var app = 'facewebmodal/f?href=' + encodeURIComponent(url);
-    if(/Android/i.test(ua)){
+    if(esAndroid()){
       if(ev) ev.preventDefault();
-      window.location.href = 'intent://' + app + '#Intent;scheme=fb;package=com.facebook.katana;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
-      return false;
-    }
-    if(/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)){
-      if(ev) ev.preventDefault();
-      var salio = false;
-      var marca = function(){ if(document.hidden) salio = true; };
-      document.addEventListener('visibilitychange', marca);
-      window.addEventListener('pagehide', function(){ salio = true; }, { once: true });
-      window.location.href = 'fb://' + app;
-      setTimeout(function(){
-        document.removeEventListener('visibilitychange', marca);
-        if(!salio && !document.hidden) window.location.href = url;
-      }, 1600);
+      window.location.href = 'intent://' + url.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.facebook.katana;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
       return false;
     }
     return true;

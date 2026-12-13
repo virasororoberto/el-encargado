@@ -342,7 +342,7 @@ ${cssContratoPrint()}
 /* Para Word, los campos en blanco sin fondo de color */
 .campo{border-bottom:1pt solid #000;background:transparent}
 </style></head><body>
-<div class="greet"><h2>🤖 Configuración comercial con IA</h2><p>VISTA DE PRUEBA: los botones no guardan nada.</p></div>
+<div class="greet"><h2>🤖 Configuración comercial con IA</h2><p>VISTA DE PRUEBA: Guardar y Activar no guardan nada. Probar enlace sí abre el enlace.</p></div>
 <div class="section" style="max-width:640px"><div style="font-size:13px;color:#64748b;margin-bottom:10px">(Arriba siguen igual los grupos de Facebook)</div>
 <div style="border-top:1px solid var(--bd);margin:18px 0 0;padding-top:14px"><div style="font-weight:900;font-size:16px;margin:4px 0 10px">🛒 Acceso directo a Marketplace</div><div id="mk"></div></div>
 <div style="font-size:13px;color:#64748b;margin-top:14px">(Abajo siguen igual B. Publicaciones con IA y C. Estadísticas)</div></div>
@@ -351,14 +351,14 @@ const escapeHTML=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<'
 function urlMarketFb(u){
   let s=String(u||'').trim();
   if(s && !/^https?:\/\//i.test(s)) s='https://'+s;
-  const m=s.match(/^https?:\/\/(?:www\.|m\.|web\.|mbasic\.)?facebook\.com(\/[^\s#]*)?(?:#.*)?$/i);
+  const m=s.match(/^https?:\/\/((?:www\.|m\.|web\.|mbasic\.)?facebook\.com)(\/[^\s#]*)?(?:#.*)?$/i);
   if(!m) return '';
-  const p=m[1]||'/';
+  const p=m[2]||'/';
   if(/[<>"'\\]/.test(p)) return '';
-  return 'https://www.facebook.com'+p;
+  return 'https://'+m[1].toLowerCase()+p;
 }
 
-let MKT={url:'https://www.facebook.com/marketplace/create/item/',activo:true,existe:true};
+let MKT={url:'https://m.facebook.com/marketplace/create/',activo:true,existe:true};
 function bloqueMarket(){
   const on=MKT.existe&&MKT.activo&&!!urlMarketFb(MKT.url);
   const est=!MKT.existe?'<span style="font-size:11px;font-weight:800;border-radius:20px;padding:3px 9px;background:#fef3c7;color:#92400e">Sin configurar</span>'
@@ -367,7 +367,7 @@ function bloqueMarket(){
   return `<div style="font-size:12px;color:var(--mu);margin:-4px 0 10px">Es la primera fila de la lista de grupos («PUBLICÁ DIRECTO EN MARKETPLACE»). El botón «Abrir» intenta abrir este enlace en la app de Facebook del local. Si lo cambiás acá, cambia para todos los locales al instante.</div>
     <div style="border:1px solid var(--bd);border-radius:12px;padding:12px;background:${on?'#fff':'#f8fafc'}">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1">Enlace de Marketplace</b>${est}</div>
-      <input id="mkUrl" class="inp" inputmode="url" value="${escapeHTML(MKT.url||'')}" placeholder="https://www.facebook.com/marketplace/create/item" style="margin:0">
+      <input id="mkUrl" class="inp" inputmode="url" value="${escapeHTML(MKT.url||'')}" placeholder="https://m.facebook.com/marketplace/create/" style="margin:0">
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
         <button class="btn pri" style="flex:1;margin:0" onclick="guardarMarket()">💾 Guardar enlace</button>
         <button ${b} onclick="probarMarket()">🔗 Probar enlace</button>
@@ -377,9 +377,16 @@ function bloqueMarket(){
     </div>`;
 }
 
+function probarMarket(){
+  const url=urlMarketFb((document.getElementById('mkUrl')||{}).value);
+  if(!url){ alert('El enlace tiene que ser de Facebook, por ejemplo https://m.facebook.com/marketplace/create/'); return; }
+  const ua=navigator.userAgent||'';
+  if(/Android/i.test(ua)) location.href='intent://'+url.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=com.facebook.katana;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+  else window.open(url,'_blank','noopener');
+}
+
 function pinta(){document.getElementById('mk').innerHTML=bloqueMarket();}
-function guardarMarket(){const u=urlMarketFb(document.getElementById('mkUrl').value);if(!u){alert('El enlace tiene que ser de Facebook, por ejemplo https://www.facebook.com/marketplace/create/item');return;}MKT.url=u;pinta();alert('(Prueba) Se guardaría: '+u);}
+function guardarMarket(){const u=urlMarketFb(document.getElementById('mkUrl').value);if(!u){alert('El enlace tiene que ser de Facebook, por ejemplo https://m.facebook.com/marketplace/create/');return;}MKT.url=u;pinta();alert('(Prueba) Se guardaría: '+u);}
 function activarMarket(){MKT.activo=!MKT.activo;pinta();}
-function probarMarket(){alert('(Prueba) En el celu esto intenta abrir la app de Facebook con: '+urlMarketFb(document.getElementById('mkUrl').value));}
 pinta();
 </script></body></html>

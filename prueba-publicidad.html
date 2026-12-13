@@ -19,7 +19,7 @@ if(Q.get('g')){ // grupos de ejemplo SOLO para ver el diseño (no son reales ni 
 }
 { // Marketplace SIMULADO: la configuración real todavía no existe en la base. ?mk=<enlace> lo cambia, ?mkoff=1 lo desactiva.
   const prevFrom=_sb.from.bind(_sb);
-  const MK={url:Q.get('mk')||'https://www.facebook.com/marketplace/create/item/',activo:Q.get('mkoff')!=='1'};
+  const MK={url:Q.get('mk')||'https://m.facebook.com/marketplace/create/',activo:Q.get('mkoff')!=='1'};
   _sb.from=t=>{ if(t!=='portal_config') return prevFrom(t);
     return {select:c=>({eq:(k,v)=>v==='marketplace_acceso'?{maybeSingle:()=>Promise.resolve({data:{valor:JSON.stringify(MK)}})}:prevFrom(t).select(c).eq(k,v)})}; };
 }

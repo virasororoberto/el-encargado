@@ -3177,11 +3177,11 @@ let MKT = { url: '', activo: false, existe: false };
 function urlMarketFb(u){
   let s=String(u||'').trim();
   if(s && !/^https?:\/\//i.test(s)) s='https://'+s;
-  const m=s.match(/^https?:\/\/(?:www\.|m\.|web\.|mbasic\.)?facebook\.com(\/[^\s#]*)?(?:#.*)?$/i);
+  const m=s.match(/^https?:\/\/((?:www\.|m\.|web\.|mbasic\.)?facebook\.com)(\/[^\s#]*)?(?:#.*)?$/i);
   if(!m) return '';
-  const p=m[1]||'/';
+  const p=m[2]||'/';
   if(/[<>"'\\]/.test(p)) return '';
-  return 'https://www.facebook.com'+p;
+  return 'https://'+m[1].toLowerCase()+p;
 }
 function urlGrupoFb(u){
   const m=String(u||'').trim().match(/^https?:\/\/(?:www\.|m\.|web\.|mbasic\.)?facebook\.com(\/(?:groups\/[A-Za-z0-9._-]+|share\/g\/[A-Za-z0-9_-]+))\/?(?:[?#].*)?$/i);
@@ -3297,7 +3297,7 @@ function bloqueMarket(){
   return `<div style="font-size:12px;color:var(--mu);margin:-4px 0 10px">Es la primera fila de la lista de grupos («PUBLICÁ DIRECTO EN MARKETPLACE»). El botón «Abrir» intenta abrir este enlace en la app de Facebook del local. Si lo cambiás acá, cambia para todos los locales al instante.</div>
     <div style="border:1px solid var(--bd);border-radius:12px;padding:12px;background:${on?'#fff':'#f8fafc'}">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1">Enlace de Marketplace</b>${est}</div>
-      <input id="mkUrl" class="inp" inputmode="url" value="${escapeHTML(MKT.url||'')}" placeholder="https://www.facebook.com/marketplace/create/item" style="margin:0">
+      <input id="mkUrl" class="inp" inputmode="url" value="${escapeHTML(MKT.url||'')}" placeholder="https://m.facebook.com/marketplace/create/" style="margin:0">
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
         <button class="btn pri" style="flex:1;margin:0" onclick="guardarMarket()">💾 Guardar enlace</button>
         <button ${b} onclick="probarMarket()">🔗 Probar enlace</button>
@@ -3313,7 +3313,7 @@ async function guardarMarketCfg(cfg, okMsg){
 }
 async function guardarMarket(){
   const url=urlMarketFb((document.getElementById('mkUrl')||{}).value);
-  if(!url){ alert('El enlace tiene que ser de Facebook, por ejemplo https://www.facebook.com/marketplace/create/item'); return; }
+  if(!url){ alert('El enlace tiene que ser de Facebook, por ejemplo https://m.facebook.com/marketplace/create/'); return; }
   await guardarMarketCfg({url,activo:MKT.existe?MKT.activo:true},'Enlace de Marketplace guardado');
 }
 async function activarMarket(){
@@ -3323,17 +3323,10 @@ async function activarMarket(){
 }
 function probarMarket(){
   const url=urlMarketFb((document.getElementById('mkUrl')||{}).value);
-  if(!url){ alert('El enlace tiene que ser de Facebook, por ejemplo https://www.facebook.com/marketplace/create/item'); return; }
-  const ua=navigator.userAgent||'', app='facewebmodal/f?href='+encodeURIComponent(url);
-  if(/Android/i.test(ua)){ location.href='intent://'+app+'#Intent;scheme=fb;package=com.facebook.katana;S.browser_fallback_url='+encodeURIComponent(url)+';end'; return; }
-  if(/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){
-    let salio=false; const marca=()=>{ if(document.hidden) salio=true; };
-    document.addEventListener('visibilitychange',marca);
-    location.href='fb://'+app;
-    setTimeout(()=>{ document.removeEventListener('visibilitychange',marca); if(!salio&&!document.hidden) window.open(url,'_blank','noopener'); },1600);
-    return;
-  }
-  window.open(url,'_blank','noopener');
+  if(!url){ alert('El enlace tiene que ser de Facebook, por ejemplo https://m.facebook.com/marketplace/create/'); return; }
+  const ua=navigator.userAgent||'';
+  if(/Android/i.test(ua)) location.href='intent://'+url.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=com.facebook.katana;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+  else window.open(url,'_blank','noopener');
 }
 function nuevoGrupoFb(){ GFB_EDIT={i:-1,g:{nombre:'',url:'',miembros:'',imagen:'',orden:GFB.length+1,activo:true}}; pintarComercialIA(); }
 function editarGrupoFb(i){ GFB_EDIT={i,g:Object.assign({},GFB[i])}; pintarComercialIA(); setTimeout(()=>{ const e=document.getElementById('gfNombre'); if(e&&e.scrollIntoView)e.scrollIntoView({block:'center'}); },50); }
