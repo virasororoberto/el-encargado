@@ -65,7 +65,7 @@ async function verImagenes(){
   for(const k of keys){
     const t0=performance.now();
     try{
-      const b=await scImagenDePrueba(k); const d=scDiagnostico();
+      const b=await scImagenDePrueba(k); const d=scDiagnostico(b);
       const u=URL.createObjectURL(b);
       box.insertAdjacentHTML('beforeend','<div class="lab-it"><div class="lab-tx">'+k+' · '+d.ancho+'×'+d.alto+' · '+Math.round(b.size/1024)+' KB · '+Math.round(performance.now()-t0)+' ms · texto completo: '+(d.fallas.length?'FALTA '+d.fallas.join(','):'sí')+'</div><img src="'+u+'"></div>');
     }catch(e){ box.insertAdjacentHTML('beforeend','<div class="lab-tx">'+k+': no se pudo armar ('+e.message+')</div>'); }

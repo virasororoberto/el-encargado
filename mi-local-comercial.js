@@ -312,7 +312,8 @@
     { tit: 60, desc: 37, cta: 39, precio: 124, foto: 840 },
     { tit: 58, desc: 36, cta: 38, precio: 120, foto: 760 },
     { tit: 56, desc: 35, cta: 37, precio: 116, foto: 700 },
-    { tit: 54, desc: 34, cta: 36, precio: 112, foto: 640 }
+    { tit: 54, desc: 34, cta: 36, precio: 112, foto: 640 },
+    { tit: 54, desc: 34, cta: 36, precio: 108, foto: 600 }
   ];
 
   function fuente(peso, tam, fam){ return peso + ' ' + tam + 'px ' + (fam || FUENTE); }
@@ -357,10 +358,10 @@
     if(dib){ ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, c.alto); }
 
     // Encabezado: logo (o número del local), nombre del local, número y Feria del Litoral.
-    var L = 116, xT = M + L + 30, wT = W - xT - M;
+    var L = 104, xT = M + L + 28, wT = W - xT - M;
     ctx.font = fuente(700, 46);
     var nl = renglones(ctx, d.nombre, wT);
-    var hT = nl.length * 56 + 8 + 36, HH = Math.max(L + 68, hT + 68);
+    var hT = nl.length * 56 + 8 + 36, HH = Math.max(L + 56, hT + 56);
     if(dib){
       var gr = ctx.createLinearGradient(0, 0, W, HH);
       gr.addColorStop(0, '#3b0764'); gr.addColorStop(0.55, '#6d28d9'); gr.addColorStop(1, '#a21caf');
@@ -377,8 +378,8 @@
         if(la > 1) lh2 = lw / la; else lw = lh2 * la;
         ctx.drawImage(d.logo, lx + (L - lw) / 2, ly + (L - lh2) / 2, lw, lh2);
       } else {
-        ctx.fillStyle = '#6d28d9'; ctx.font = fuente(400, 66, FUENTE_PRECIO); ctx.textAlign = 'center';
-        ctx.fillText(String(d.local), lx + L / 2, ly + (L - 66) / 2 + 4); ctx.textAlign = 'left';
+        ctx.fillStyle = '#6d28d9'; ctx.font = fuente(400, 62, FUENTE_PRECIO); ctx.textAlign = 'center';
+        ctx.fillText(String(d.local), lx + L / 2, ly + (L - 62) / 2 + 4); ctx.textAlign = 'left';
       }
       ctx.restore();
       var ty = (HH - hT) / 2;
@@ -489,13 +490,15 @@
 
     y += c.extra || 0;
 
-    // Pie: local y Feria del Litoral
+    // Pie: local y Feria del Litoral (en un renglón si entran, si no uno abajo del otro)
+    ctx.font = fuente(600, 28); var fw = ctx.measureText(t.feria).width;
     ctx.font = fuente(700, 34);
-    var fl = renglones(ctx, t.local, CW), fh = 36 + fl.length * 46 + 6 + 38 + 34;
+    var fl = renglones(ctx, t.local, CW), juntos = fl.length === 1 && ctx.measureText(fl[0]).width + 40 + fw <= CW;
+    var fh = 34 + fl.length * 46 + (juntos ? 0 : 42) + 30;
     if(dib){ ctx.fillStyle = '#1e1b4b'; ctx.fillRect(0, y, W, fh); ctx.fillStyle = '#facc15'; ctx.fillRect(0, y, W, 6); ctx.fillStyle = '#ffffff'; ctx.font = fuente(700, 34); }
-    for(i = 0; i < fl.length; i++) escribir('local', fl[i], M, y + 36 + i * 46 + 5);
+    for(i = 0; i < fl.length; i++) escribir('local', fl[i], M, y + 34 + i * 46 + 5);
     ctx.font = fuente(600, 28); ctx.fillStyle = '#c4b5fd';
-    escribir('feria', t.feria, M, y + 36 + fl.length * 46 + 6 + 4);
+    escribir('feria', t.feria, juntos ? W - M - fw : M, juntos ? y + 34 + 10 : y + 34 + fl.length * 46 + 6);
     y += fh;
     return Math.ceil(y);
   }
@@ -503,13 +506,13 @@
   function elegirDiseno(ctx, d){
     var c = null, h = 0, i;
     for(i = 0; i < DISENOS.length; i++){
-      c = Object.assign({ gap: 44, extra: 0, alto: 0 }, DISENOS[i]);
+      c = Object.assign({ gap: 40, extra: 0, alto: 0 }, DISENOS[i]);
       h = componer(ctx, d, c, false);
       if(h <= ALTO_MIN) break;
     }
     if(h > ALTO_MIN){ c.alto = h; return c; }
     // Sobra lugar: un poco más de aire entre bloques y el resto antes del pie.
-    c.gap = 44 + Math.min(30, (ALTO_MIN - h) / 6);
+    c.gap = 40 + Math.min(30, (ALTO_MIN - h) / 6);
     h = componer(ctx, d, c, false);
     c.extra = Math.max(0, ALTO_MIN - h);
     c.alto = ALTO_MIN;
@@ -537,10 +540,11 @@
     var log = {};
     componer(ctx, d, c, true, log);
     var fallas = verificar(log, t);
-    ST.ultimaVerif = { fallas: fallas, ancho: cv.width, alto: cv.height, diseno: DISENOS.indexOf(DISENOS.filter(function(x){ return x.foto === c.foto; })[0]) };
+    var diag = { fallas: fallas, ancho: cv.width, alto: cv.height, foto: Math.round(Math.min(c.foto, (ANCHO - 2 * MARGEN) * (img.naturalHeight || 1) / (img.naturalWidth || 1))) };
+    ST.ultimaVerif = diag;
     if(fallas.length){ cv.width = cv.height = 0; return Promise.reject(new Error('incompleta')); }
     return new Promise(function(res, rej){
-      cv.toBlob(function(b){ cv.width = 0; cv.height = 0; if(b) res(b); else rej(new Error('png')); }, 'image/png');
+      cv.toBlob(function(b){ cv.width = 0; cv.height = 0; if(b){ try{ b.diag = diag; }catch(e){} res(b); } else rej(new Error('png')); }, 'image/png');
     });
   }
 
@@ -714,7 +718,7 @@
   };
 
   // Solo para la página de prueba: qué se verificó en la última imagen armada (no expone datos de nadie).
-  window.scDiagnostico = function(){ return ST.ultimaVerif || null; };
+  window.scDiagnostico = function(b){ return (b && b.diag) || ST.ultimaVerif || null; };
   window.scImagenDePrueba = function(key){ var it = item(key); return it ? anuncio(it).prom : Promise.reject(new Error('no')); };
 
   window.scVer = function(key, abrir){
