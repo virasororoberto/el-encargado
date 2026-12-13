@@ -982,7 +982,7 @@
   var URL_MARKET = 'https://www.facebook.com/marketplace/create/item/';
   function filaMarket(){
     return '<div class="sc-row sc-row-mk"><div class="sc-gico sc-gico-mk">🛒</div>' +
-      '<div class="sc-rtx"><b>DIRECTO A MARKET PLACE</b><span>Publicá tu producto en Facebook Marketplace</span></div>' +
+      '<div class="sc-rtx"><b>PUBLICÁ DIRECTO EN MARKETPLACE</b><span>Abrí Facebook Marketplace y cargá tu producto</span></div>' +
       '<a class="sc-btn sc-btn-fb" href="' + URL_MARKET + '" target="_blank" rel="noopener" onclick="return scGrupo(event,this)">Abrir</a>' +
     '</div>';
   }
