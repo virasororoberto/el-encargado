@@ -76,6 +76,9 @@
     '.sc-rtx{flex:1;min-width:0}',
     '.sc-rtx b{display:block;font-size:15px;color:#0f172a;line-height:1.2}',
     '.sc-rtx span{display:block;font-size:12px;color:#64748b;margin-top:2px}',
+    '.sc-row-mk{background:#f0f9ff}',
+    '.sc-row-mk .sc-rtx b{color:#1d4ed8;font-weight:900}',
+    '.sc-gico-mk{background:#1d4ed8;color:#fff}',
     '.sc-btn-fb{flex:0 0 auto;background:#1d4ed8;color:#fff;padding:10px 12px}',
     '.sc-pie{font-size:11px;color:#94a3b8;text-align:center;margin-top:14px;line-height:1.4}',
     '#scToast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;z-index:400;max-width:90vw;background:#0f172a;color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);transition:all .2s;pointer-events:none;text-align:center}',
@@ -945,7 +948,7 @@
   // ===== Grupos de Facebook =====
   // Deja solo enlaces directos a un grupo de Facebook, siempre en www.facebook.com (lo abre la app en iPhone y Android).
   function urlGrupo(u){
-    var m = String(u || '').trim().match(/^https?:\/\/(?:www\.|m\.|web\.|mbasic\.)?facebook\.com(\/(?:groups\/[A-Za-z0-9._-]+|share\/g\/[A-Za-z0-9_-]+))\/?(?:[?#].*)?$/i);
+    var m = String(u || '').trim().match(/^https?:\/\/(?:www\.|m\.|web\.|mbasic\.)?facebook\.com(\/(?:groups\/[A-Za-z0-9._-]+|share\/g\/[A-Za-z0-9_-]+|marketplace\/create\/item))\/?(?:[?#].*)?$/i);
     return m ? 'https://www.facebook.com' + m[1] + '/' : '';
   }
   function esAndroid(){ var ua = navigator.userAgent || ''; return /Android/i.test(ua) && !/FBAN|FBAV|FB_IAB|Instagram/i.test(ua); }
@@ -975,12 +978,21 @@
     '</div>';
   }
 
+  // Primera fila fija: publicar directo en Marketplace (abre la app de Facebook igual que los grupos).
+  var URL_MARKET = 'https://www.facebook.com/marketplace/create/item/';
+  function filaMarket(){
+    return '<div class="sc-row sc-row-mk"><div class="sc-gico sc-gico-mk">🛒</div>' +
+      '<div class="sc-rtx"><b>DIRECTO A MARKET PLACE</b><span>Publicá tu producto en Facebook Marketplace</span></div>' +
+      '<a class="sc-btn sc-btn-fb" href="' + URL_MARKET + '" target="_blank" rel="noopener" onclick="return scGrupo(event,this)">Abrir</a>' +
+    '</div>';
+  }
+
   function pintarGrupos(){
     var cont = document.getElementById('scGrupos'); if(!cont) return;
-    if(ST.grupos === 'cargando'){ cont.innerHTML = '<div class="sc-fb-vacio">Cargando grupos…</div>'; return; }
+    if(ST.grupos === 'cargando'){ cont.innerHTML = filaMarket() + '<div class="sc-fb-vacio">Cargando grupos…</div>'; return; }
     var gs = Array.isArray(ST.grupos) ? ST.grupos : [];
-    cont.innerHTML = gs.length ? gs.map(filaGrupo).join('')
-      : '<div class="sc-fb-vacio">Todavía no hay grupos cargados. La administración de la Feria los va a sumar pronto. Mientras tanto podés compartir tus publicaciones donde quieras con 📲 Compartir.</div>';
+    cont.innerHTML = filaMarket() + (gs.length ? gs.map(filaGrupo).join('')
+      : '<div class="sc-fb-vacio">Todavía no hay grupos cargados. La administración de la Feria los va a sumar pronto. Mientras tanto podés compartir tus publicaciones donde quieras con 📲 Compartir.</div>');
   }
 
   function grupoValido(g){
