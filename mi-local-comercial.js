@@ -299,9 +299,33 @@
     });
   }
 
-  // Copia foto + texto juntos cuando el navegador lo permite; si no, solo el texto (y lo dice).
+  // Archivo de la foto para compartir: la original; si vino en un formato que Facebook puede no aceptar (webp), la versión PNG ya preparada.
+  function archivoParaCompartir(p){
+    var id = String(p.id), f = ST.archivos[id];
+    if(f && /webp/i.test(f.type) && ST.pngListo[id] && window.File) f = new File([ST.pngListo[id]], nombreArchivo(p, 'png'), { type: 'image/png' });
+    return (f && navigator.share && navigator.canShare && navigator.canShare({ files: [f] })) ? f : null;
+  }
+
+  // Botón Copiar: en el celular hace todo con un toque. Copia el texto y abre el menú de compartir con la foto ya adjunta.
+  // Facebook toma la foto como adjunto; el texto se pega en «Escribe algo…» (Facebook no acepta texto escrito de antemano).
   window.scCopiar = function(key, btn){
     var it = item(key); if(!it) return;
+    var txt = textoFinal(it), f = archivoParaCompartir(it.p);
+    if(f){
+      var copiado = copiarTextoYa(txt);
+      navigator.share({ files: [f] }).then(function(){}, function(e){
+        if(e && e.name === 'AbortError') return;
+        aviso(copiado ? 'No se abrió el menú. El texto quedó copiado: guardá la foto con ⬇️ Foto y pegá el texto.' : 'No se abrió el menú. Probá con ⬇️ Foto y Copiar solo el texto.');
+      });
+      aviso(copiado ? 'Texto copiado. Elegí Facebook y el grupo, y donde se escribe mantené apretado y tocá Pegar.' : 'Elegí Facebook y el grupo. Después volvé y tocá Copiar solo el texto.');
+      if(copiado) marcar(btn, '✅ Texto copiado');
+      return;
+    }
+    copiarConPortapapeles(it, btn);
+  };
+
+  // Sin menú de compartir (computadora o foto no lista): foto + texto al portapapeles en una sola copia, o solo el texto.
+  function copiarConPortapapeles(it, btn){
     var id = String(it.p.id), txt = textoFinal(it);
     if(!puedeCopiarFoto() || !primeraFoto(it.p) || ST.pngListo[id] === null) return copiarSoloTexto(it, btn, 'sinfoto');
     var png = ST.pngListo[id] ? ST.pngListo[id] : prepararPng(it.p).then(function(b){ if(!b) throw new Error('sin foto'); return b; });
@@ -313,7 +337,7 @@
       aviso('Copiamos la foto y el texto. Si al pegar aparece solo la foto, tocá Copiar solo el texto y pegalo.');
       marcar(btn, '✅ Copiada');
     }, function(){ copiarSoloTexto(it, btn, 'sinfoto'); });
-  };
+  }
   window.scCopiarTexto = function(key){ var it = item(key); if(it) copiarSoloTexto(it, null, ''); };
 
   // Copia de texto inmediata (sin promesas): termina antes de que se abra el menú de compartir,

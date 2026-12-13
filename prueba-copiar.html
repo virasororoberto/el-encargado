@@ -32,6 +32,10 @@
 
 <div class="muestra"><img id="foto" src="navidad-banner-v2.jpg" alt=""><pre id="texto"></pre></div>
 
+<div class="p" style="border:2px solid #1877f2"><b>Prueba rápida del botón nuevo</b><small>Tocá 📋 Copiar, elegí Facebook, elegí un grupo, mantené apretado donde se escribe y tocá Pegar. Fijate si quedan la foto y el texto, y borralo sin publicar.</small>
+  <button onclick="p0(this)">📋 Copiar</button><div class="res"></div></div>
+
+<p style="margin-top:18px;color:#555">Pruebas extra (opcionales):</p>
 <div class="p"><b>1. Solo el texto</b><small>Tocá, andá al grupo, «Escribe algo…», mantené apretado y Pegar.</small>
   <button onclick="p1(this)">Copiar solo texto</button><div class="res"></div></div>
 
@@ -126,6 +130,16 @@
   function pngPromesa(){ return png ? png : listo.then(function(){ if(!png) throw new Error('sin foto'); return png; }); }
   function sinApi(btn){ if(!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem)){ res(btn, false, 'Este navegador no permite copiar fotos.'); return true; } return false; }
 
+  window.p0 = function(btn){
+    var copiado = copiarTextoYa();
+    if(!(archivo && navigator.share && navigator.canShare && navigator.canShare({ files: [archivo] }))){
+      res(btn, false, 'Este navegador no abre el menú de compartir con foto.' + (copiado ? ' El texto sí quedó copiado.' : '')); return;
+    }
+    navigator.share({ files: [archivo] }).then(function(){}, function(e){
+      if(!(e && e.name === 'AbortError')) res(btn, false, 'No se abrió el menú (' + (e && (e.name || e.message) || 'error') + ').');
+    });
+    res(btn, copiado, copiado ? 'Texto copiado. Elegí Facebook y el grupo, y donde se escribe mantené apretado y tocá Pegar.' : 'No se pudo copiar el texto.');
+  };
   window.p1 = function(btn){
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(TXT).then(function(){ res(btn, true, 'Texto copiado. Ahora pegalo en el grupo.'); },
