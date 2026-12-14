@@ -81,6 +81,18 @@
     '.sc-gico-mk{background:#1d4ed8;color:#fff}',
     '.sc-btn-fb{flex:0 0 auto;background:#1d4ed8;color:#fff;padding:10px 12px}',
     '.sc-pie{font-size:11px;color:#94a3b8;text-align:center;margin-top:14px;line-height:1.4}',
+    '.sc-guia{margin:10px 0 0;background:#fff;border:1px solid #e9d5ff;border-radius:16px;overflow:hidden}',
+    '.sc-guia summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;font-size:14.5px;font-weight:800;color:#5b21b6;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}',
+    '.sc-guia summary::-webkit-details-marker{display:none}',
+    '.sc-guia summary i{font-style:normal;font-size:12px;font-weight:700;color:#7c3aed}',
+    '.sc-guia[open] summary i.sc-g-ver,.sc-guia:not([open]) summary i.sc-g-ocu{display:none}',
+    '.sc-guia-c{padding:2px 16px 16px;font-size:14px;line-height:1.5;color:#334155;border-top:1px solid #f3e8ff}',
+    '.sc-guia-c h3{margin:16px 0 6px;font-size:15.5px;font-weight:900;color:#0f172a;line-height:1.3}',
+    '.sc-guia-c h3:first-child{margin-top:14px}',
+    '.sc-guia-c p{margin:6px 0}',
+    '.sc-guia-c ol{margin:6px 0;padding-left:22px}',
+    '.sc-guia-c li{margin:3px 0}',
+    '.sc-guia-c .sc-g-rec{margin-top:8px;padding:9px 11px;border-radius:10px;background:#faf5ff;color:#5b21b6;font-size:13px}',
     '#scToast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;z-index:400;max-width:90vw;background:#0f172a;color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);transition:all .2s;pointer-events:none;text-align:center}',
     '#scToast.show{opacity:1;transform:translate(-50%,0)}',
     '.sc-cupo{margin:8px 2px 0;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #e9d5ff}',
@@ -1084,6 +1096,30 @@
     if(ST.abierto) cerrarPanel();
   });
 
+  // Instructivo de la sección (texto de la administración), plegado para no tapar las publicaciones.
+  var GUIA_HTML =
+    '<details class="sc-guia">' +
+      '<summary><span>❓ ¿Cómo funciona?</span><i class="sc-g-ver">Ver ▾</i><i class="sc-g-ocu">Ocultar ▴</i></summary>' +
+      '<div class="sc-guia-c">' +
+        '<h3>🚀 Tu sección comercial con IA</h3>' +
+        '<p>Una nueva herramienta para promocionar tus productos y vender más.</p>' +
+        '<h3>🛍 Publicaciones automáticas</h3>' +
+        '<p>El sistema selecciona los 3 artículos más económicos que tenés publicados en la web y genera automáticamente una publicidad profesional con fotografía, descripción comercial, precio e identificación de tu local.</p>' +
+        '<h3>📢 ¿Cómo publicar en grupos de Facebook?</h3>' +
+        '<ol><li>Presioná «Copiar publicidad».</li><li>Elegí uno de los grupos de Facebook disponibles y presioná «Abrir grupo».</li><li>Pegá la imagen publicitaria y publicala.</li></ol>' +
+        '<p>¡Así de sencillo! La imagen ya contiene la fotografía y toda la información comercial del producto.</p>' +
+        '<p class="sc-g-rec">Recomendación: agregá un título breve relacionado con el artículo para favorecer su aparición en las búsquedas de Facebook.</p>' +
+        '<h3>🛒 ¿Cómo publicar en Marketplace?</h3>' +
+        '<ol><li>Presioná «Descargar imagen».</li><li>Presioná «Copiar texto».</li><li>Hacé clic en el acceso a Marketplace.</li><li>Cargá la imagen descargada, pegá el texto y completá los campos solicitados por Facebook.</li><li>Publicá tu artículo.</li></ol>' +
+        '<h3>✨ Generá tus propias publicaciones</h3>' +
+        '<p>Además de las tres publicidades automáticas, disponés de 2 publicaciones adicionales por semana.</p>' +
+        '<p>Presioná «Generar nuevas publicaciones», seleccioná el artículo que quieras promocionar entre los que ya tenés publicados en la web y la inteligencia artificial preparará toda la publicidad.</p>' +
+        '<p>Tu cupo se renueva cada semana.</p>' +
+        '<h3>💡 ¡Aprovechá esta herramienta!</h3>' +
+        '<p>La inteligencia artificial hace el trabajo comercial por vos. Promocioná tus productos fácilmente y llegá a más clientes.</p>' +
+      '</div>' +
+    '</details>';
+
   window.scAbrir = function(){
     var d = ST.d; if(!d) return;
     var t = d.tienda || {};
@@ -1102,6 +1138,7 @@
           '<div><div class="sc-h1">Tu sección comercial con IA</div>' +
           '<div class="sc-h2">Publicaciones inteligentes, atractivas y efectivas para vender más en redes.</div></div>' +
         '</div>' +
+        GUIA_HTML +
         '<div id="scPubs"></div>' +
         '<div class="sc-fb">' +
           '<div class="sc-fb-head"><div class="sc-flogo">f</div><div><b>Grupos de Facebook para publicar</b><span>Elegí un grupo, abrí Facebook y compartí tu publicación.</span></div></div>' +
