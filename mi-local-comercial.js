@@ -779,7 +779,10 @@
   }
 
   // ===== Cupo semanal =====
-  function disponibles(){ var c = ST.cupo; return c ? Math.max(0, (Number(c.limite) || 0) - (Number(c.usadas) || 0)) : 0; }
+  // Con 999 o más en portal_config "ia_cupo_semanal" se considera sin límite: no se muestra cupo ni barra.
+  var SIN_LIMITE = 999;
+  function sinLimite(){ return !!ST.cupo && (Number(ST.cupo.limite) || 0) >= SIN_LIMITE; }
+  function disponibles(){ var c = ST.cupo; if(sinLimite()) return Infinity; return c ? Math.max(0, (Number(c.limite) || 0) - (Number(c.usadas) || 0)) : 0; }
   function fechaRenueva(){
     var c = ST.cupo; if(!c || !c.renueva) return 'el lunes';
     // Argentina no tiene horario de verano: hora local = UTC - 3.
@@ -790,6 +793,7 @@
   }
   function textoCupo(){
     var c = ST.cupo, lim = Number(c.limite) || 0, disp = disponibles();
+    if(sinLimite()) return 'Podés generar todas las publicaciones que quieras.';
     if(lim <= 0) return 'Esta semana no hay publicaciones con IA disponibles.';
     if(disp <= 0) return 'Utilizaste tus ' + lim + ' publicaciones de esta semana.';
     return 'Tenés ' + disp + ' de ' + lim + ' publicaci' + (lim === 1 ? 'ón disponible' : 'ones disponibles') + ' esta semana.';
@@ -797,6 +801,7 @@
   function bloqueCupo(){
     if(ST.cupoEstado === 'cargando') return '<div class="sc-cupo"><div class="sc-cupo-tx">Revisando tus publicaciones disponibles…</div></div>';
     if(!ST.cupo) return '<div class="sc-cupo"><div class="sc-cupo-tx">Las publicaciones a pedido todavía no están activadas.</div></div>';
+    if(sinLimite()) return '<div class="sc-cupo"><div class="sc-cupo-tx">' + esc(textoCupo()) + '</div></div>';
     var lim = Number(ST.cupo.limite) || 0, usadas = Math.min(lim, Number(ST.cupo.usadas) || 0);
     var ancho = lim > 0 ? Math.round(usadas * 100 / lim) : 100;
     return '<div class="sc-cupo">' +
@@ -842,6 +847,7 @@
       ST.cupo = { usadas: j.extra.usadas, limite: j.extra.limite, renueva: j.extra.renueva };
       if(Array.isArray(j.extra.publicaciones)) ST.extras = j.extra.publicaciones;
       ST.cupoEstado = 'listo';
+      repintarGuia();
     } else if(j && 'extra' in j){ ST.cupoEstado = 'listo'; }
   }
 
@@ -944,7 +950,7 @@
 
   window.scBorrar = function(id){
     if(ST.borrando[id]) return;
-    if(!window.confirm('¿Eliminar esta publicación? Eliminarla no devuelve el cupo de la semana.')) return;
+    if(!window.confirm(sinLimite() ? '¿Eliminar esta publicación?' : '¿Eliminar esta publicación? Eliminarla no devuelve el cupo de la semana.')) return;
     ST.borrando[id] = 1; pintarPublicaciones();
     api({ local: numLocal(), clave: claveSesion(), accion: 'extra_borrar', id: id }, 20000).then(function(j){
       delete ST.borrando[id];
@@ -1112,13 +1118,27 @@
         '<h3>🛒 ¿Cómo publicar en Marketplace?</h3>' +
         '<ol><li>Presioná «Descargar imagen».</li><li>Presioná «Copiar texto».</li><li>Hacé clic en el acceso a Marketplace.</li><li>Cargá la imagen descargada, pegá el texto y completá los campos solicitados por Facebook.</li><li>Publicá tu artículo.</li></ol>' +
         '<h3>✨ Generá tus propias publicaciones</h3>' +
-        '<p>Además de las tres publicidades automáticas, disponés de 2 publicaciones adicionales por semana.</p>' +
+        '<!--CUPO1-->' +
         '<p>Presioná «Generar nuevas publicaciones», seleccioná el artículo que quieras promocionar entre los que ya tenés publicados en la web y la inteligencia artificial preparará toda la publicidad.</p>' +
-        '<p>Tu cupo se renueva cada semana.</p>' +
+        '<!--CUPO2-->' +
         '<h3>💡 ¡Aprovechá esta herramienta!</h3>' +
         '<p>La inteligencia artificial hace el trabajo comercial por vos. Promocioná tus productos fácilmente y llegá a más clientes.</p>' +
       '</div>' +
     '</details>';
+
+  function guiaHtml(){
+    if(sinLimite()) return GUIA_HTML
+      .replace('<!--CUPO1-->', '<p>Además de las tres publicidades automáticas, podés generar todas las publicaciones adicionales que quieras.</p>')
+      .replace('<!--CUPO2-->', '');
+    return GUIA_HTML
+      .replace('<!--CUPO1-->', '<p>Además de las tres publicidades automáticas, disponés de 2 publicaciones adicionales por semana.</p>')
+      .replace('<!--CUPO2-->', '<p>Tu cupo se renueva cada semana.</p>');
+  }
+  function repintarGuia(){
+    var g = document.querySelector('.sc-guia'); if(!g) return;
+    var abierto = g.open, tmp = document.createElement('div'); tmp.innerHTML = guiaHtml();
+    var n = tmp.firstChild; n.open = abierto; g.parentNode.replaceChild(n, g);
+  }
 
   window.scAbrir = function(){
     var d = ST.d; if(!d) return;
@@ -1138,7 +1158,7 @@
           '<div><div class="sc-h1">Tu sección comercial con IA</div>' +
           '<div class="sc-h2">Publicaciones inteligentes, atractivas y efectivas para vender más en redes.</div></div>' +
         '</div>' +
-        GUIA_HTML +
+        guiaHtml() +
         '<div id="scPubs"></div>' +
         '<div class="sc-fb">' +
           '<div class="sc-fb-head"><div class="sc-flogo">f</div><div><b>Grupos de Facebook para publicar</b><span>Elegí un grupo, abrí Facebook y compartí tu publicación.</span></div></div>' +
