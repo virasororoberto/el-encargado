@@ -81,6 +81,9 @@ header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--b
 .banner-img img{width:100%;height:auto;display:block}
 .b-cta{display:flex;gap:10px;margin-top:12px}
 .b-cta .bbtn{flex:1;justify-content:center}
+.bsorteo{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;width:100%;text-decoration:none;background:linear-gradient(90deg,#b91c1c,#e11d48);color:#fff;border-radius:999px;padding:13px 18px;font-weight:800;font-size:15px;box-shadow:0 6px 18px rgba(185,28,28,.35);animation:sorteoPulse 2.2s ease-in-out infinite}
+@keyframes sorteoPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@media(prefers-reduced-motion:reduce){.bsorteo{animation:none}}
 .bbtn{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:14.5px;padding:12px 20px;border-radius:100px;border:0}
 .bbtn.p{background:var(--fucsia);color:#fff}.bbtn.p:hover{background:var(--fucsia-deep)}
 .bbtn.g{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}.bbtn.g:hover{border-color:var(--fucsia);color:var(--fucsia)}
@@ -390,7 +393,7 @@ function _campGrid(){
 function _ytId(u){ const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([\w-]{11})/); return m?m[1]:''; }
 function mostrarPopupBienvenida(){
   const c=_campActiva(); if(!c||!c.popup_activo) return;
-  try{ if(localStorage.getItem('wpop_'+c.id)) return; }catch(e){}
+  try{ if(localStorage.getItem('wpop_s1_'+c.id)) return; }catch(e){}
   if(window._campVista||window._interactuo||String(FILTRO).trim()||scrollY>400) return; const ae=document.activeElement; if(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)) return; const cv=$('campview'); if(cv&&cv.classList.contains('on')) return;
   const box=$('wpop'); if(!box) return; let media='';
   if(c.popup_video){ const yt=_ytId(c.popup_video); if(yt){ media='<iframe class="wpop-vid" src="https://www.youtube.com/embed/'+yt+'?rel=0" allow="autoplay;encrypted-media" allowfullscreen></iframe>'; } else { media='<video class="wpop-vid" src="'+esc(c.popup_video)+'" controls playsinline></video>'; } }
@@ -398,7 +401,7 @@ function mostrarPopupBienvenida(){
   var _su=c.sorteo_url||SORTEO_URL;
   var _cta=_su?('<a class="wpop-cta" href="'+esc(_su)+'" target="_blank" rel="noopener" onclick="cerrarPopup()">'+esc(c.sorteo_texto||'🎄 Participá del sorteo')+'</a>'):('<button class="wpop-cta" onclick="cerrarPopup();abrirCampania();">'+esc(c.cta_texto||'Ver productos')+' →</button>');
   box.innerHTML='<div class="wpop-box" style="--ac:'+esc(c.color||'#e11d48')+'"><button class="wpop-x" onclick="cerrarPopup()">✕</button>'+media+'<div class="wpop-body">'+(c.popup_titulo?'<div class="wpop-tit">'+esc(c.popup_titulo)+'</div>':'')+(c.popup_texto?'<div class="wpop-txt">'+esc(c.popup_texto)+'</div>':'')+_cta+'</div></div>';
-  box.classList.add('on'); try{ localStorage.setItem('wpop_'+c.id,'1'); }catch(e){}
+  box.classList.add('on'); try{ localStorage.setItem('wpop_s1_'+c.id,'1'); }catch(e){}
 }
 function cerrarPopup(){ const b=$('wpop'); if(b)b.classList.remove('on'); }
 
@@ -454,7 +457,7 @@ function render(){
   h+=`<header class="top"><div class="wrap"><a class="brand" href="#"><img src="/logo-feria-nav.png" alt="Feria del Litoral"></a><label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="gbuscar" placeholder="Buscar productos, locales u ofertas…" oninput="buscar(this.value)"></label><nav class="top-links"><a class="tl" href="#locales"><svg class="ico"><use href="#i-store"/></svg>Locales</a><a class="tl" href="#productos"><svg class="ico"><use href="#i-tag"/></svg>Productos</a><a class="tl" href="#horarios"><svg class="ico"><use href="#i-clock"/></svg>Horarios</a></nav><button class="hamb" onclick="mtoggle()" aria-label="Menú"><svg class="ico"><use href="#i-menu"/></svg></button></div></header>`;
   h+=`<div class="mmenu" id="mmenu"><div class="wrap"><a href="#locales" onclick="mtoggle()"><svg class="ico"><use href="#i-store"/></svg>Locales</a><a href="#productos" onclick="mtoggle()"><svg class="ico"><use href="#i-tag"/></svg>Productos</a><a href="#regalos" onclick="mtoggle()"><svg class="ico"><use href="#i-gift"/></svg>Encontrá tu regalo</a><a href="#horarios" onclick="mtoggle()"><svg class="ico"><use href="#i-clock"/></svg>Horarios</a></div></div>`;
   // banner + countdown
-  h+=`<section class="campaign"><div class="wrap"><div class="banner-img" ${camp?'onclick="abrirCampania()"':''}><img src="${BANNER}" alt="Navidad en Feria del Litoral"></div><div class="b-cta"><a class="bbtn p" href="#regalos"><svg class="ico"><use href="#i-gift"/></svg> Encontrá tu regalo</a><button class="bbtn g" ${camp&&_tieneHorarios(camp)?'onclick="abrirCampania()"':'onclick="document.getElementById(\'horarios\').scrollIntoView({behavior:\'smooth\'})"'}><svg class="ico"><use href="#i-clock"/></svg> Consultar horarios</button></div><div class="cdbar"><div class="cd-cap"><span class="em"><svg class="ico"><use href="#i-gift"/></svg></span><span>${esc(CD_TIT)}<small>${esc(_cdSub(CD_FECHA))}</small></span></div><div class="count" id="count"><div class="u"><div class="n" id="cd">00</div><div class="l">días</div></div><div class="u"><div class="n" id="ch">00</div><div class="l">hs</div></div><div class="u"><div class="n" id="cm">00</div><div class="l">min</div></div><div class="u"><div class="n" id="cs">00</div><div class="l">seg</div></div></div></div></div></section>`;
+  h+=`<section class="campaign"><div class="wrap"><div class="banner-img" ${camp?'onclick="abrirCampania()"':''}><img src="${BANNER}" alt="Navidad en Feria del Litoral"></div><div class="b-cta"><a class="bbtn p" href="#regalos"><svg class="ico"><use href="#i-gift"/></svg> Encontrá tu regalo</a><button class="bbtn g" ${camp&&_tieneHorarios(camp)?'onclick="abrirCampania()"':'onclick="document.getElementById(\'horarios\').scrollIntoView({behavior:\'smooth\'})"'}><svg class="ico"><use href="#i-clock"/></svg> Consultar horarios</button></div><a class="bsorteo" href="${SORTEO_URL}" target="_blank" rel="noopener">🎁 Participá del sorteo · 50 canastas navideñas</a><div class="cdbar"><div class="cd-cap"><span class="em"><svg class="ico"><use href="#i-gift"/></svg></span><span>${esc(CD_TIT)}<small>${esc(_cdSub(CD_FECHA))}</small></span></div><div class="count" id="count"><div class="u"><div class="n" id="cd">00</div><div class="l">días</div></div><div class="u"><div class="n" id="ch">00</div><div class="l">hs</div></div><div class="u"><div class="n" id="cm">00</div><div class="l">min</div></div><div class="u"><div class="n" id="cs">00</div><div class="l">seg</div></div></div></div></div></section>`;
   // categorias
   if(gruposPresentes.length){ h+=`<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>Categorías</h2><p>Encontrá rápido lo que buscás</p></div></div><div class="cats">`+gruposPresentes.map(g=>`<button class="cat" data-grupo="${g.k}" onclick="setGrupo('${g.k}',this,true)"><picture><source srcset="/ic/${g.f}.webp" type="image/webp"><img class="cimg" src="/ic/${g.f}.png" alt="${esc(g.l)}" loading="lazy"></picture><span>${esc(g.l)}</span></button>`).join('')+`</div></div></section>`; }
   // regalos (campaña)
