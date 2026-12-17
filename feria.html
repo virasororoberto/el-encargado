@@ -231,7 +231,8 @@ footer.inst{background:var(--surface);border-top:1px solid var(--line);margin-to
 .wpop-body{padding:18px 20px;text-align:center}
 .wpop-tit{font-size:20px;font-weight:900;color:#111;line-height:1.2}
 .wpop-txt{font-size:14px;color:#555;margin-top:8px;line-height:1.4;white-space:pre-line}
-.wpop-cta{margin-top:14px;background:var(--ac,#e11d48);color:#fff;border:none;border-radius:999px;padding:11px 24px;font-weight:800;font-size:15px;cursor:pointer}
+.wpop-cta{margin-top:14px;display:inline-block;text-decoration:none;background:var(--ac,#e11d48);color:#fff;border:none;border-radius:999px;padding:11px 24px;font-weight:800;font-size:15px;cursor:pointer}
+.wpop-imglink{display:block;cursor:pointer}
 </style>
 <script>
 (function(){
@@ -332,6 +333,7 @@ async function feriaPortalSB(){
   return {ok:true,config:supa.config,tiendas:supa.tiendas,productos:supa.productos,locales:supa.locales,campania:campania,campProds:campProds};
 }
 const LITO_URL='https://tinyurl.com/FeriadelLitoralAI';
+const SORTEO_URL='https://www.instagram.com/p/DhELcyAzthZ/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+(Number(n)||0).toLocaleString('es-AR');
@@ -392,8 +394,10 @@ function mostrarPopupBienvenida(){
   if(window._campVista||window._interactuo||String(FILTRO).trim()||scrollY>400) return; const ae=document.activeElement; if(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)) return; const cv=$('campview'); if(cv&&cv.classList.contains('on')) return;
   const box=$('wpop'); if(!box) return; let media='';
   if(c.popup_video){ const yt=_ytId(c.popup_video); if(yt){ media='<iframe class="wpop-vid" src="https://www.youtube.com/embed/'+yt+'?rel=0" allow="autoplay;encrypted-media" allowfullscreen></iframe>'; } else { media='<video class="wpop-vid" src="'+esc(c.popup_video)+'" controls playsinline></video>'; } }
-  else if(c.popup_imagen){ media='<img class="wpop-img" src="'+esc(c.popup_imagen)+'" alt="">'; }
-  box.innerHTML='<div class="wpop-box" style="--ac:'+esc(c.color||'#e11d48')+'"><button class="wpop-x" onclick="cerrarPopup()">✕</button>'+media+'<div class="wpop-body">'+(c.popup_titulo?'<div class="wpop-tit">'+esc(c.popup_titulo)+'</div>':'')+(c.popup_texto?'<div class="wpop-txt">'+esc(c.popup_texto)+'</div>':'')+'<button class="wpop-cta" onclick="cerrarPopup();abrirCampania();">'+esc(c.cta_texto||'Ver productos')+' →</button></div></div>';
+  else if(c.popup_imagen){ var _su0=c.sorteo_url||SORTEO_URL; media=(_su0?'<a class="wpop-imglink" href="'+esc(_su0)+'" target="_blank" rel="noopener" onclick="cerrarPopup()">':'')+'<img class="wpop-img" src="'+esc(c.popup_imagen)+'" alt="">'+(_su0?'</a>':''); }
+  var _su=c.sorteo_url||SORTEO_URL;
+  var _cta=_su?('<a class="wpop-cta" href="'+esc(_su)+'" target="_blank" rel="noopener" onclick="cerrarPopup()">'+esc(c.sorteo_texto||'🎄 Participá del sorteo')+'</a>'):('<button class="wpop-cta" onclick="cerrarPopup();abrirCampania();">'+esc(c.cta_texto||'Ver productos')+' →</button>');
+  box.innerHTML='<div class="wpop-box" style="--ac:'+esc(c.color||'#e11d48')+'"><button class="wpop-x" onclick="cerrarPopup()">✕</button>'+media+'<div class="wpop-body">'+(c.popup_titulo?'<div class="wpop-tit">'+esc(c.popup_titulo)+'</div>':'')+(c.popup_texto?'<div class="wpop-txt">'+esc(c.popup_texto)+'</div>':'')+_cta+'</div></div>';
   box.classList.add('on'); try{ localStorage.setItem('wpop_'+c.id,'1'); }catch(e){}
 }
 function cerrarPopup(){ const b=$('wpop'); if(b)b.classList.remove('on'); }
