@@ -1088,7 +1088,8 @@
   function degrade(ctx, y0, y1, a0, a1, rgb){
     var g = ctx.createLinearGradient(0, y0, 0, y1);
     for(var k = 0; k <= 10; k++){ var t = k / 10, e = t * t * (3 - 2 * t); g.addColorStop(t, 'rgba(' + (rgb || '10,7,12') + ',' + (a0 + (a1 - a0) * e).toFixed(3) + ')'); }
-    var ya = Math.round(Math.min(y0, y1)), yb = Math.round(Math.max(y0, y1));
+    // Bordes redondeados en píxeles reales (en el Feed el lienzo está achicado) para que dos degradés seguidos no dejen una línea.
+    var ya = Math.round(Math.min(y0, y1) * LS) / LS, yb = Math.round(Math.max(y0, y1) * LS) / LS;
     ctx.fillStyle = g; ctx.fillRect(0, ya, LW, yb - ya);
   }
   // Luminosidad promedio (0 oscuro, 1 claro) de una franja ya dibujada: decide cuánto oscurecer para que el texto se lea.
