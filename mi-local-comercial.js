@@ -918,8 +918,9 @@
       var c = document.createElement('canvas'); c.width = w; c.height = h;
       var x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h);
       var d = x.getImageData(0, 0, w, h).data;
-      function oscuro(i){ return d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114 < 30; }
-      function fila(y){ var n = 0; for(var i = 0; i < w; i++) if(oscuro((y * w + i) * 4)) n++; return n >= w * 0.97; }
+      function oscuro(i){ return d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114 < 34; }
+      // 90%: también saca la barra negra de abajo de una captura de celular (con sus íconos de navegación).
+      function fila(y){ var n = 0; for(var i = 0; i < w; i++) if(oscuro((y * w + i) * 4)) n++; return n >= w * 0.9; }
       function col(xx, y0, y1){ var n = 0, t = 0; for(var y = y0; y < y1; y++){ t++; if(oscuro((y * w + xx) * 4)) n++; } return t && n >= t * 0.97; }
       var a = 0, b = h - 1, l = 0, r = w - 1, lim = 0.45;
       while(a < h * lim && fila(a)) a++;
@@ -1033,7 +1034,7 @@
   }
   function ancho(ctx, s, peso, tam, fam, esp){ ctx.save(); ctx.font = fuente(peso, tam, fam); espaciar(ctx, esp || 0); var w = ctx.measureText(s).width; ctx.restore(); return w; }
   function altoMay(ctx, s, peso, tam, fam){
-    ctx.save(); ctx.font = fuente(peso, tam, fam);
+    ctx.save(); ctx.font = fuente(peso, tam, fam); ctx.textBaseline = 'alphabetic';
     var m = ctx.measureText(s), a = m && m.actualBoundingBoxAscent;
     ctx.restore();
     return a > 0 ? a : tam * (fam === FUENTE_PRECIO ? 0.7 : 0.727);
@@ -1064,7 +1065,8 @@
   function degrade(ctx, y0, y1, a0, a1, rgb){
     var g = ctx.createLinearGradient(0, y0, 0, y1);
     for(var k = 0; k <= 10; k++){ var t = k / 10, e = t * t * (3 - 2 * t); g.addColorStop(t, 'rgba(' + (rgb || '10,7,12') + ',' + (a0 + (a1 - a0) * e).toFixed(3) + ')'); }
-    ctx.fillStyle = g; ctx.fillRect(0, Math.min(y0, y1), ANCHO, Math.abs(y1 - y0) + 1);
+    var ya = Math.round(Math.min(y0, y1)), yb = Math.round(Math.max(y0, y1));
+    ctx.fillStyle = g; ctx.fillRect(0, ya, ANCHO, yb - ya);
   }
   // Luminosidad promedio (0 oscuro, 1 claro) de una franja ya dibujada: decide cuánto oscurecer para que el texto se lea.
   function luz(ctx, y, h){
@@ -1177,7 +1179,7 @@
         for(var i = 0; i < n.rs.length; i++) texto(ctx, n.rs[i], xN, y + i * lh, { peso: 900, tam: n.tam, skew: sk, esp: -0.5, sombra: 0.25 + 0.3 * lz });
         y += hN + 16;
         var s = 'Local ' + d.local + ' · Feria del Litoral', tp = 31, wp = ancho(ctx, s, 500, tp) + 44;
-        ctx.save(); caja(ctx, M + 6, y, wp, 60, 16); ctx.fillStyle = 'rgba(16,12,20,.62)'; ctx.fill(); ctx.restore();
+        ctx.save(); caja(ctx, M + 6, y, wp, 60, 16); ctx.fillStyle = 'rgba(16,12,20,.8)'; ctx.fill(); ctx.restore();
         texto(ctx, s, M + 28, y + 13, { peso: 500, tam: tp });
         return y + 60;
       },
@@ -1190,6 +1192,12 @@
           for(i = 0; i < t.rs.length; i++) texto(ctx, t.rs[i], M + 40, y + i * lh, { peso: 700, tam: t.tam, skew: sk, sombra: 0.3 + 0.3 * lz });
         }
         y += hT;
+        var ds = descCorta(ctx, d.desc, CW - 40, [30, 29, 28], 500, 2), lhD = Math.round(ds.tam * 1.36);
+        if(ds.rs.length){
+          y += 12;
+          for(i = 0; i < ds.rs.length; i++) if(dib) texto(ctx, ds.rs[i], M + 40, y + i * lhD, { peso: 500, tam: ds.tam, color: 'rgba(255,255,255,.88)', sombra: 0.35 + 0.3 * lz });
+          y += ds.rs.length * lhD - 6;
+        }
         if(d.talles){
           y += 14;
           var tl = ajustar(ctx, 'Talles: ' + d.talles, CW - 40, [30, 28, 26], 1, 600);
@@ -1315,6 +1323,12 @@
         var t = ajustarEsp(ctx, d.titulo.toUpperCase(), CW - 30, [104, 96, 88, 80, 72, 66], 2, 400, FUENTE_PRECIO, 1), lh = Math.round(t.tam * 0.94);
         for(i = 0; i < t.rs.length; i++) if(dib) texto(ctx, t.rs[i], M, y + i * lh, { peso: 400, tam: t.tam, fam: FUENTE_PRECIO, esp: 1, skew: sk, sombra: 0.3 + 0.3 * lz });
         y += t.rs.length * lh;
+        var ds = descCorta(ctx, d.desc, CW - 10, [29, 28, 27], 500, 1);
+        if(ds.rs.length){
+          y += 10;
+          if(dib) texto(ctx, ds.rs[0], M + 4, y, { peso: 500, tam: ds.tam, color: 'rgba(255,255,255,.88)', sombra: 0.35 + 0.3 * lz });
+          y += ds.tam + 6;
+        }
         if(d.talles){
           y += 12;
           var tl = ajustarEsp(ctx, ('Talles: ' + d.talles).toUpperCase(), CW, [26, 24, 22], 1, 700, null, 2);
@@ -1356,14 +1370,17 @@
     cv.width = W; cv.height = H;
     ctx.textBaseline = 'top'; ctx.textAlign = 'left';
     var d = datosHistoria(it);
-    var alto = D.bloque(ctx, d, 0, false, 0.5), arriba = PISO_H - alto;
+    var alto = D.bloque(ctx, d, 0, false, 0.5), arriba = Math.round(PISO_H - alto);
     var r = recorteUtil(img), sub = sujetoDe(img, r), perfil = perfilProducto(it.p);
     ctx.fillStyle = HF.tinta; ctx.fillRect(0, 0, W, H);
     ponerFoto(ctx, img, r, sub, perfil, { a: SEGURO_ARRIBA + 230, b: arriba });
     // Contraste según la foto: cuanto más clara la zona del texto, más se oscurece el degradé.
     var lzA = luz(ctx, 0, SEGURO_ARRIBA + 220), lzB = luz(ctx, arriba - 40, PISO_H - arriba + 40);
-    degrade(ctx, 0, SEGURO_ARRIBA + 330, 0.42 + 0.36 * lzA, 0);
-    var k1 = Math.min(0.9, 0.5 + 0.38 * lzB), k2 = Math.min(0.94, k1 + 0.14);
+    // Foto con mucho detalle (afiche, local, ambiente): más oscuro detrás del texto para que se lea igual.
+    var aA = 0.42 + 0.36 * lzA, k1 = Math.min(0.9, 0.5 + 0.38 * lzB);
+    if(!sub.liso){ aA = Math.max(aA, 0.66); k1 = Math.max(k1, 0.8); }
+    var k2 = Math.min(0.95, k1 + 0.14);
+    degrade(ctx, 0, SEGURO_ARRIBA + 330, aA, 0);
     degrade(ctx, arriba - 460, arriba + 40, 0, k1);
     degrade(ctx, arriba + 40, H, k1, k2);
     if(D.lineas) lineasLuz(ctx, W, H, D.lineas === 'rectas');
