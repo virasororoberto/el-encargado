@@ -99,7 +99,8 @@ textarea.in{min-height:60px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--nav);color:#fff;padding:12px 20px;border-radius:11px;font-weight:700;font-size:14px;z-index:500;opacity:0;transition:.2s;pointer-events:none}
 .toast.show{opacity:1}.toast.ok{background:var(--ve)}.toast.bad{background:var(--co)}
 .ovf{position:fixed;inset:0;background:rgba(8,15,30,.8);z-index:400;display:flex;align-items:center;justify-content:center;padding:20px}
-.ovf img{max-width:100%;max-height:90vh;border-radius:12px}
+.ovf img,.ovf video{max-width:100%;max-height:90vh;border-radius:12px}
+.vthumb{width:34px;height:34px;border-radius:8px;border:1px solid var(--bd);cursor:pointer;background:#0f172a;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:15px;padding:0}
 </style>
 <script src="/vendor/supabase-js-2.120.0.js"></script>
 <script>if(typeof supabase==="undefined"){document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"><\/script>');}</script>
@@ -146,6 +147,7 @@ function horaCorta(iso){try{const d=new Date(iso);return String(d.getHours()).pa
 function fechaAR(iso){try{return new Date(iso+'T12:00:00').toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});}catch(e){return iso;}}
 function toast(m,t){const e=$('toast');e.className='toast show'+(t?' '+t:'');e.textContent=m;clearTimeout(e._t);e._t=setTimeout(()=>e.className='toast',2200);}
 function verFoto(u){$('viewer').innerHTML='<div class="ovf" onclick="this.remove()"><img src="'+esc(u)+'"></div>';}
+function verVideo(u){$('viewer').innerHTML='<div class="ovf" onclick="if(event.target===this)this.remove()"><video src="'+esc(u)+'" controls autoplay playsinline></video></div>';}
 
 /* GATE */
 function gateIn(){const p=$('gpin').value.trim();if(PINS[p]){try{sessionStorage.setItem('seg_adm','1');}catch(e){}$('gate').classList.add('hidden');$('shell').classList.remove('hidden');boot();}else{$('gerr').textContent='Clave incorrecta.';$('gerr').classList.remove('hidden');}}
@@ -188,7 +190,7 @@ async function rRubros(){
             (x.empleado_id?'<div style="font-size:11px;color:#94a3b8;margin-top:2px">'+esc(empNombre(x.empleado_id))+' · '+horaCorta(x.hora)+'</div>':'')+
             '<button class="btn gh sm" style="margin-top:7px" onclick="avisarRubro('+x.local+',\''+esc((x.rubro_definido||'').replace(/'/g,"")).replace(/\\/g,'')+'\',this)">📣 Avisar al local</button>'+
           '</div>'+
-          (fotos.length?'<div style="display:flex;gap:5px;flex:none">'+fotos.map(u=>'<img class="thumb" src="'+esc(u)+'" onclick="verFoto(\''+esc(u)+'\')">').join('')+'</div>':'')+
+          ((fotos.length||x.video)?'<div style="display:flex;gap:5px;flex:none;flex-wrap:wrap;max-width:150px;justify-content:flex-end">'+fotos.map(u=>'<img class="thumb" src="'+esc(u)+'" onclick="verFoto(\''+esc(u)+'\')">').join('')+(x.video?'<button class="vthumb" title="Ver video" onclick="verVideo(\''+esc(x.video)+'\')">▶</button>':'')+'</div>':'')+
           '</div>';
         }).join('')+
       '</div>';

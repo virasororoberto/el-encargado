@@ -205,7 +205,8 @@ textarea:focus{border-color:var(--nav2)}
 .exc-badge{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap}
 .exc-badge.warn{background:#fffbeb;color:#92400e}.exc-badge.bad{background:#fef2f2;color:#991b1b}
 .exc-del{background:#f1f5f9;border:none;width:26px;height:26px;border-radius:50%;font-size:13px;cursor:pointer;color:#64748b;flex:none}
-.aud-fotos{display:flex;gap:8px;margin-top:8px}.aud-fotos .mini-foto{flex:1;justify-content:center;text-align:center}
+.aud-fotos{display:flex;gap:8px;margin-top:8px}.aud-fotos .mini-foto{flex:1;justify-content:center;text-align:center;padding:8px 6px}
+.aud-video{display:flex;margin-top:8px}.aud-video .mini-foto{flex:1;justify-content:center;text-align:center}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--nav);color:#fff;padding:13px 20px;border-radius:12px;font-weight:700;font-size:14px;z-index:500;box-shadow:0 8px 24px rgba(0,0,0,.3);opacity:0;transition:opacity .2s, transform .2s;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .toast.ok{background:var(--ve)} .toast.bad{background:var(--co)}
@@ -760,7 +761,7 @@ async function abrirAuditoria(t){
   try{
     let r=await _sb.from('seg_aud').select('*').eq('fecha',hoyISO()).eq('tarea_id',t.id).order('local',{ascending:true});
     let rows=r.data||[]; if(!rows.length) rows=await generarPlan(t);
-    PLAN=rows.map(x=>{ var fs=(x.fotos||'').split(' | '); return {id:x.id,local:x.local,rubro_definido:x.rubro_definido,estado:x.estado,_rv:x.rubro_visto||'',_f1url:fs[0]||null,_f2url:fs[1]||null,_coincide:(x.coincide===true?true:(x.coincide===false?false:undefined)),_notif:x.notif_estado||null}; });
+    PLAN=rows.map(x=>{ var fs=(x.fotos||'').split(' | '); return {id:x.id,local:x.local,rubro_definido:x.rubro_definido,estado:x.estado,_rv:x.rubro_visto||'',_f1url:fs[0]||null,_f2url:fs[1]||null,_f3url:fs[2]||null,_vurl:x.video||null,_coincide:(x.coincide===true?true:(x.coincide===false?false:undefined)),_notif:x.notif_estado||null}; });
     renderAuditoria();
   }catch(e){ var b=$('audBody'); if(b) b.innerHTML='<div class="empty"><div class="big">📡</div><div class="t">No se pudo cargar</div></div>'; }
 }
@@ -780,7 +781,7 @@ async function generarPlan(t){
 function renderAuditoria(){
   const body=$('audBody'); if(!body) return;
   if(!PLAN.length){ body.innerHTML='<div class="empty"><div class="big">☀️</div><div class="t">Sin locales asignados</div><div class="s">No hay locales para auditar hoy.</div></div>'; return; }
-  body.innerHTML='<div class="desc-box" style="margin-bottom:12px">Pasá por estos locales, sacá <b>1 o 2 fotos</b> (panorámica), y escribí los <b>rubros que ves</b>. Abajo te mostramos el rubro que tenemos registrado. 🔍</div>'+
+  body.innerHTML='<div class="desc-box" style="margin-bottom:12px">Pasá por estos locales, sacá <b>2 o 3 fotos</b> (panorámica), si podés un <b>video corto</b> (hasta 30 seg) recorriendo el local, y escribí los <b>rubros que ves</b>. Abajo te mostramos el rubro que tenemos registrado. 🔍</div>'+
     PLAN.map(function(m,i){
       const loc=LOCALES.find(l=>l.local===m.local)||{};
       return '<div class="lrow">'+
@@ -792,29 +793,95 @@ function renderAuditoria(){
           '<button class="'+(m._coincide===false?'sel-bad':'')+'" onclick="audCoincide('+i+',false,this)"><span class="e">⚠️</span>No coincide</button>'+
         '</div>'+
         '<div class="aud-fotos">'+
-          '<button class="mini-foto'+(m._f1||m._f1url?' has':'')+'" onclick="document.getElementById(\'af1_'+i+'\').click()">📷 '+(m._f1||m._f1url?'Foto 1 ✓':'Foto 1')+'</button>'+
-          '<input id="af1_'+i+'" type="file" accept="image/*" class="hidden" onchange="audSetFoto('+i+',1,this)">'+
-          '<button class="mini-foto'+(m._f2||m._f2url?' has':'')+'" onclick="document.getElementById(\'af2_'+i+'\').click()">📷 '+(m._f2||m._f2url?'Foto 2 ✓':'Foto 2')+'</button>'+
-          '<input id="af2_'+i+'" type="file" accept="image/*" class="hidden" onchange="audSetFoto('+i+',2,this)">'+
+          [1,2,3].map(function(n){ var tiene=m['_f'+n]||m['_f'+n+'url'];
+            return '<button class="mini-foto'+(tiene?' has':'')+'" onclick="document.getElementById(\'af'+n+'_'+i+'\').click()">📷 '+(tiene?'Foto '+n+' ✓':'Foto '+n)+'</button>'+
+                   '<input id="af'+n+'_'+i+'" type="file" accept="image/*" class="hidden" onchange="audSetFoto('+i+','+n+',this)">'; }).join('')+
+        '</div>'+
+        '<div class="aud-video">'+
+          '<button class="mini-foto'+(m._v||m._vurl?' has':'')+'" onclick="document.getElementById(\'av_'+i+'\').click()">🎥 '+(m._v||m._vurl?'Video ✓ (tocá para cambiarlo)':'Video corto (hasta 30 seg)')+'</button>'+
+          '<input id="av_'+i+'" type="file" accept="video/*" class="hidden" onchange="audSetVideo('+i+',this)">'+
         '</div>'+
         '<input class="lnota" placeholder="Rubros que ves en el local…" value="'+esc(m._rv)+'" oninput="PLAN['+i+']._rv=this.value" style="margin-top:8px">'+
       '</div>';
     }).join('');
 }
-function audSetFoto(i,n,inp){ const f=inp.files&&inp.files[0]; if(!f) return; if(n===1){PLAN[i]._f1=f;}else{PLAN[i]._f2=f;} const b=inp.previousElementSibling; if(b){ b.className='mini-foto has'; b.textContent='📷 Foto '+n+' ✓'; } }
+function audSetFoto(i,n,inp){ const f=inp.files&&inp.files[0]; if(!f) return; PLAN[i]['_f'+n]=f; const b=inp.previousElementSibling; if(b){ b.className='mini-foto has'; b.textContent='📷 Foto '+n+' ✓'; } }
+const VID_MAX_SEG=30;            // duración máxima del video
+const VID_MAX_MB=45;             // tope de lo que se sube sin comprimir
+const VID_SIN_COMPRIMIR_MB=12;   // por debajo de esto se sube tal cual
+function duracionVideo(file){
+  return new Promise(res=>{ try{ const v=document.createElement('video'); v.preload='metadata'; v.muted=true; const u=URL.createObjectURL(file);
+    const fin=d=>{ try{URL.revokeObjectURL(u);}catch(e){} res(d); };
+    v.onloadedmetadata=()=>fin(isFinite(v.duration)?v.duration:null); v.onerror=()=>fin(null); setTimeout(()=>fin(null),6000); v.src=u; }catch(e){ res(null); } });
+}
+async function audSetVideo(i,inp){
+  const f=inp.files&&inp.files[0]; if(!f) return;
+  const d=await duracionVideo(f);
+  if(d && d>VID_MAX_SEG+5){ inp.value=''; toast('El video dura '+Math.round(d)+' seg. Grabá uno de hasta '+VID_MAX_SEG+' seg 🙏','bad'); return; }
+  PLAN[i]._v=f; PLAN[i]._vdur=d;
+  const b=inp.previousElementSibling; if(b){ b.className='mini-foto has'; b.textContent='🎥 Video ✓ (tocá para cambiarlo)'; }
+}
+// Achica el video en el celular (lado mayor 960 px, ~1.2 Mbps, sin audio) para no llenar el Storage.
+// Si el navegador no puede, devuelve el original.
+async function comprimirVideo(file,onProg){
+  if(file.size<=VID_SIN_COMPRIMIR_MB*1048576) return file;
+  if(!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return file;
+  const tipos=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  const mime=tipos.find(t=>{ try{return MediaRecorder.isTypeSupported(t);}catch(e){return false;} });
+  if(!mime) return file;
+  const u=URL.createObjectURL(file);
+  const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='auto';
+  v.style.cssText='position:fixed;right:14px;bottom:86px;width:110px;max-height:160px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:450;background:#000'; document.body.appendChild(v);
+  try{
+    await new Promise((res,rej)=>{ v.onloadedmetadata=res; v.onerror=rej; v.src=u; });
+    let w=v.videoWidth||1280, h=v.videoHeight||720; const lado=960;
+    if(w>lado||h>lado){ if(w>h){h=Math.round(h*lado/w);w=lado;}else{w=Math.round(w*lado/h);h=lado;} }
+    w-=w%2; h-=h%2;
+    const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const ctx=cv.getContext('2d');
+    const rec=new MediaRecorder(cv.captureStream(24),{mimeType:mime,videoBitsPerSecond:1200000});
+    const partes=[]; rec.ondataavailable=e=>{ if(e.data&&e.data.size) partes.push(e.data); };
+    const parado=new Promise(res=>{ rec.onstop=res; });
+    let vivo=true; const dibujar=()=>{ if(!vivo) return; try{ ctx.drawImage(v,0,0,w,h); }catch(e){} if(onProg&&v.duration) onProg(Math.min(99,Math.round(v.currentTime*100/v.duration)));
+      if(v.requestVideoFrameCallback) v.requestVideoFrameCallback(dibujar); else requestAnimationFrame(dibujar); };
+    ctx.drawImage(v,0,0,w,h); rec.start(1000);
+    await v.play(); dibujar();
+    await new Promise(res=>{ v.onended=res; setTimeout(res,((isFinite(v.duration)?v.duration:VID_MAX_SEG)+15)*1000); });
+    vivo=false; rec.stop(); await parado;
+    const out=new Blob(partes,{type:mime.split(';')[0]});
+    return (out.size>50000 && out.size<file.size)?out:file;
+  }catch(e){ return file; }
+  finally{ try{v.pause();}catch(e){} v.remove(); try{URL.revokeObjectURL(u);}catch(e){} }
+}
+async function subirVideo(file,pref,onProg){
+  const vid=await comprimirVideo(file,onProg);
+  if(vid.size>VID_MAX_MB*1048576) throw new Error('El video es muy pesado. Grabá uno más corto.');
+  const tipo=vid.type||file.type||'video/mp4';
+  const ext=tipo.indexOf('webm')>=0?'webm':(tipo.indexOf('quicktime')>=0?'mov':'mp4');
+  const path='seguridad/'+hoyISO()+'/'+(pref||'v')+'_'+Date.now()+'_'+Math.floor(Math.random()*999)+'.'+ext;
+  const up=await _sb.storage.from(SEG_BUCKET).upload(path,vid,{contentType:tipo,upsert:true});
+  if(up.error) throw up.error;
+  return _sb.storage.from(SEG_BUCKET).getPublicUrl(path).data.publicUrl;
+}
 function audCoincide(i,val,btn){ PLAN[i]._coincide=val; const row=btn.closest('.lrow'); row.querySelectorAll('.opts button').forEach(b=>b.className=''); btn.className=val?'sel-ok':'sel-bad'; }
 async function guardarAud(tareaId){
   const btn=$('btnAud'); if(btn){btn.disabled=true;btn.textContent='Guardando…';}
-  let hayDiscrepancia=false;
+  let hayDiscrepancia=false; const videoFallo=[];
   try{
     for(let i=0;i<PLAN.length;i++){ const m=PLAN[i];
-      let f1=m._f1url, f2=m._f2url;
+      let f1=m._f1url, f2=m._f2url, f3=m._f3url, vurl=m._vurl;
+      if(btn) btn.textContent='Subiendo fotos del local '+m.local+'…';
       if(m._f1){ try{ f1=await subirFoto(m._f1,'aud_l'+m.local+'_1'); }catch(e){} }
       if(m._f2){ try{ f2=await subirFoto(m._f2,'aud_l'+m.local+'_2'); }catch(e){} }
-      const fotos=[f1,f2].filter(Boolean).join(' | ')||null;
-      const hecho=!!(f1||f2||(m._rv||'').trim()||m._coincide!==undefined);
+      if(m._f3){ try{ f3=await subirFoto(m._f3,'aud_l'+m.local+'_3'); }catch(e){} }
+      if(m._v){
+        if(btn) btn.textContent='Preparando video del local '+m.local+'… no cierres la pantalla';
+        try{ vurl=await subirVideo(m._v,'aud_l'+m.local+'_video',function(p){ if(btn) btn.textContent='Preparando video del local '+m.local+'… '+p+'%'; }); m._vurl=vurl; m._v=null; }
+        catch(e){ videoFallo.push(m.local); }
+      }
+      const fotos=[f1,f2,f3].filter(Boolean).join(' | ')||null;
+      const hecho=!!(f1||f2||f3||vurl||(m._rv||'').trim()||m._coincide!==undefined);
       const coincide=(m._coincide===true?true:(m._coincide===false?false:null));
-      const up={rubro_visto:(m._rv||'').trim()||null,fotos:fotos,estado:hecho?'hecho':'pendiente',empleado_id:EMP.id,hora:new Date().toISOString(),coincide:coincide};
+      const up={rubro_visto:(m._rv||'').trim()||null,fotos:fotos,video:vurl||null,estado:hecho?'hecho':'pendiente',empleado_id:EMP.id,hora:new Date().toISOString(),coincide:coincide};
       if(coincide===false && m._notif!=='enviado'){ up.notif_estado='pendiente'; up.notif_cuando=new Date(Date.now()+18*60000).toISOString(); hayDiscrepancia=true; }
       else if(coincide!==false){ up.notif_estado=null; up.notif_cuando=null; }
       const ru=await _sb.from('seg_aud').update(up).eq('id',m.id); if(ru&&ru.error) throw ru.error;
@@ -822,7 +889,7 @@ async function guardarAud(tareaId){
     if(hayDiscrepancia){ setTimeout(function(){ try{ fetch('/api/dispatch-rubros',{method:'POST'}); }catch(e){} }, 18.5*60000); }
     await _sb.from('seg_registro').delete().eq('fecha',hoyISO()).eq('empleado_id',EMP.id).eq('tarea_id',tareaId);
     await _sb.from('seg_registro').insert({fecha:hoyISO(),empleado_id:EMP.id,tarea_id:tareaId,titulo:(TAREAS.find(t=>t.id===tareaId)||{}).titulo||'Auditoría',tipo:'auditoria',estado:'hecho',hora:new Date().toISOString(),nota:PLAN.length+' locales auditados'});
-    cerrarModal(); toast('Auditoría guardada ✓','ok'); await cargarChecklist();
+    cerrarModal(); toast(videoFallo.length?('Auditoría guardada, pero no se pudo subir el video del local '+videoFallo.join(', ')+'. Probá de nuevo con uno más corto.'):'Auditoría guardada ✓',videoFallo.length?'bad':'ok'); await cargarChecklist();
   }catch(e){ if(btn){btn.disabled=false;btn.textContent='Guardar auditoría';} toast('No se pudo guardar: '+((e&&(e.message||e.hint))||'error'),'bad'); }
 }
 
