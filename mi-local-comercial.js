@@ -1352,6 +1352,7 @@
         for(i = 0; i < t.rs.length; i++) if(dib) texto(ctx, t.rs[i], M, y + i * lh, { peso: 400, tam: t.tam, fam: FUENTE_PRECIO, esp: 1, skew: sk, sombra: 0.3 + 0.3 * lz });
         y += t.rs.length * lh;
         var ds = descCorta(ctx, d.desc, CW - 10, [29, 28, 27], 500, 1);
+        if(ds.rs.length && /(…|\.\.\.)$/.test(ds.rs[0])){ var fc = fraseCorta(ctx, d.desc, CW - 10, 500, [29, 28, 27]); ds = fc ? { tam: 28, rs: [fc] } : { tam: 28, rs: [] }; }
         if(ds.rs.length){
           y += 10;
           if(dib) texto(ctx, ds.rs[0], M + 4, y, { peso: 500, tam: ds.tam, color: 'rgba(255,255,255,.88)', sombra: 0.35 + 0.3 * lz });
