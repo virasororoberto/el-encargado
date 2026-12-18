@@ -129,7 +129,20 @@
     '.sc-gen{width:100%;padding:14px;border:none;border-radius:14px;background:linear-gradient(110deg,#6d28d9,#a21caf);color:#fff;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit}',
     '.sc-gen:disabled{opacity:.5;cursor:default}',
     '.sc-sheet-err{margin:0 0 8px;font-size:12.5px;color:#b91c1c;line-height:1.4}',
-    '.sc-sheet-tip{margin-top:8px;font-size:12px;color:#64748b;text-align:center}'
+    '.sc-sheet-tip{margin-top:8px;font-size:12px;color:#64748b;text-align:center}',
+    '#scHist{position:fixed;top:0;right:0;bottom:0;left:0;z-index:360;background:rgba(10,7,14,.9);display:flex;align-items:center;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch}',
+    '.sc-hv-box{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}',
+    '.sc-hv-top{width:100%;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:16px}',
+    '.sc-hv-x{background:rgba(255,255,255,.14);color:#fff}',
+    '.sc-hv-prev{position:relative;height:58vh;width:32.6vh;max-width:100%;border-radius:16px;overflow:hidden;background:#140e18;box-shadow:0 12px 40px rgba(0,0,0,.5)}',
+    '.sc-hv-prev img{display:block;width:100%;height:100%;object-fit:cover;visibility:hidden}',
+    '.sc-hv-load{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;color:#fff;font-size:13px;font-weight:700}',
+    '.sc-hv-est{display:flex;gap:6px;width:100%}',
+    '.sc-hv-op{flex:1;min-width:0;padding:10px 4px;border-radius:12px;border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;font-family:inherit;font-size:12.5px;font-weight:800;line-height:1.15;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.sc-hv-op small{display:block;margin-top:3px;font-size:10.5px;font-weight:600;opacity:.7}',
+    '.sc-hv-op.sel{border-color:#e80b5e;background:rgba(232,11,94,.24)}',
+    '.sc-hv-share{width:100%;flex:none;padding:14px 8px;font-size:15px}',
+    '.sc-hv-tip{font-size:11.5px;color:rgba(255,255,255,.6);text-align:center}'
   ].join('\n');
   (function(){ var s = document.createElement('style'); s.textContent = CSS; (document.head || document.documentElement).appendChild(s); })();
 
@@ -860,18 +873,42 @@
       cv.toBlob(function(b){ cv.width = 0; cv.height = 0; if(b) res(b); else rej(new Error('png')); }, 'image/jpeg', 0.92);
     });
   }
-  // ===== Historia (1080 × 1920) con diseño: foto a sangre, texto encima, colores de la Feria =====
-  // La foto ocupa casi toda la historia (se recortan las franjas negras que traiga) y el texto va sobre la foto,
-  // con un degradé oscuro para que se lea. Colores y letra de la Feria: fucsia, amarillo, Inter bien negrita.
-  var HF = { fucsia: '#e80b5e', fucsiaOsc: '#b80a4c', amarillo: '#ffce1f', tinta: '#1c1420' };
+  // ===== Historia de Instagram (1080 × 1920): tres estilos con vista previa =====
+  // La foto del producto va a pantalla completa (si no alcanza, se extiende desenfocada, sin deformarla) y todo el texto
+  // va encima, con un degradé oscuro abajo. Blanco como color principal y fucsia de la Feria (#E80B5E) como acento.
+  // Respeta las zonas seguras de Instagram (arriba y abajo quedan libres los controles de la app).
+  // No inventa nada: nombre del local, número, título, descripción, talles y precios salen del producto y del texto ya armado.
+  var HF = { fucsia: '#e80b5e', fucsiaClaro: '#ff3d86', fucsiaOsc: '#9e0640', tinta: '#140e18' };
+  var ESTILOS_H = [
+    { id: 'premium', nombre: 'Premium Editorial', sub: 'Elegante' },
+    { id: 'impacto', nombre: 'Impacto Comercial', sub: 'Precio protagonista' },
+    { id: 'urban', nombre: 'Urban', sub: 'Deportivo' }
+  ];
+  var CLAVE_ESTILO = 'sc_estilo_historia';
+  function estiloValido(v){ for(var i = 0; i < ESTILOS_H.length; i++) if(ESTILOS_H[i].id === v) return v; return ''; }
+  function estiloHistoria(){ var v = ''; try{ v = estiloValido(localStorage.getItem(CLAVE_ESTILO)); }catch(e){} return v || 'impacto'; }
+  function guardarEstilo(v){ try{ if(estiloValido(v)) localStorage.setItem(CLAVE_ESTILO, v); }catch(e){} }
+
   var LOGO_FERIA = null;
   function cargarLogoFeria(){
     if(LOGO_FERIA) return LOGO_FERIA;
-    // Se baja como archivo (blob) para que la imagen se pueda exportar siempre; si no carga, la historia sale igual sin el logo.
+    // Logo original de la Feria (PNG con fondo transparente). Se baja como archivo (blob) para que la imagen se pueda exportar siempre.
     LOGO_FERIA = !window.fetch ? Promise.resolve(null)
       : fetch('logo-feria.png').then(function(r){ if(!r.ok) throw new Error('logo'); return r.blob(); }).then(imagenDe).catch(function(){ return null; });
     return LOGO_FERIA;
   }
+  // Para la historia se pide la foto más grande (2000 px) así sale nítida a pantalla completa; si no se puede, la de siempre.
+  function fotoHistoria(p){
+    var id = 'H|' + claveFoto(p);
+    if(ST.imgs[id]) return ST.imgs[id];
+    var f = primeraFoto(p);
+    if(!f || f.indexOf('http') === 0 || !window.fetch){ ST.imgs[id] = precargarImg(p); return ST.imgs[id]; }
+    ST.imgs[id] = fetch(fotoUrl(p, 2000), { mode: 'cors' }).then(function(r){ if(!r.ok) throw new Error('foto'); return r.blob(); })
+      .then(imagenDe).then(function(im){ return im || precargarImg(p); }, function(){ return precargarImg(p); })
+      .then(function(im){ if(!im) delete ST.imgs[id]; return im; });
+    return ST.imgs[id];
+  }
+
   // Busca franjas casi negras en los bordes de la foto (capturas, fotos con barras) y devuelve el recorte útil.
   function recorteUtil(img){
     var iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1;
@@ -897,155 +934,460 @@
       return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
     }catch(e){ return todo; }
   }
-  function dibujarHistoria(it, img, logo, logoFeria){
-    var W = ANCHO, H = 1920, M = 72, CW = W - 2 * M, i;
+
+  // Dónde está el producto: si la foto tiene fondo liso (producto sobre fondo), busca su contorno;
+  // si es una escena (local, maniquí, ambiente), toma el centro. Sirve para no taparlo con el texto.
+  function sujetoDe(img, r){
+    var def = { x: r.x + r.w * 0.14, y: r.y + r.h * 0.1, w: r.w * 0.72, h: r.h * 0.78, liso: false };
+    try{
+      var k = Math.min(1, 120 / Math.max(r.w, r.h)), w = Math.max(8, Math.round(r.w * k)), h = Math.max(8, Math.round(r.h * k));
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var x = c.getContext('2d'); x.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, w, h);
+      var d = x.getImageData(0, 0, w, h).data; c.width = 0; c.height = 0;
+      var borde = [], i, j;
+      for(i = 0; i < w; i++){ borde.push(i * 4, ((h - 1) * w + i) * 4); }
+      for(j = 1; j < h - 1; j++){ borde.push(j * w * 4, (j * w + w - 1) * 4); }
+      var R = 0, G = 0, B = 0;
+      borde.forEach(function(p){ R += d[p]; G += d[p + 1]; B += d[p + 2]; });
+      R /= borde.length; G /= borde.length; B /= borde.length;
+      function dif(p){ return Math.abs(d[p] - R) + Math.abs(d[p + 1] - G) + Math.abs(d[p + 2] - B); }
+      var dev = 0; borde.forEach(function(p){ dev += dif(p); }); dev /= borde.length;
+      if(dev > 38) return def;
+      var filas = [], cols = [];
+      for(j = 0; j < h; j++) filas.push(0);
+      for(i = 0; i < w; i++) cols.push(0);
+      for(j = 0; j < h; j++) for(i = 0; i < w; i++) if(dif((j * w + i) * 4) > 54){ filas[j]++; cols[i]++; }
+      var y0 = 0, y1 = h - 1, x0 = 0, x1 = w - 1;
+      while(y0 < h && filas[y0] < w * 0.02) y0++;
+      while(y1 > y0 && filas[y1] < w * 0.02) y1--;
+      while(x0 < w && cols[x0] < h * 0.02) x0++;
+      while(x1 > x0 && cols[x1] < h * 0.02) x1--;
+      if(y0 >= y1 || x0 >= x1 || (y1 - y0) * (x1 - x0) < w * h * 0.04) return def;
+      var px = w * 0.03, py = h * 0.03;
+      x0 = Math.max(0, x0 - px); x1 = Math.min(w, x1 + 1 + px); y0 = Math.max(0, y0 - py); y1 = Math.min(h, y1 + 1 + py);
+      return { x: r.x + x0 / k, y: r.y + y0 / k, w: (x1 - x0) / k, h: (y1 - y0) / k, liso: true };
+    }catch(e){ return def; }
+  }
+
+  // Cuánto se puede recortar a los costados según el tipo de producto (calzado, tecnología y juguetes se muestran enteros).
+  function perfilProducto(p){
+    var d = ST.d || {};
+    var t = sinTildes([p.cat, p.subcat, p.titulo, d.rubro, (d.rubros || []).join(' ')].join(' '));
+    if(/comida|gastro|aliment|bebida|cafe|helad|pizza|empanad|torta|dulce|panad|vino|cerveza|gin |fernet|sandwich|hambur|burger|chocolat|alfajor/.test(t)) return { id: 'gastronomia', zoom: 1.45 };
+    if(/celular|auricular|parlante|cargador|cable|tecno|electr|smart|notebook|tablet|consola|joystick|mouse|teclado|camara|tv |televisor/.test(t)) return { id: 'tecnologia', zoom: 1.06 };
+    if(/zapatilla|calzado|zapato|bota|sandalia|ojota|botin|pantufla/.test(t)) return { id: 'calzado', zoom: 1.06 };
+    if(/juguete|munec|peluche|lego|juego|didactic|bebe/.test(t)) return { id: 'juguetes', zoom: 1.1 };
+    if(/cartera|bolso|mochila|billetera|anteojo|lente|collar|aro|pulsera|anillo|accesorio|gorra|bijou|reloj|cinturon|perfume/.test(t)) return { id: 'accesorios', zoom: 1.12 };
+    return { id: 'indumentaria', zoom: 1.34 };
+  }
+
+  var RX_EMOJI = null;
+  try{ RX_EMOJI = new RegExp('[\\p{Extended_Pictographic}\\u{1F1E6}-\\u{1F1FF}\\uFE0F\\u200D\\u20E3]', 'gu'); }catch(e){}
+  function sinEmojis(s){
+    s = String(s == null ? '' : s).replace(/\r/g, '');
+    s = RX_EMOJI ? s.replace(RX_EMOJI, ' ') : s.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF\uFE0F\u200D]/g, ' ');
+    return s.replace(/[•▪►]/g, ' ').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
+  }
+  var CHICAS = { de: 1, del: 1, la: 1, las: 1, el: 1, los: 1, y: 1, e: 1, o: 1, u: 1, en: 1, con: 1, para: 1, a: 1, al: 1, por: 1, sin: 1, un: 1, una: 1 };
+  // Los títulos de la IA vienen en MAYÚSCULAS: se pasan a «Título de Producto» (los códigos con números quedan como están).
+  function tituloLindo(s){
+    s = limpio(sinEmojis(s).replace(/\n/g, ' ').replace(/[¡!]+/g, function(m){ return m; }));
+    var letras = s.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '');
+    if(!letras || letras !== letras.toUpperCase()) return primeraMayus(s);
+    return s.split(' ').map(function(w, i){
+      if(/\d/.test(w)) return w;
+      var m = w.toLowerCase();
+      if(i > 0 && CHICAS[m]) return m;
+      var k = m.search(/[a-záéíóúüñ]/);
+      return k < 0 ? m : m.slice(0, k) + m.charAt(k).toUpperCase() + m.slice(k + 1);
+    }).join(' ');
+  }
+  // Descripción en pocas líneas: frases enteras si entran; si no, se corta con «…».
+  function descCorta(ctx, s, ancho, tams, peso, maxR, fam){
+    s = sinEmojis(s).replace(/\n+/g, ' ').replace(/\s+/g, ' ').replace(/^[-–—:;,.\s]+/, '').trim();
+    if(!s) return { tam: tams[0], rs: [] };
+    var frases = s.match(/[^.!?]+[.!?]*/g) || [s];
+    for(var i = 0; i < tams.length; i++){
+      ctx.font = fuente(peso, tams[i], fam);
+      var acc = '';
+      for(var j = 0; j < frases.length; j++){
+        var prueba = limpio(acc + ' ' + frases[j]);
+        if(renglones(ctx, prueba, ancho).length <= maxR) acc = prueba; else break;
+      }
+      if(acc) return { tam: tams[i], rs: renglones(ctx, acc, ancho) };
+    }
+    return ajustar(ctx, s, ancho, tams, maxR, peso, fam);
+  }
+
+  function lienzo(w, h){ var c = document.createElement('canvas'); c.width = w; c.height = h; return { c: c, x: c.getContext('2d') }; }
+  function espaciar(ctx, px){ try{ ctx.letterSpacing = px + 'px'; }catch(e){} }
+  // Texto con opciones: peso, tamaño, familia, color, espaciado, inclinación (cursiva deportiva), alineación y sombra suave.
+  function texto(ctx, s, x, y, o){
+    ctx.save();
+    ctx.font = fuente(o.peso, o.tam, o.fam); espaciar(ctx, o.esp || 0);
+    ctx.fillStyle = o.color || '#ffffff'; ctx.textBaseline = 'top'; ctx.textAlign = o.alinear || 'left';
+    if(o.sombra){ ctx.shadowColor = 'rgba(0,0,0,' + o.sombra + ')'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 2; }
+    if(o.skew){ ctx.translate(x, y + o.tam); ctx.transform(1, 0, -o.skew, 1, 0, 0); ctx.fillText(s, 0, -o.tam); }
+    else ctx.fillText(s, x, y);
+    ctx.restore();
+  }
+  function ancho(ctx, s, peso, tam, fam, esp){ ctx.save(); ctx.font = fuente(peso, tam, fam); espaciar(ctx, esp || 0); var w = ctx.measureText(s).width; ctx.restore(); return w; }
+  function altoMay(ctx, s, peso, tam, fam){
+    ctx.save(); ctx.font = fuente(peso, tam, fam);
+    var m = ctx.measureText(s), a = m && m.actualBoundingBoxAscent;
+    ctx.restore();
+    return a > 0 ? a : tam * (fam === FUENTE_PRECIO ? 0.7 : 0.727);
+  }
+  // Ajusta un texto con espaciado entre letras (ajustar() mide sin espaciado).
+  function ajustarEsp(ctx, s, w, tams, maxR, peso, fam, esp){ ctx.save(); espaciar(ctx, esp || 0); var r = ajustar(ctx, s, w, tams, maxR, peso, fam); ctx.restore(); return r; }
+  function poligono(ctx, pts, r){
+    var n = pts.length; ctx.beginPath();
+    var m0 = [(pts[0][0] + pts[n - 1][0]) / 2, (pts[0][1] + pts[n - 1][1]) / 2];
+    ctx.moveTo(m0[0], m0[1]);
+    for(var i = 0; i < n; i++){ var a = pts[i], b = pts[(i + 1) % n]; ctx.arcTo(a[0], a[1], b[0], b[1], r); }
+    ctx.closePath();
+  }
+  // Paralelogramo inclinado (etiqueta deportiva).
+  function etiqueta(ctx, x, y, w, h, sk, r){ poligono(ctx, [[x + sk, y], [x + w, y], [x + w - sk, y + h], [x, y + h]], r || 0); }
+  function pin(ctx, x, y, s, color){
+    var r = s * 0.36, cx = x + r, cy = y + r;
+    ctx.save(); ctx.beginPath(); ctx.moveTo(cx, y + s);
+    ctx.bezierCurveTo(cx - r * 0.3, y + s * 0.76, cx - r, cy + r * 0.62, cx - r, cy);
+    ctx.arc(cx, cy, r, Math.PI, 0);
+    ctx.bezierCurveTo(cx + r, cy + r * 0.62, cx + r * 0.3, y + s * 0.76, cx, y + s);
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.4, 0, 2 * Math.PI); ctx.fill();
+    ctx.restore();
+  }
+  // Degradé suave (sin cortes) de y0 a y1, del alfa a0 al a1.
+  function degrade(ctx, y0, y1, a0, a1, rgb){
+    var g = ctx.createLinearGradient(0, y0, 0, y1);
+    for(var k = 0; k <= 10; k++){ var t = k / 10, e = t * t * (3 - 2 * t); g.addColorStop(t, 'rgba(' + (rgb || '10,7,12') + ',' + (a0 + (a1 - a0) * e).toFixed(3) + ')'); }
+    ctx.fillStyle = g; ctx.fillRect(0, Math.min(y0, y1), ANCHO, Math.abs(y1 - y0) + 1);
+  }
+  // Luminosidad promedio (0 oscuro, 1 claro) de una franja ya dibujada: decide cuánto oscurecer para que el texto se lea.
+  function luz(ctx, y, h){
+    try{
+      var d = ctx.getImageData(0, Math.max(0, Math.round(y)), ANCHO, Math.max(1, Math.round(h))).data, s = 0, n = 0;
+      for(var i = 0; i < d.length; i += 4 * 29){ s += (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255; n++; }
+      return n ? s / n : 0.5;
+    }catch(e){ return 0.5; }
+  }
+  // Líneas de luz fucsia en el borde de abajo.
+  function lineasLuz(ctx, W, H, rectas){
+    var ls = rectas
+      ? [[-60, H - 30, W + 60, H - 250, 5, 0.95], [-60, H + 40, W + 60, H - 150, 3, 0.7], [200, H + 40, W + 60, H - 60, 2, 0.5]]
+      : [[-60, H - 120, 330, H - 10, 720, H - 210, W + 60, H - 300, 4, 0.95], [-60, H - 40, 380, H - 170, 760, H - 30, W + 60, H - 150, 2.5, 0.7], [-60, H + 20, 420, H - 90, 820, H - 10, W + 60, H - 70, 2, 0.5]];
+    ctx.save();
+    ls.forEach(function(l){
+      var a = l[l.length - 1], lw = l[l.length - 2];
+      var g = ctx.createLinearGradient(0, 0, W, 0);
+      g.addColorStop(0, 'rgba(232,11,94,0)'); g.addColorStop(0.35, 'rgba(255,61,134,' + a + ')'); g.addColorStop(0.75, 'rgba(232,11,94,' + a + ')'); g.addColorStop(1, 'rgba(232,11,94,0)');
+      ctx.beginPath(); ctx.moveTo(l[0], l[1]);
+      if(rectas) ctx.lineTo(l[2], l[3]); else ctx.bezierCurveTo(l[2], l[3], l[4], l[5], l[6], l[7]);
+      ctx.strokeStyle = g; ctx.lineWidth = lw; ctx.shadowColor = 'rgba(232,11,94,.9)'; ctx.shadowBlur = 16; ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  // Coloca la foto: a pantalla completa cuando se puede; si no, centrada y con una extensión desenfocada de la misma foto.
+  function ponerFoto(ctx, img, r, sub, perfil, zona){
+    var W = ANCHO, H = 1920;
+    var sFit = W / r.w, sCover = Math.max(W / r.w, H / r.h);
+    var zoom = sub.liso ? perfil.zoom : Math.max(perfil.zoom, 1.67);
+    var s = Math.max(sFit, Math.min(sCover, sFit * zoom));
+    if(sub.liso){
+      if(sub.w * s > W * 0.94) s = Math.max(sFit, W * 0.94 / sub.w);           // el producto entero a lo ancho
+      var libre = (zona.b + 150) - (zona.a - 40);                                 // que el texto no lo tape
+      if(sub.h * s > libre) s = Math.max(sFit * 0.86, Math.min(s, libre / sub.h));
+    }
+    var dw = r.w * s, dh = r.h * s;
+    var cx = (sub.x + sub.w / 2 - r.x) * s, cy = (sub.y + sub.h / 2 - r.y) * s, yc = (zona.a + zona.b) / 2;
+    var dx = dw >= W ? Math.min(0, Math.max(W - dw, W / 2 - cx)) : (W - dw) / 2;
+    var dy = dh >= H ? Math.min(0, Math.max(H - dh, yc - cy)) : Math.min(H - dh, Math.max(0, yc - cy));
+    ctx.imageSmoothingEnabled = true; try{ ctx.imageSmoothingQuality = 'high'; }catch(e){}
+    var cubre = dx <= 0.5 && dy <= 0.5 && dx + dw >= W - 0.5 && dy + dh >= H - 0.5;
+    if(cubre){ ctx.drawImage(img, r.x, r.y, r.w, r.h, dx, dy, dw, dh); return; }
+    // Fondo: la misma foto muy desenfocada (se achica y se vuelve a agrandar en pasos, funciona en todos los celulares).
+    var sc = Math.max(W / r.w, H / r.h), cw = W / sc, ch = H / sc, cx0 = r.x + (r.w - cw) / 2, cy0 = r.y + (r.h - ch) / 2;
+    var a = lienzo(12, 21), b = lienzo(54, 96), c2 = lienzo(216, 384);
+    [a, b, c2].forEach(function(l){ l.x.imageSmoothingEnabled = true; try{ l.x.imageSmoothingQuality = 'high'; }catch(e){} });
+    a.x.drawImage(img, cx0, cy0, cw, ch, 0, 0, 12, 21);
+    b.x.drawImage(a.c, 0, 0, 54, 96); c2.x.drawImage(b.c, 0, 0, 216, 384);
+    ctx.drawImage(c2.c, 0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fillRect(0, 0, W, H);
+    a.c.width = b.c.width = c2.c.width = 0;
+    // La foto nítida encima, con los bordes fundidos con el fondo (sin marco ni recuadro).
+    var o = lienzo(W, H), F = 110, g;
+    o.x.imageSmoothingEnabled = true; try{ o.x.imageSmoothingQuality = 'high'; }catch(e){}
+    o.x.drawImage(img, r.x, r.y, r.w, r.h, dx, dy, dw, dh);
+    o.x.globalCompositeOperation = 'destination-out';
+    function borra(x0, y0, x1, y1, rx, ry, rw, rh){ g = o.x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); o.x.fillStyle = g; o.x.fillRect(rx, ry, rw, rh); }
+    if(dy > 0.5) borra(0, dy, 0, dy + F, 0, dy - 1, W, F + 1);
+    if(dy + dh < H - 0.5) borra(0, dy + dh, 0, dy + dh - F, 0, dy + dh - F, W, F + 1);
+    if(dx > 0.5) borra(dx, 0, dx + F, 0, dx - 1, 0, F + 1, H);
+    if(dx + dw < W - 0.5) borra(dx + dw, 0, dx + dw - F, 0, dx + dw - F, 0, F + 1, H);
+    ctx.drawImage(o.c, 0, 0); o.c.width = 0;
+  }
+
+  // ---------- Los tres estilos ----------
+  // Cada estilo dibuja su encabezado y su bloque de abajo. bloque(..., dib=false) solo mide el alto.
+  var M_H = 64, SEGURO_ARRIBA = 210, PISO_H = 1920 - 250;
+
+  function datosHistoria(it){
+    var t = partes(it), p = it.p;
+    return {
+      titulo: tituloLindo(it.pub.titulo || p.titulo),
+      desc: String(t.descripcion || ''),
+      talles: limpio(p.talles),
+      precio: Number(p.precio) || 0,
+      antes: (Number(p.precio_antes) || 0) > (Number(p.precio) || 0) ? Number(p.precio_antes) : 0,
+      nombre: limpio(sinEmojis(nombreTienda())),
+      local: numLocal()
+    };
+  }
+  function numeroPrecio(n){ return pesos(n).replace(/^\$/, ''); }
+  // Logo de la Feria arriba a la derecha (sutil, con su archivo original).
+  function logoArriba(ctx, logoFeria, w){
+    if(!logoFeria) return 0;
+    var a = (logoFeria.naturalWidth || 3) / (logoFeria.naturalHeight || 1), h = w / a;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 16;
+    ctx.drawImage(logoFeria, ANCHO - M_H - w + 8, SEGURO_ARRIBA - 14, w, h);
+    ctx.restore();
+    return w;
+  }
+  function antesTxt(d){ return d.antes ? 'Antes $' + numeroPrecio(d.antes) : ''; }
+  function tachado(ctx, s, x, y, o, color){
+    texto(ctx, s, x, y, o);
+    var w = ancho(ctx, s, o.peso, o.tam, o.fam, o.esp), wn = ancho(ctx, '$' + s.split('$')[1], o.peso, o.tam, o.fam, o.esp);
+    ctx.save(); ctx.fillStyle = color; ctx.fillRect(x + w - wn - 2, y + o.tam * 0.52, wn + 4, Math.max(3, o.tam * 0.09)); ctx.restore();
+  }
+
+  var DISENO_H = {
+    // 1) Impacto Comercial: como la referencia. Letra negrita en cursiva, precio enorme en etiqueta fucsia inclinada.
+    impacto: {
+      lineas: true,
+      cabecera: function(ctx, d, lf, lz){
+        var M = M_H, sk = 0.2, wl = logoArriba(ctx, lf, 300), xN = M + 34, wN = ANCHO - xN - (wl ? wl + 40 : M);
+        var n = ajustar(ctx, d.nombre.toUpperCase(), wN - 20, [78, 72, 66, 60, 54, 48], 2, 900), lh = Math.round(n.tam * 1.0);
+        var y = SEGURO_ARRIBA, hN = n.rs.length * lh;
+        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 10; ctx.fillStyle = HF.fucsia;
+        etiqueta(ctx, M, y + 6, 14, hN - 12, hN * 0.2, 2); ctx.fill(); ctx.restore();
+        for(var i = 0; i < n.rs.length; i++) texto(ctx, n.rs[i], xN, y + i * lh, { peso: 900, tam: n.tam, skew: sk, esp: -0.5, sombra: 0.25 + 0.3 * lz });
+        y += hN + 16;
+        var s = 'Local ' + d.local + ' · Feria del Litoral', tp = 31, wp = ancho(ctx, s, 500, tp) + 44;
+        ctx.save(); caja(ctx, M + 6, y, wp, 60, 16); ctx.fillStyle = 'rgba(16,12,20,.62)'; ctx.fill(); ctx.restore();
+        texto(ctx, s, M + 28, y + 13, { peso: 500, tam: tp });
+        return y + 60;
+      },
+      bloque: function(ctx, d, y0, dib, lz){
+        var M = M_H, CW = ANCHO - 2 * M, y = y0, i, sk = 0.2;
+        // Título (2 renglones) con barra fucsia
+        var t = ajustar(ctx, d.titulo, CW - 60, [58, 54, 50, 46, 42], 2, 700), lh = Math.round(t.tam * 1.12), hT = t.rs.length * lh;
+        if(dib){
+          ctx.save(); ctx.fillStyle = HF.fucsia; etiqueta(ctx, M, y + 4, 12, hT - 8, (hT - 8) * 0.2, 2); ctx.fill(); ctx.restore();
+          for(i = 0; i < t.rs.length; i++) texto(ctx, t.rs[i], M + 40, y + i * lh, { peso: 700, tam: t.tam, skew: sk, sombra: 0.3 + 0.3 * lz });
+        }
+        y += hT;
+        if(d.talles){
+          y += 14;
+          var tl = ajustar(ctx, 'Talles: ' + d.talles, CW - 40, [30, 28, 26], 1, 600);
+          if(dib) texto(ctx, tl.rs[0], M + 40, y, { peso: 600, tam: tl.tam, color: 'rgba(255,255,255,.86)', sombra: 0.3 });
+          y += tl.tam + 4;
+        }
+        y += 38;
+        // Precio: lo más grande de la historia, en etiqueta fucsia inclinada con degradé
+        var num = '$' + numeroPrecio(d.precio), tp = 210;
+        while(tp > 90 && ancho(ctx, num, 900, tp, null, -tp * 0.03) + tp * 0.2 > CW - 120) tp -= 6;
+        var cap = altoMay(ctx, '0', 900, tp), padY = Math.round(tp * 0.2), hE = Math.round(cap + 2 * padY), wTx = ancho(ctx, num, 900, tp, null, -tp * 0.03);
+        var wE = Math.min(CW + 24, wTx + 150), sE = hE * 0.16;
+        var a = antesTxt(d);
+        if(a){
+          if(dib) tachado(ctx, a, M + 14, y, { peso: 600, tam: 32, color: 'rgba(255,255,255,.85)', sombra: 0.35 }, HF.fucsia);
+          y += 32 + 16;
+        }
+        if(dib){
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
+          var g = ctx.createLinearGradient(M - 12, 0, M - 12 + wE, 0);
+          g.addColorStop(0, HF.fucsiaOsc); g.addColorStop(0.18, HF.fucsia); g.addColorStop(0.7, HF.fucsiaClaro); g.addColorStop(1, HF.fucsia);
+          etiqueta(ctx, M - 12, y, wE, hE, sE, 12); ctx.fillStyle = g; ctx.fill();
+          ctx.shadowColor = 'transparent';
+          // brillo arriba
+          var g2 = ctx.createLinearGradient(0, y, 0, y + hE);
+          g2.addColorStop(0, 'rgba(255,255,255,.22)'); g2.addColorStop(0.45, 'rgba(255,255,255,0)'); g2.addColorStop(1, 'rgba(0,0,0,.12)');
+          etiqueta(ctx, M - 12, y, wE, hE, sE, 12); ctx.fillStyle = g2; ctx.fill();
+          ctx.restore();
+          ctx.save(); ctx.font = fuente(900, tp); espaciar(ctx, -tp * 0.03); ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'alphabetic';
+          ctx.shadowColor = 'rgba(90,0,30,.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+          var xb = M - 12 + (wE - wTx) / 2 + sE * 0.3, yb = y + padY + cap;
+          ctx.translate(xb, yb); ctx.transform(1, 0, -sk, 1, 0, 0); ctx.fillText(num, 0, 0); ctx.restore();
+        }
+        y += hE + 44;
+        // Encontralo en el [Local N]
+        var tc = 40, s1 = 'Encontralo en el', s2 = 'Local ' + d.local, w1 = ancho(ctx, s1, 600, tc), w2 = ancho(ctx, s2, 700, 44), hT2 = 70;
+        if(dib){
+          pin(ctx, M + 4, y + 10, 50, HF.fucsia);
+          texto(ctx, s1, M + 56, y + (hT2 - tc) / 2 - 2, { peso: 600, tam: tc, skew: sk, sombra: 0.35 });
+          var xt = M + 56 + w1 + 22;
+          ctx.save(); etiqueta(ctx, xt, y, w2 + 56, hT2, hT2 * 0.2, 10); ctx.fillStyle = 'rgba(16,12,20,.72)'; ctx.fill();
+          ctx.lineWidth = 4; ctx.strokeStyle = HF.fucsia; ctx.stroke(); ctx.restore();
+          texto(ctx, s2, xt + 28 + hT2 * 0.1, y + (hT2 - 44) / 2 - 2, { peso: 700, tam: 44 });
+        }
+        y += hT2;
+        return y;
+      }
+    },
+    // 2) Premium Editorial: letra recta y fina, mucho aire, el fucsia solo como detalle.
+    premium: {
+      lineas: false,
+      cabecera: function(ctx, d, lf, lz){
+        var M = M_H + 8, wl = logoArriba(ctx, lf, 250), xN = M + 26, wN = ANCHO - xN - (wl ? wl + 50 : M);
+        var n = ajustarEsp(ctx, d.nombre.toUpperCase(), wN, [44, 40, 36, 33, 30], 2, 700, null, 6), lh = Math.round(n.tam * 1.16);
+        var y = SEGURO_ARRIBA + 4, hN = n.rs.length * lh;
+        for(var i = 0; i < n.rs.length; i++) texto(ctx, n.rs[i], xN, y + i * lh, { peso: 700, tam: n.tam, esp: 6, sombra: 0.2 + 0.3 * lz });
+        var s = 'Local ' + d.local + ' · Feria del Litoral', yS = y + hN + 12;
+        texto(ctx, s, xN, yS, { peso: 400, tam: 29, esp: 1, color: 'rgba(255,255,255,.88)', sombra: 0.2 + 0.3 * lz });
+        ctx.save(); ctx.fillStyle = HF.fucsia; ctx.fillRect(M, y + 4, 5, yS + 29 - y - 2); ctx.restore();
+        return yS + 34;
+      },
+      bloque: function(ctx, d, y0, dib, lz){
+        var M = M_H + 8, CW = ANCHO - 2 * M, y = y0, i;
+        if(dib){ ctx.save(); ctx.fillStyle = HF.fucsia; ctx.fillRect(M, y, 64, 5); ctx.restore(); }
+        y += 5 + 30;
+        var t = ajustar(ctx, d.titulo, CW, [54, 50, 46, 42, 40], 2, 600), lh = Math.round(t.tam * 1.15);
+        for(i = 0; i < t.rs.length; i++) if(dib) texto(ctx, t.rs[i], M, y + i * lh, { peso: 600, tam: t.tam, sombra: 0.25 + 0.3 * lz });
+        y += t.rs.length * lh + 14;
+        var ds = descCorta(ctx, d.desc, CW, [31, 30, 29, 28], 400, 2), lhD = Math.round(ds.tam * 1.42);
+        for(i = 0; i < ds.rs.length; i++) if(dib) texto(ctx, ds.rs[i], M, y + i * lhD, { peso: 400, tam: ds.tam, color: 'rgba(255,255,255,.86)', sombra: 0.3 + 0.3 * lz });
+        y += ds.rs.length * lhD;
+        if(d.talles){
+          y += 12;
+          var tl = ajustarEsp(ctx, ('Talles ' + d.talles).toUpperCase(), CW, [24, 22], 1, 500, null, 3);
+          if(dib) texto(ctx, tl.rs[0], M, y, { peso: 500, tam: tl.tam, esp: 3, color: 'rgba(255,255,255,.78)', sombra: 0.3 });
+          y += tl.tam + 4;
+        }
+        y += 38;
+        // Precio grande y limpio: «$» chico arriba, números grandes
+        var num = numeroPrecio(d.precio), tp = 176;
+        while(tp > 80 && ancho(ctx, num, 800, tp, null, -tp * 0.035) + tp * 0.5 > CW * 0.86) tp -= 6;
+        var cap = altoMay(ctx, '0', 800, tp), ts = Math.round(tp * 0.42), capS = altoMay(ctx, '$', 600, ts);
+        if(dib){
+          ctx.save(); ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = 'rgba(0,0,0,' + (0.25 + 0.3 * lz) + ')'; ctx.shadowBlur = 16;
+          ctx.font = fuente(600, ts); var wS = ctx.measureText('$').width; ctx.fillText('$', M, y + capS);
+          ctx.font = fuente(800, tp); espaciar(ctx, -tp * 0.035); ctx.fillText(num, M + wS + tp * 0.06, y + cap);
+          var wN2 = ctx.measureText(num).width; ctx.restore();
+          var a = antesTxt(d), xa = M + wS + tp * 0.06 + wN2 + 30;
+          if(a && xa + ancho(ctx, a, 400, 30) <= ANCHO - M) tachado(ctx, a, xa, y + cap - 32, { peso: 400, tam: 30, color: 'rgba(255,255,255,.75)' }, HF.fucsia);
+          else if(a) tachado(ctx, a, M, y + cap + 18, { peso: 400, tam: 30, color: 'rgba(255,255,255,.75)' }, HF.fucsia);
+        }
+        y += cap + (d.antes ? 60 : 0) + 46;
+        // Llamada a la acción discreta
+        if(dib){
+          pin(ctx, M, y, 36, HF.fucsia);
+          texto(ctx, 'Encontralo en el local ' + d.local, M + 42, y + 3, { peso: 500, tam: 31, esp: 0.5, sombra: 0.3 });
+        }
+        y += 40;
+        return y;
+      }
+    },
+    // 3) Urban: condensada y deportiva, cursiva marcada, franjas fucsia de velocidad.
+    urban: {
+      lineas: 'rectas',
+      cabecera: function(ctx, d, lf, lz){
+        var M = M_H, sk = 0.24, wl = logoArriba(ctx, lf, 280), wN = ANCHO - M - (wl ? wl + 40 : M) - 20;
+        var n = ajustarEsp(ctx, d.nombre.toUpperCase(), wN, [112, 100, 90, 80, 72, 64], 2, 400, FUENTE_PRECIO, 1), lh = Math.round(n.tam * 0.92);
+        var y = SEGURO_ARRIBA - 4;
+        for(var i = 0; i < n.rs.length; i++) texto(ctx, n.rs[i], M, y + i * lh, { peso: 400, tam: n.tam, fam: FUENTE_PRECIO, esp: 1, skew: sk, sombra: 0.25 + 0.3 * lz });
+        y += n.rs.length * lh + 12;
+        var s = ('Local ' + d.local + ' · Feria del Litoral').toUpperCase(), ts = 24, ws = ancho(ctx, s, 800, ts, null, 3);
+        ctx.save(); ctx.fillStyle = HF.fucsia; etiqueta(ctx, M - 4, y, ws + 48, 50, 10, 4); ctx.fill(); ctx.restore();
+        texto(ctx, s, M + 20, y + 13, { peso: 800, tam: ts, esp: 3 });
+        return y + 50;
+      },
+      bloque: function(ctx, d, y0, dib, lz){
+        var M = M_H, CW = ANCHO - 2 * M, y = y0, i, sk = 0.24;
+        // franjas de velocidad
+        if(dib){ ctx.save(); ctx.fillStyle = HF.fucsia; for(i = 0; i < 3; i++){ etiqueta(ctx, M + i * 34, y, 22, 40, 10, 0); ctx.fill(); } ctx.restore(); }
+        y += 40 + 18;
+        var t = ajustarEsp(ctx, d.titulo.toUpperCase(), CW - 30, [104, 96, 88, 80, 72, 66], 2, 400, FUENTE_PRECIO, 1), lh = Math.round(t.tam * 0.94);
+        for(i = 0; i < t.rs.length; i++) if(dib) texto(ctx, t.rs[i], M, y + i * lh, { peso: 400, tam: t.tam, fam: FUENTE_PRECIO, esp: 1, skew: sk, sombra: 0.3 + 0.3 * lz });
+        y += t.rs.length * lh;
+        if(d.talles){
+          y += 12;
+          var tl = ajustarEsp(ctx, ('Talles: ' + d.talles).toUpperCase(), CW, [26, 24, 22], 1, 700, null, 2);
+          if(dib) texto(ctx, tl.rs[0], M + 4, y, { peso: 700, tam: tl.tam, esp: 2, color: 'rgba(255,255,255,.86)', sombra: 0.3 });
+          y += tl.tam + 4;
+        }
+        y += 30;
+        var a = antesTxt(d);
+        if(a){ if(dib) tachado(ctx, a.toUpperCase(), M + 6, y, { peso: 700, tam: 30, esp: 1, color: 'rgba(255,255,255,.85)', sombra: 0.35 }, HF.fucsia); y += 30 + 12; }
+        // Precio en letra condensada gigante, con sombra fucsia corrida
+        var num = '$' + numeroPrecio(d.precio), tp = 300;
+        while(tp > 120 && ancho(ctx, num, 400, tp, FUENTE_PRECIO, 2) + tp * 0.3 > CW) tp -= 8;
+        var cap = altoMay(ctx, '0', 400, tp, FUENTE_PRECIO);
+        if(dib){
+          [[HF.fucsia, 10, 8], ['#ffffff', 0, 0]].forEach(function(c){
+            ctx.save(); ctx.font = fuente(400, tp, FUENTE_PRECIO); espaciar(ctx, 2); ctx.fillStyle = c[0]; ctx.textBaseline = 'alphabetic';
+            if(!c[1]){ ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 12; }
+            ctx.translate(M + c[1] + cap * sk, y + cap + c[2]); ctx.transform(1, 0, -sk, 1, 0, 0); ctx.fillText(num, 0, 0); ctx.restore();
+          });
+        }
+        y += cap + 8 + 44;
+        // Llamada a la acción
+        var tc = 30, s = ('Encontralo en el local ' + d.local).toUpperCase();
+        if(dib){
+          ctx.save(); ctx.fillStyle = HF.fucsia; etiqueta(ctx, M, y + 2, 34, 36, 10, 0); ctx.fill(); ctx.restore();
+          texto(ctx, s, M + 52, y + 5, { peso: 800, tam: tc, esp: 3, skew: 0.12, sombra: 0.35 });
+        }
+        y += 40;
+        return y;
+      }
+    }
+  };
+
+  function dibujarHistoria(it, img, logoFeria, estilo){
+    var W = ANCHO, H = 1920;
+    var D = DISENO_H[estilo] || DISENO_H.impacto;
     var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
     if(!ctx) return Promise.reject(new Error('canvas'));
     cv.width = W; cv.height = H;
     ctx.textBaseline = 'top'; ctx.textAlign = 'left';
-    var t = partes(it), p = it.p, precio = Number(p.precio) || 0, antes = Number(p.precio_antes) || 0;
-    var titulo = (limpio(it.pub.titulo) || limpio(p.titulo)).toUpperCase();
-    var desc = String(t.descripcion || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-    var talles = limpio(p.talles);
-    var cta = limpio(t.cta) || CTA_BASE;
-    var nombre = nombreTienda(), local = numLocal();
-    function espaciado(v){ try{ ctx.letterSpacing = v; }catch(e){} }
-
-    // --- Medidas del bloque de texto (de abajo hacia arriba) ---
-    var piso = logoFeria ? H - 250 : H - 120;
-    var tit = ajustar(ctx, titulo, CW, [96, 88, 80, 72, 66, 60, 56], 3, 900);
-    var lhT = Math.round(tit.tam * 1.02), hTit = tit.rs.length * lhT;
-    var tP = 112, txtP = pesos(precio);
-    ctx.font = fuente(900, tP);
-    while(tP > 64 && ctx.measureText(txtP).width > CW * 0.62){ tP -= 6; ctx.font = fuente(900, tP); }
-    var wP = ctx.measureText(txtP).width, hPill = Math.round(tP * 1.28), wPill = wP + 76;
-    var txtA = antes > precio ? 'Antes ' + pesos(antes) : '';
-    var ctaR = ajustar(ctx, cta, CW, [38, 34, 32], 2, 700), lhC = Math.round(ctaR.tam * 1.25), hCta = ctaR.rs.length * lhC;
-    var hTal = talles ? 44 + 22 : 0;
-    var fijo = 12 + 36 + hTit + 34 + hTal + 40 + hPill + 36 + hCta;
-    var tamsD = [38, 36, 34, 32, 30, 28], dsc = null, lhD = 0, hDesc = 0, j;
-    for(j = 0; j < tamsD.length; j++){
-      ctx.font = fuente(500, tamsD[j]);
-      var rs = desc ? renglones(ctx, desc, CW) : [];
-      lhD = Math.round(tamsD[j] * 1.34); hDesc = rs.length * lhD;
-      dsc = { tam: tamsD[j], rs: rs };
-      if(piso - fijo - hDesc >= 760) break;
-    }
-    var maxDesc = Math.max(0, piso - fijo - 360);
-    if(hDesc > maxDesc){
-      var n = Math.max(1, Math.floor(maxDesc / lhD));
-      ctx.font = fuente(500, dsc.tam);
-      var ult = dsc.rs[n - 1] || '';
-      while(ult && ctx.measureText(ult + '…').width > CW){ var g = grafemas(ult); g.pop(); ult = g.join('').replace(/\s+$/, ''); }
-      dsc.rs = dsc.rs.slice(0, n); dsc.rs[n - 1] = ult + '…'; hDesc = n * lhD;
-    }
-    var arriba = piso - fijo - hDesc;
-
-    // --- Fondo y foto a sangre ---
+    var d = datosHistoria(it);
+    var alto = D.bloque(ctx, d, 0, false, 0.5), arriba = PISO_H - alto;
+    var r = recorteUtil(img), sub = sujetoDe(img, r), perfil = perfilProducto(it.p);
     ctx.fillStyle = HF.tinta; ctx.fillRect(0, 0, W, H);
-    var Hf = Math.min(H, Math.max(1120, arriba + 420));
-    var r = recorteUtil(img), esc = Math.max(W / r.w, Hf / r.h);
-    var sw = W / esc, sh = Hf / esc, sx = r.x + (r.w - sw) / 2, sy = r.y + (r.h - sh) * 0.42;
-    ctx.imageSmoothingEnabled = true; try{ ctx.imageSmoothingQuality = 'high'; }catch(e){}
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, Hf);
-
-    // Degradé de arriba (para el nombre del local) y de abajo (para el texto)
-    var gA = ctx.createLinearGradient(0, 0, 0, 440);
-    gA.addColorStop(0, 'rgba(20,12,24,.82)'); gA.addColorStop(1, 'rgba(20,12,24,0)');
-    ctx.fillStyle = gA; ctx.fillRect(0, 0, W, 440);
-    var g0 = Math.max(0, arriba - 460);
-    var gB = ctx.createLinearGradient(0, g0, 0, Hf);
-    gB.addColorStop(0, 'rgba(28,20,32,0)'); gB.addColorStop(0.45, 'rgba(28,20,32,.78)'); gB.addColorStop(0.8, 'rgba(28,20,32,.95)'); gB.addColorStop(1, HF.tinta);
-    ctx.fillStyle = gB; ctx.fillRect(0, g0, W, Hf - g0 + 1);
-    var gR = ctx.createRadialGradient(0, H, 0, 0, H, 980);
-    gR.addColorStop(0, 'rgba(232,11,94,.42)'); gR.addColorStop(1, 'rgba(232,11,94,0)');
-    ctx.fillStyle = gR; ctx.fillRect(0, H - 980, W, 980);
-
-    // --- Encabezado: logo del local, nombre y número ---
-    var L = 112, ly = 92, xT = M + L + 26, wT = W - xT - M;
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18;
-    ctx.beginPath(); ctx.arc(M + L / 2, ly + L / 2, L / 2, 0, 2 * Math.PI); ctx.fillStyle = '#ffffff'; ctx.fill();
-    ctx.restore();
-    ctx.save(); ctx.beginPath(); ctx.arc(M + L / 2, ly + L / 2, L / 2 - 2, 0, 2 * Math.PI); ctx.clip();
-    if(logo){
-      var la = (logo.naturalWidth || 1) / (logo.naturalHeight || 1), lw = L - 14, lh = L - 14;
-      if(la > 1) lh = lw / la; else lw = lh * la;
-      ctx.drawImage(logo, M + (L - lw) / 2, ly + (L - lh) / 2, lw, lh);
-    } else {
-      ctx.fillStyle = HF.fucsia; ctx.font = fuente(900, Math.round(L * 0.44)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(String(local), M + L / 2, ly + L / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    }
-    ctx.restore();
-    var nom = ajustar(ctx, nombre, wT, [50, 46, 42, 38], 2, 800), lhN = Math.round(nom.tam * 1.12);
-    var hN = nom.rs.length * lhN + 10 + 28, ny = ly + (L - hN) / 2;
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 14;
-    ctx.fillStyle = '#ffffff'; ctx.font = fuente(800, nom.tam);
-    for(i = 0; i < nom.rs.length; i++) ctx.fillText(nom.rs[i], xT, ny + i * lhN);
-    ctx.fillStyle = HF.amarillo; ctx.font = fuente(700, 26); espaciado('3px');
-    ctx.fillText(('Local ' + local + ' · Feria del Litoral').toUpperCase(), xT, ny + nom.rs.length * lhN + 10);
-    espaciado('0px'); ctx.restore();
-
-    // --- Bloque de texto sobre la foto ---
-    var y = arriba;
-    ctx.fillStyle = HF.amarillo; caja(ctx, M, y, 96, 12, 6); ctx.fill();
-    y += 12 + 36;
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 20;
-    ctx.fillStyle = '#ffffff'; ctx.font = fuente(900, tit.tam); espaciado('-1px');
-    for(i = 0; i < tit.rs.length; i++) ctx.fillText(tit.rs[i], M - 3, y + i * lhT);
-    espaciado('0px'); ctx.restore();
-    y += hTit + 34;
-    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = fuente(500, dsc.tam);
-    for(i = 0; i < dsc.rs.length; i++) ctx.fillText(dsc.rs[i], M, y + i * lhD);
-    y += hDesc;
-    if(talles){
-      y += 22; ctx.fillStyle = HF.amarillo; ctx.font = fuente(700, 34);
-      var tl = ajustar(ctx, 'Talles: ' + talles, CW, [34, 30, 28], 1, 700);
-      ctx.font = fuente(700, tl.tam); ctx.fillText(tl.rs[0], M, y); y += 44;
-    }
-    y += 40;
-
-    // Precio: etiqueta fucsia apenas inclinada, como un sticker
-    ctx.save();
-    ctx.translate(M + wPill / 2, y + hPill / 2); ctx.rotate(-2.5 * Math.PI / 180);
-    ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
-    caja(ctx, -wPill / 2, -hPill / 2, wPill, hPill, 26); ctx.fillStyle = HF.fucsia; ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.fillStyle = '#ffffff'; ctx.font = fuente(900, tP); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; espaciado('-1px');
-    ctx.fillText(txtP, 0, 4); espaciado('0px');
-    ctx.restore();
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    if(txtA){
-      ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = fuente(600, 32);
-      var xa = M + wPill + 34, ya = y + hPill / 2 - 18, wa = ctx.measureText(txtA).width;
-      if(xa + wa <= W - M){
-        ctx.fillText(txtA, xa, ya);
-        var wn = ctx.measureText(pesos(antes)).width;
-        ctx.fillStyle = HF.fucsia; ctx.fillRect(xa + wa - wn - 2, ya + 15, wn + 4, 4);
-      }
-    }
-    y += hPill + 36;
-    ctx.fillStyle = '#ffffff'; ctx.font = fuente(700, ctaR.tam);
-    for(i = 0; i < ctaR.rs.length; i++) ctx.fillText(ctaR.rs[i], M, y + i * lhC);
-
-    // --- Firma: logo de la Feria abajo ---
-    if(logoFeria){
-      var fa = (logoFeria.naturalWidth || 3) / (logoFeria.naturalHeight || 1), fw = 380, fh = fw / fa;
-      ctx.drawImage(logoFeria, (W - fw) / 2, H - 70 - fh, fw, fh);
-    }
-
+    ponerFoto(ctx, img, r, sub, perfil, { a: SEGURO_ARRIBA + 230, b: arriba });
+    // Contraste según la foto: cuanto más clara la zona del texto, más se oscurece el degradé.
+    var lzA = luz(ctx, 0, SEGURO_ARRIBA + 220), lzB = luz(ctx, arriba - 40, PISO_H - arriba + 40);
+    degrade(ctx, 0, SEGURO_ARRIBA + 330, 0.42 + 0.36 * lzA, 0);
+    var k1 = Math.min(0.9, 0.5 + 0.38 * lzB), k2 = Math.min(0.94, k1 + 0.14);
+    degrade(ctx, arriba - 460, arriba + 40, 0, k1);
+    degrade(ctx, arriba + 40, H, k1, k2);
+    if(D.lineas) lineasLuz(ctx, W, H, D.lineas === 'rectas');
+    D.cabecera(ctx, d, logoFeria, lzA);
+    D.bloque(ctx, d, arriba, true, lzB);
     return new Promise(function(res, rej){
-      cv.toBlob(function(b){ cv.width = 0; cv.height = 0; if(b) res(b); else rej(new Error('png')); }, 'image/jpeg', 0.92);
+      cv.toBlob(function(b){ cv.width = 0; cv.height = 0; if(b) res(b); else rej(new Error('jpg')); }, 'image/jpeg', 0.95);
     });
   }
-  function imagenIG(it, fmt){
-    var k = it.key + '|' + fmt, f = firmaDe(it) + fmt, c = ST.ig[k];
+  function imagenIG(it, fmt, estilo){
+    var hist = fmt === 'historia', est = hist ? (estiloValido(estilo) || estiloHistoria()) : '';
+    var k = it.key + '|' + fmt + (hist ? '|' + est : ''), f = firmaDe(it) + fmt + est, c = ST.ig[k];
     if(c && c.firma === f && !c.error) return c;
     c = { firma: f, blob: null, error: false };
-    c.prom = Promise.all([precargarImg(it.p), cargarLogo(), fuentesListas(), fmt === 'historia' ? cargarLogoFeria() : null]).then(function(r){
-      if(!r[0]) throw new Error('sin foto');
-      return fmt === 'historia' ? dibujarHistoria(it, r[0], r[1], r[3]) : dibujarIG(fmt, it, r[0], r[1]);
-    }).then(function(b){ c.blob = b; return b; }, function(e){ c.error = true; throw e; });
+    c.prom = (hist
+      ? Promise.all([fotoHistoria(it.p), cargarLogoFeria(), fuentesListas()]).then(function(r){
+          if(!r[0]) throw new Error('sin foto');
+          return dibujarHistoria(it, r[0], r[1], est);
+        })
+      : Promise.all([precargarImg(it.p), cargarLogo(), fuentesListas()]).then(function(r){
+          if(!r[0]) throw new Error('sin foto');
+          return dibujarIG(fmt, it, r[0], r[1]);
+        })
+    ).then(function(b){ c.blob = b; return b; }, function(e){ c.error = true; throw e; });
     c.prom.then(null, function(){});
     ST.ig[k] = c;
     return c;
@@ -1055,7 +1397,11 @@
   // Botones «Historia» y «Feed»
   window.scInstagram = function(key, fmt, btn){
     var it = item(key); if(!it) return;
-    var feed = fmt === 'feed', c = imagenIG(it, fmt);
+    if(fmt === 'historia') return abrirVistaHistoria(it);
+    enviarIG(it, fmt, btn);
+  };
+  function enviarIG(it, fmt, btn, estilo){
+    var feed = fmt === 'feed', c = imagenIG(it, fmt, estilo);
     var nombre = nombreAnuncio(it).replace(/\.png$/, '') + '-instagram-' + fmt + '.jpg';
     var copia = feed ? copiarTexto(textoFinal(it)) : Promise.resolve(true);
     function archivo(b){ return (window.File && navigator.share && navigator.canShare) ? (function(f){ return navigator.canShare({ files: [f] }) ? f : null; })(new File([b], nombre, { type: 'image/jpeg' })) : null; }
@@ -1080,8 +1426,56 @@
       if(btn && btn._orig) marcar(btn, btn._orig);
       compartir(r[0], r[1]);
     }, function(){ if(btn && btn._orig) marcar(btn, btn._orig); aviso('No pudimos armar la imagen de este producto. Usá Copiar texto y Foto original.'); });
-  };
-  window.scImagenIGDePrueba = function(key, fmt){ var it = item(key); return it ? imagenIG(it, fmt || 'historia').prom : Promise.reject(new Error('no')); };
+  }
+  window.scImagenIGDePrueba = function(key, fmt, estilo){ var it = item(key); return it ? imagenIG(it, fmt || 'historia', estilo).prom : Promise.reject(new Error('no')); };
+
+  // ===== Vista previa de la historia: se elige el estilo y se comparte =====
+  var VH = null;
+  function abrirVistaHistoria(it){
+    cerrarVistaHistoria();
+    VH = { it: it, estilo: estiloHistoria(), urls: {} };
+    var v = document.createElement('div'); v.id = 'scHist';
+    v.innerHTML = '<div class="sc-hv-box">' +
+      '<div class="sc-hv-top"><b>Tu historia de Instagram</b><button class="sc-x sc-hv-x" onclick="scCerrarHistoria()" aria-label="Cerrar">✕</button></div>' +
+      '<div class="sc-hv-prev"><img id="scHvImg" alt=""><div class="sc-hv-load" id="scHvLoad">Armando la historia…</div></div>' +
+      '<div class="sc-hv-est">' + ESTILOS_H.map(function(e){
+        return '<button class="sc-hv-op" data-est="' + e.id + '" onclick="scEstiloHistoria(\'' + e.id + '\')">' + esc(e.nombre) + '<small>' + esc(e.sub) + '</small></button>';
+      }).join('') + '</div>' +
+      '<button class="sc-btn sc-btn-ig sc-hv-share" id="scHvShare" onclick="scCompartirHistoria(this)">📱 Compartir en Historia</button>' +
+      '<div class="sc-hv-tip">Tocá un estilo para cambiarlo antes de compartir.</div>' +
+    '</div>';
+    v.addEventListener('click', function(e){ if(e.target === v) cerrarVistaHistoria(); });
+    document.body.appendChild(v);
+    mostrarEstilo(VH.estilo);
+    // Deja listos los otros dos estilos, así cambiar es instantáneo.
+    var otros = ESTILOS_H.map(function(e){ return e.id; }).filter(function(id){ return id !== VH.estilo; });
+    imagenIG(it, 'historia', VH.estilo).prom.then(null, function(){}).then(function(){
+      return otros.reduce(function(pr, id){ return pr.then(function(){ if(VH && VH.it === it) return imagenIG(it, 'historia', id).prom.then(null, function(){}); }); }, Promise.resolve());
+    });
+  }
+  function mostrarEstilo(id){
+    if(!VH) return;
+    VH.estilo = id; guardarEstilo(id);
+    var ops = document.querySelectorAll('#scHist .sc-hv-op');
+    for(var i = 0; i < ops.length; i++) ops[i].className = 'sc-hv-op' + (ops[i].getAttribute('data-est') === id ? ' sel' : '');
+    var img = document.getElementById('scHvImg'), load = document.getElementById('scHvLoad'), it = VH.it, c = imagenIG(it, 'historia', id);
+    function pintar(b){
+      if(!VH || VH.it !== it || VH.estilo !== id) return;
+      if(!VH.urls[id]) VH.urls[id] = URL.createObjectURL(b);
+      img.src = VH.urls[id]; img.style.visibility = 'visible'; load.style.display = 'none';
+    }
+    if(c.blob) return pintar(c.blob);
+    load.textContent = 'Armando la historia…'; load.style.display = 'flex';
+    c.prom.then(pintar, function(){ if(VH && VH.estilo === id){ load.textContent = 'No pudimos armar la imagen de este producto.'; img.style.visibility = 'hidden'; } });
+  }
+  function cerrarVistaHistoria(){
+    var v = document.getElementById('scHist'); if(v && v.parentNode) v.parentNode.removeChild(v);
+    if(VH) Object.keys(VH.urls).forEach(function(k){ try{ URL.revokeObjectURL(VH.urls[k]); }catch(e){} });
+    VH = null;
+  }
+  window.scCerrarHistoria = cerrarVistaHistoria;
+  window.scEstiloHistoria = function(id){ if(estiloValido(id)) mostrarEstilo(id); };
+  window.scCompartirHistoria = function(btn){ if(VH) enviarIG(VH.it, 'historia', btn, VH.estilo); };
 
   // Solo para la página de prueba: qué se verificó en la última imagen armada (no expone datos de nadie).
   window.scDiagnostico = function(b){ return (b && b.diag) || ST.ultimaVerif || null; };
