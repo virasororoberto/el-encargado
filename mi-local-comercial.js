@@ -135,6 +135,8 @@
     '.sc-hv-top{width:100%;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:16px}',
     '.sc-hv-x{background:rgba(255,255,255,.14);color:#fff}',
     '.sc-hv-prev{position:relative;height:58vh;width:32.6vh;max-width:100%;border-radius:16px;overflow:hidden;background:#140e18;box-shadow:0 12px 40px rgba(0,0,0,.5)}',
+    '.sc-hv-prev.sc-hv-feed{width:46.4vh}',
+    '@supports (aspect-ratio:1/1){.sc-hv-prev.sc-hv-feed{height:auto;aspect-ratio:4/5}}',
     '.sc-hv-prev img{display:block;width:100%;height:100%;object-fit:cover;visibility:hidden}',
     '.sc-hv-load{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;color:#fff;font-size:13px;font-weight:700}',
     '.sc-hv-est{display:flex;gap:6px;width:100%}',
@@ -878,11 +880,12 @@
   // va encima, con un degradé oscuro abajo. Blanco como color principal y fucsia de la Feria (#E80B5E) como acento.
   // Respeta las zonas seguras de Instagram (arriba y abajo quedan libres los controles de la app).
   // No inventa nada: nombre del local, número, título, descripción, talles y precios salen del producto y del texto ya armado.
-  var HF = { fucsia: '#e80b5e', fucsiaClaro: '#ff3d86', fucsiaOsc: '#9e0640', tinta: '#140e18' };
+  var HF = { fucsia: '#e80b5e', fucsiaClaro: '#ff3d86', fucsiaOsc: '#9e0640', tinta: '#140e18', oro: '#f0cf8a', oroOsc: '#c89b4a' };
   var ESTILOS_H = [
     { id: 'premium', nombre: 'Premium Editorial', sub: 'Elegante' },
     { id: 'impacto', nombre: 'Impacto Comercial', sub: 'Precio protagonista' },
-    { id: 'urban', nombre: 'Urban', sub: 'Deportivo' }
+    { id: 'urban', nombre: 'Urban', sub: 'Deportivo' },
+    { id: 'navidad', nombre: 'Navideño', sub: 'Fiestas' }
   ];
   var CLAVE_ESTILO = 'sc_estilo_historia';
   function estiloValido(v){ for(var i = 0; i < ESTILOS_H.length; i++) if(ESTILOS_H[i].id === v) return v; return ''; }
@@ -1079,17 +1082,19 @@
     ctx.beginPath(); ctx.arc(cx, cy, r * 0.4, 0, 2 * Math.PI); ctx.fill();
     ctx.restore();
   }
+  // Medidas del lienzo de los estilos (la historia usa 1080 × 1920 tal cual; el Feed las cambia mientras dibuja).
+  var LW = ANCHO, LH = 1920, LS = 1;
   // Degradé suave (sin cortes) de y0 a y1, del alfa a0 al a1.
   function degrade(ctx, y0, y1, a0, a1, rgb){
     var g = ctx.createLinearGradient(0, y0, 0, y1);
     for(var k = 0; k <= 10; k++){ var t = k / 10, e = t * t * (3 - 2 * t); g.addColorStop(t, 'rgba(' + (rgb || '10,7,12') + ',' + (a0 + (a1 - a0) * e).toFixed(3) + ')'); }
     var ya = Math.round(Math.min(y0, y1)), yb = Math.round(Math.max(y0, y1));
-    ctx.fillStyle = g; ctx.fillRect(0, ya, ANCHO, yb - ya);
+    ctx.fillStyle = g; ctx.fillRect(0, ya, LW, yb - ya);
   }
   // Luminosidad promedio (0 oscuro, 1 claro) de una franja ya dibujada: decide cuánto oscurecer para que el texto se lea.
   function luz(ctx, y, h){
     try{
-      var d = ctx.getImageData(0, Math.max(0, Math.round(y)), ANCHO, Math.max(1, Math.round(h))).data, s = 0, n = 0;
+      var d = ctx.getImageData(0, Math.max(0, Math.round(y * LS)), ANCHO, Math.max(1, Math.round(h * LS))).data, s = 0, n = 0;
       for(var i = 0; i < d.length; i += 4 * 29){ s += (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255; n++; }
       return n ? s / n : 0.5;
     }catch(e){ return 0.5; }
@@ -1113,7 +1118,7 @@
 
   // Coloca la foto: a pantalla completa cuando se puede; si no, centrada y con una extensión desenfocada de la misma foto.
   function ponerFoto(ctx, img, r, sub, perfil, zona){
-    var W = ANCHO, H = 1920;
+    var W = LW, H = LH;
     var sFit = W / r.w, sCover = Math.max(W / r.w, H / r.h);
     var zoom = sub.liso ? perfil.zoom : Math.max(perfil.zoom, 1.67);
     var s = Math.max(sFit, Math.min(sCover, sFit * zoom));
@@ -1131,10 +1136,10 @@
     if(cubre){ ctx.drawImage(img, r.x, r.y, r.w, r.h, dx, dy, dw, dh); return; }
     // Fondo: la misma foto muy desenfocada (se achica y se vuelve a agrandar en pasos, funciona en todos los celulares).
     var sc = Math.max(W / r.w, H / r.h), cw = W / sc, ch = H / sc, cx0 = r.x + (r.w - cw) / 2, cy0 = r.y + (r.h - ch) / 2;
-    var a = lienzo(12, 21), b = lienzo(54, 96), c2 = lienzo(216, 384);
+    var a = lienzo(12, Math.round(12 * H / W)), b = lienzo(54, Math.round(54 * H / W)), c2 = lienzo(216, Math.round(216 * H / W));
     [a, b, c2].forEach(function(l){ l.x.imageSmoothingEnabled = true; try{ l.x.imageSmoothingQuality = 'high'; }catch(e){} });
-    a.x.drawImage(img, cx0, cy0, cw, ch, 0, 0, 12, 21);
-    b.x.drawImage(a.c, 0, 0, 54, 96); c2.x.drawImage(b.c, 0, 0, 216, 384);
+    a.x.drawImage(img, cx0, cy0, cw, ch, 0, 0, a.c.width, a.c.height);
+    b.x.drawImage(a.c, 0, 0, b.c.width, b.c.height); c2.x.drawImage(b.c, 0, 0, c2.c.width, c2.c.height);
     ctx.drawImage(c2.c, 0, 0, W, H);
     ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fillRect(0, 0, W, H);
     a.c.width = b.c.width = c2.c.width = 0;
@@ -1155,6 +1160,14 @@
   // Cada estilo dibuja su encabezado y su bloque de abajo. bloque(..., dib=false) solo mide el alto.
   // Como la imagen de referencia de Roberto: el nombre bien arriba y el bloque de abajo compacto, cerca del borde.
   var M_H = 64, SEGURO_ARRIBA = 64, PISO_H = 1806;
+  // El Feed (1080 × 1350) usa los mismos tres estilos: se dibuja en un lienzo virtual más grande (LW × LH) y se achica
+  // con LS, así todo queda en la misma proporción que la historia pero con más lugar para la foto.
+  // Abajo no hay controles de Instagram, así que el bloque baja más (PISO).
+  var FEED_ESC = 0.76;
+  function medidasIG(fmt){
+    if(fmt === 'feed'){ var ls = FEED_ESC; return { LS: ls, LW: ANCHO / ls, LH: 1350 / ls, PISO: 1350 / ls - 72, alto: 1350 }; }
+    return { LS: 1, LW: ANCHO, LH: 1920, PISO: PISO_H, alto: 1920 };
+  }
 
   function datosHistoria(it){
     var t = partes(it), p = it.p;
@@ -1179,7 +1192,7 @@
     if(!logoFeria) return 0;
     var a = (logoFeria.naturalWidth || 3) / (logoFeria.naturalHeight || 1), h = w / a;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 16;
-    ctx.drawImage(logoFeria, ANCHO - M_H - w + 12, SEGURO_ARRIBA - 4, w, h);
+    ctx.drawImage(logoFeria, LW - M_H - w + 12, SEGURO_ARRIBA - 4, w, h);
     ctx.restore();
     return w;
   }
@@ -1190,12 +1203,54 @@
     ctx.save(); ctx.fillStyle = color; ctx.fillRect(x + w - wn - 2, y + o.tam * 0.52, wn + 4, Math.max(3, o.tam * 0.09)); ctx.restore();
   }
 
+  // ---- Adornos del estilo Navideño (siempre iguales para la misma imagen: no usan azar) ----
+  function azar(i, k){ var x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }
+  // Destello de cuatro puntas.
+  function estrella(ctx, cx, cy, r, color, alfa){
+    ctx.save(); ctx.globalAlpha = alfa == null ? 1 : alfa; ctx.fillStyle = color;
+    ctx.shadowColor = color; ctx.shadowBlur = r * 1.2;
+    ctx.beginPath(); ctx.moveTo(cx, cy - r);
+    ctx.quadraticCurveTo(cx, cy, cx + r * 0.72, cy); ctx.quadraticCurveTo(cx, cy, cx, cy + r);
+    ctx.quadraticCurveTo(cx, cy, cx - r * 0.72, cy); ctx.quadraticCurveTo(cx, cy, cx, cy - r);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  // Nieve suave arriba (más densa en el borde, se desvanece hacia el medio) y algunos destellos dorados.
+  function nieve(ctx, W, H){
+    ctx.save();
+    for(var i = 0; i < 90; i++){
+      var x = azar(i, 1) * W, t = azar(i, 2), y = t * t * H * 0.5, r = 1.6 + azar(i, 3) * 3.4;
+      ctx.globalAlpha = (0.18 + azar(i, 4) * 0.45) * (1 - y / (H * 0.55));
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
+    }
+    ctx.restore();
+    [[0.9, 0.16, 15], [0.8, 0.24, 9], [0.06, 0.2, 10], [0.95, 0.33, 7], [0.14, 0.31, 7]].forEach(function(e){
+      estrella(ctx, e[0] * W, e[1] * H * 0.62 + 90, e[2], HF.oro, 0.85);
+    });
+  }
+  // Guirnalda de lucecitas abajo, en dos tramos que cuelgan.
+  function guirnalda(ctx, W, H){
+    var y0 = H - 26, cae = 34, n = 0;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(240,207,138,.55)'; ctx.lineWidth = 2;
+    for(var tramo = 0; tramo < 2; tramo++){
+      var xa = -20 + tramo * (W + 40) / 2, xb = xa + (W + 40) / 2, xm = (xa + xb) / 2;
+      ctx.beginPath(); ctx.moveTo(xa, y0); ctx.quadraticCurveTo(xm, y0 + cae * 2, xb, y0); ctx.stroke();
+      for(var k = 1; k < 8; k++){
+        var t = k / 8, x = (1 - t) * (1 - t) * xa + 2 * (1 - t) * t * xm + t * t * xb, y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (y0 + cae * 2) + t * t * y0;
+        var col = [HF.oro, HF.fucsiaClaro, '#ffffff'][n++ % 3];
+        ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 18; ctx.fillStyle = col;
+        ctx.beginPath(); ctx.ellipse(x, y + 9, 6.5, 9, 0, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
   var DISENO_H = {
     // 1) Impacto Comercial: como la referencia. Letra negrita en cursiva, precio enorme en etiqueta fucsia inclinada.
     impacto: {
       lineas: true,
       cabecera: function(ctx, d, lf, lz){
-        var M = M_H, sk = 0.2, wl = logoArriba(ctx, lf, 320), xN = M + 44, wN = ANCHO - xN - (wl ? wl + 30 : M);
+        var M = M_H, sk = 0.2, wl = logoArriba(ctx, lf, 320), xN = M + 44, wN = LW - xN - (wl ? wl + 30 : M);
         var n = ajustar(ctx, d.nombre.toUpperCase(), wN - 20, [80, 74, 68, 62, 56, 50], 2, 900), lh = Math.round(n.tam * 0.98);
         var y = SEGURO_ARRIBA, hN = n.rs.length * lh, capN = altoMay(ctx, 'H', 900, n.tam);
         barra(ctx, M, y + (n.tam - capN) * 0.55, 15, hN - (n.tam - capN) * 0.7);
@@ -1207,7 +1262,7 @@
         return y + 62;
       },
       bloque: function(ctx, d, y0, dib, lz){
-        var M = M_H, CW = ANCHO - 2 * M, y = y0, i, sk = 0.2, xT = M + 46;
+        var M = M_H, CW = LW - 2 * M, y = y0, i, sk = 0.2, xT = M + 46;
         // Dos renglones en cursiva, como «Camiseta de fútbol / Calidad Premium»: el título y una frase corta de la descripción.
         var t = ajustar(ctx, d.titulo, CW - 70, [62, 58, 54, 50, 46], 2, 700), tam = t.tam, rs = t.rs.slice();
         // «Short Algodón ¡Nuevo Ingreso!» → un renglón para el producto y otro para la frase, como en la referencia.
@@ -1279,7 +1334,7 @@
     premium: {
       lineas: false,
       cabecera: function(ctx, d, lf, lz){
-        var M = M_H + 8, wl = logoArriba(ctx, lf, 250), xN = M + 26, wN = ANCHO - xN - (wl ? wl + 50 : M);
+        var M = M_H + 8, wl = logoArriba(ctx, lf, 250), xN = M + 26, wN = LW - xN - (wl ? wl + 50 : M);
         var n = ajustarEsp(ctx, d.nombre.toUpperCase(), wN, [44, 40, 36, 33, 30], 2, 700, null, 6), lh = Math.round(n.tam * 1.16);
         var y = SEGURO_ARRIBA + 4, hN = n.rs.length * lh;
         for(var i = 0; i < n.rs.length; i++) texto(ctx, n.rs[i], xN, y + i * lh, { peso: 700, tam: n.tam, esp: 6, sombra: 0.2 + 0.3 * lz });
@@ -1289,7 +1344,7 @@
         return yS + 34;
       },
       bloque: function(ctx, d, y0, dib, lz){
-        var M = M_H + 8, CW = ANCHO - 2 * M, y = y0, i;
+        var M = M_H + 8, CW = LW - 2 * M, y = y0, i;
         if(dib){ ctx.save(); ctx.fillStyle = HF.fucsia; ctx.fillRect(M, y, 64, 5); ctx.restore(); }
         y += 5 + 30;
         var t = ajustar(ctx, d.titulo, CW, [54, 50, 46, 42, 40], 2, 600), lh = Math.round(t.tam * 1.15);
@@ -1316,7 +1371,7 @@
           ctx.font = fuente(800, tp); espaciar(ctx, -tp * 0.035); ctx.fillText(num, M + wS + tp * 0.06, y + cap);
           var wN2 = ctx.measureText(num).width; ctx.restore();
           var a = antesTxt(d), xa = M + wS + tp * 0.06 + wN2 + 30;
-          if(a && xa + ancho(ctx, a, 400, 30) <= ANCHO - M) tachado(ctx, a, xa, y + cap - 32, { peso: 400, tam: 30, color: 'rgba(255,255,255,.75)' }, HF.fucsia);
+          if(a && xa + ancho(ctx, a, 400, 30) <= LW - M) tachado(ctx, a, xa, y + cap - 32, { peso: 400, tam: 30, color: 'rgba(255,255,255,.75)' }, HF.fucsia);
           else if(a) tachado(ctx, a, M, y + cap + 18, { peso: 400, tam: 30, color: 'rgba(255,255,255,.75)' }, HF.fucsia);
         }
         y += cap + (d.antes ? 60 : 0) + 46;
@@ -1333,7 +1388,7 @@
     urban: {
       lineas: 'rectas',
       cabecera: function(ctx, d, lf, lz){
-        var M = M_H, sk = 0.24, wl = logoArriba(ctx, lf, 280), wN = ANCHO - M - (wl ? wl + 40 : M) - 20;
+        var M = M_H, sk = 0.24, wl = logoArriba(ctx, lf, 280), wN = LW - M - (wl ? wl + 40 : M) - 20;
         var n = ajustarEsp(ctx, d.nombre.toUpperCase(), wN, [112, 100, 90, 80, 72, 64], 2, 400, FUENTE_PRECIO, 1), lh = Math.round(n.tam * 0.92);
         var y = SEGURO_ARRIBA - 4;
         for(var i = 0; i < n.rs.length; i++) texto(ctx, n.rs[i], M, y + i * lh, { peso: 400, tam: n.tam, fam: FUENTE_PRECIO, esp: 1, skew: sk, sombra: 0.25 + 0.3 * lz });
@@ -1344,7 +1399,7 @@
         return y + 50;
       },
       bloque: function(ctx, d, y0, dib, lz){
-        var M = M_H, CW = ANCHO - 2 * M, y = y0, i, sk = 0.24;
+        var M = M_H, CW = LW - 2 * M, y = y0, i, sk = 0.24;
         // franjas de velocidad
         if(dib){ ctx.save(); ctx.fillStyle = HF.fucsia; for(i = 0; i < 3; i++){ etiqueta(ctx, M + i * 34, y, 22, 40, 10, 0); ctx.fill(); } ctx.restore(); }
         y += 40 + 18;
@@ -1388,23 +1443,89 @@
         y += 40;
         return y;
       }
+    },
+    // 4) Navideño: sutil, como el Premium pero con dorado, nieve suave y una guirnalda de luces abajo.
+    navidad: {
+      lineas: false,
+      adorno: function(ctx, W, H){ nieve(ctx, W, H); guirnalda(ctx, W, H); },
+      cabecera: function(ctx, d, lf, lz){
+        var M = M_H + 8, wl = logoArriba(ctx, lf, 250), xN = M + 26, wN = LW - xN - (wl ? wl + 50 : M);
+        var n = ajustarEsp(ctx, d.nombre.toUpperCase(), wN, [44, 40, 36, 33, 30], 2, 700, null, 6), lh = Math.round(n.tam * 1.16);
+        var y = SEGURO_ARRIBA + 4, hN = n.rs.length * lh;
+        for(var i = 0; i < n.rs.length; i++) texto(ctx, n.rs[i], xN, y + i * lh, { peso: 700, tam: n.tam, esp: 6, sombra: 0.25 + 0.3 * lz });
+        var s = 'Local ' + d.local + ' · Feria del Litoral', yS = y + hN + 12;
+        texto(ctx, s, xN, yS, { peso: 400, tam: 29, esp: 1, color: 'rgba(255,255,255,.88)', sombra: 0.25 + 0.3 * lz });
+        var g = ctx.createLinearGradient(0, y, 0, yS + 29);
+        g.addColorStop(0, HF.oro); g.addColorStop(1, HF.oroOsc);
+        ctx.save(); ctx.fillStyle = g; ctx.fillRect(M, y + 4, 5, yS + 29 - y - 2); ctx.restore();
+        return yS + 34;
+      },
+      bloque: function(ctx, d, y0, dib, lz){
+        var M = M_H + 8, CW = LW - 2 * M, y = y0, i;
+        // «Felices Fiestas» chico, en dorado, entre dos destellos
+        var ff = 'FELICES FIESTAS', tf = 26, wf = ancho(ctx, ff, 600, tf, null, 6);
+        if(dib){
+          estrella(ctx, M + 11, y + tf * 0.42, 13, HF.oro);
+          texto(ctx, ff, M + 34, y, { peso: 600, tam: tf, esp: 6, color: HF.oro, sombra: 0.4 });
+          estrella(ctx, M + 34 + wf + 14, y + tf * 0.42, 9, HF.oro);
+        }
+        y += tf + 26;
+        var t = ajustar(ctx, d.titulo, CW, [54, 50, 46, 42, 40], 2, 600), lh = Math.round(t.tam * 1.15);
+        for(i = 0; i < t.rs.length; i++) if(dib) texto(ctx, t.rs[i], M, y + i * lh, { peso: 600, tam: t.tam, sombra: 0.25 + 0.3 * lz });
+        y += t.rs.length * lh + 14;
+        var ds = descCorta(ctx, d.desc, CW, [31, 30, 29, 28], 400, 2), lhD = Math.round(ds.tam * 1.42);
+        for(i = 0; i < ds.rs.length; i++) if(dib) texto(ctx, ds.rs[i], M, y + i * lhD, { peso: 400, tam: ds.tam, color: 'rgba(255,255,255,.86)', sombra: 0.3 + 0.3 * lz });
+        y += ds.rs.length * lhD;
+        if(d.talles){
+          y += 12;
+          var tl = ajustarEsp(ctx, ('Talles ' + d.talles).toUpperCase(), CW, [24, 22], 1, 500, null, 3);
+          if(dib) texto(ctx, tl.rs[0], M, y, { peso: 500, tam: tl.tam, esp: 3, color: 'rgba(255,255,255,.78)', sombra: 0.3 });
+          y += tl.tam + 4;
+        }
+        y += 38;
+        // Precio: «$» dorado chico arriba, números grandes en blanco
+        var num = numeroPrecio(d.precio), tp = 176;
+        while(tp > 80 && ancho(ctx, num, 800, tp, null, -tp * 0.035) + tp * 0.5 > CW * 0.86) tp -= 6;
+        var cap = altoMay(ctx, '0', 800, tp), ts = Math.round(tp * 0.42), capS = altoMay(ctx, '$', 600, ts);
+        if(dib){
+          ctx.save(); ctx.textBaseline = 'alphabetic';
+          ctx.shadowColor = 'rgba(0,0,0,' + (0.25 + 0.3 * lz) + ')'; ctx.shadowBlur = 16;
+          ctx.font = fuente(600, ts); ctx.fillStyle = HF.oro; var wS = ctx.measureText('$').width; ctx.fillText('$', M, y + capS);
+          ctx.font = fuente(800, tp); espaciar(ctx, -tp * 0.035); ctx.fillStyle = '#ffffff'; ctx.fillText(num, M + wS + tp * 0.06, y + cap);
+          var wN2 = ctx.measureText(num).width; ctx.restore();
+          var a = antesTxt(d), xa = M + wS + tp * 0.06 + wN2 + 30;
+          if(a && xa + ancho(ctx, a, 400, 30) <= LW - M) tachado(ctx, a, xa, y + cap - 32, { peso: 400, tam: 30, color: 'rgba(255,255,255,.75)' }, HF.fucsia);
+          else if(a) tachado(ctx, a, M, y + cap + 18, { peso: 400, tam: 30, color: 'rgba(255,255,255,.75)' }, HF.fucsia);
+        }
+        y += cap + (d.antes ? 60 : 0) + 46;
+        if(dib){
+          pin(ctx, M, y, 36, HF.oro);
+          texto(ctx, 'Encontralo en el local ' + d.local, M + 42, y + 3, { peso: 500, tam: 31, esp: 0.5, sombra: 0.3 });
+        }
+        y += 40;
+        return y;
+      }
     }
   };
 
-  function dibujarHistoria(it, img, logoFeria, estilo){
-    var W = ANCHO, H = 1920;
+  function dibujarHistoria(it, img, logoFeria, estilo, fmt){
+    var md = medidasIG(fmt);
     var D = DISENO_H[estilo] || DISENO_H.impacto;
     var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
     if(!ctx) return Promise.reject(new Error('canvas'));
-    cv.width = W; cv.height = H;
+    cv.width = ANCHO; cv.height = md.alto;
+    LS = md.LS; LW = md.LW; LH = md.LH;
+    var W = LW, H = LH, PISO = md.PISO;
+    try{
+    ctx.setTransform(LS, 0, 0, LS, 0, 0);
     ctx.textBaseline = 'top'; ctx.textAlign = 'left';
     var d = datosHistoria(it);
-    var alto = D.bloque(ctx, d, 0, false, 0.5), arriba = Math.round(PISO_H - alto);
+    var alto = D.bloque(ctx, d, 0, false, 0.5), arriba = Math.round(PISO - alto);
     var r = recorteUtil(img), sub = sujetoDe(img, r), perfil = perfilProducto(it.p);
     ctx.fillStyle = HF.tinta; ctx.fillRect(0, 0, W, H);
     ponerFoto(ctx, img, r, sub, perfil, { a: SEGURO_ARRIBA + 200, b: arriba });
     // Contraste según la foto: cuanto más clara la zona del texto, más se oscurece el degradé.
-    var lzA = luz(ctx, 0, SEGURO_ARRIBA + 200), lzB = luz(ctx, arriba - 40, PISO_H - arriba + 40);
+    var lzA = luz(ctx, 0, SEGURO_ARRIBA + 200), lzB = luz(ctx, arriba - 40, PISO - arriba + 40);
     // Foto con mucho detalle (afiche, local, ambiente): más oscuro detrás del texto para que se lea igual.
     var aA = 0.42 + 0.36 * lzA, k1 = Math.min(0.9, 0.5 + 0.38 * lzB);
     if(!sub.liso){ aA = Math.max(aA, 0.66); k1 = Math.max(k1, 0.8); }
@@ -1413,21 +1534,23 @@
     degrade(ctx, arriba - 380, arriba + 60, 0, k1);
     degrade(ctx, arriba + 60, H, k1, k2);
     if(D.lineas) lineasLuz(ctx, W, H, D.lineas === 'rectas');
+    if(D.adorno) D.adorno(ctx, W, H);
     D.cabecera(ctx, d, logoFeria, lzA);
     D.bloque(ctx, d, arriba, true, lzB);
+    } finally { LS = 1; LW = ANCHO; LH = 1920; }
     return new Promise(function(res, rej){
       cv.toBlob(function(b){ cv.width = 0; cv.height = 0; if(b) res(b); else rej(new Error('jpg')); }, 'image/jpeg', 0.95);
     });
   }
   function imagenIG(it, fmt, estilo){
-    var hist = fmt === 'historia', est = hist ? (estiloValido(estilo) || estiloHistoria()) : '';
+    var hist = fmt === 'historia' || fmt === 'feed', est = hist ? (estiloValido(estilo) || estiloHistoria()) : '';
     var k = it.key + '|' + fmt + (hist ? '|' + est : ''), f = firmaDe(it) + fmt + est, c = ST.ig[k];
     if(c && c.firma === f && !c.error) return c;
     c = { firma: f, blob: null, error: false };
     c.prom = (hist
       ? Promise.all([fotoHistoria(it.p), cargarLogoFeria(), fuentesListas()]).then(function(r){
           if(!r[0]) throw new Error('sin foto');
-          return dibujarHistoria(it, r[0], r[1], est);
+          return dibujarHistoria(it, r[0], r[1], est, fmt);
         })
       : Promise.all([precargarImg(it.p), cargarLogo(), fuentesListas()]).then(function(r){
           if(!r[0]) throw new Error('sin foto');
@@ -1443,7 +1566,7 @@
   // Botones «Historia» y «Feed»
   window.scInstagram = function(key, fmt, btn){
     var it = item(key); if(!it) return;
-    if(fmt === 'historia') return abrirVistaHistoria(it);
+    if(fmt === 'historia' || fmt === 'feed') return abrirVistaHistoria(it, fmt);
     enviarIG(it, fmt, btn);
   };
   function enviarIG(it, fmt, btn, estilo){
@@ -1477,26 +1600,29 @@
 
   // ===== Vista previa de la historia: se elige el estilo y se comparte =====
   var VH = null;
-  function abrirVistaHistoria(it){
+  // La misma vista previa sirve para la Historia (1080 × 1920) y para el Feed (1080 × 1350).
+  function abrirVistaHistoria(it, fmt){
     cerrarVistaHistoria();
-    VH = { it: it, estilo: estiloHistoria(), urls: {} };
+    fmt = fmt === 'feed' ? 'feed' : 'historia';
+    var feed = fmt === 'feed';
+    VH = { it: it, fmt: fmt, estilo: estiloHistoria(), urls: {} };
     var v = document.createElement('div'); v.id = 'scHist';
     v.innerHTML = '<div class="sc-hv-box">' +
-      '<div class="sc-hv-top"><b>Tu historia de Instagram</b><button class="sc-x sc-hv-x" onclick="scCerrarHistoria()" aria-label="Cerrar">✕</button></div>' +
-      '<div class="sc-hv-prev"><img id="scHvImg" alt=""><div class="sc-hv-load" id="scHvLoad">Armando la historia…</div></div>' +
+      '<div class="sc-hv-top"><b>' + (feed ? 'Tu publicación para el Feed' : 'Tu historia de Instagram') + '</b><button class="sc-x sc-hv-x" onclick="scCerrarHistoria()" aria-label="Cerrar">✕</button></div>' +
+      '<div class="sc-hv-prev' + (feed ? ' sc-hv-feed' : '') + '"><img id="scHvImg" alt=""><div class="sc-hv-load" id="scHvLoad">Armando la imagen…</div></div>' +
       '<div class="sc-hv-est">' + ESTILOS_H.map(function(e){
         return '<button class="sc-hv-op" data-est="' + e.id + '" onclick="scEstiloHistoria(\'' + e.id + '\')">' + esc(e.nombre) + '<small>' + esc(e.sub) + '</small></button>';
       }).join('') + '</div>' +
-      '<button class="sc-btn sc-btn-ig sc-hv-share" id="scHvShare" onclick="scCompartirHistoria(this)">📱 Compartir en Historia</button>' +
-      '<div class="sc-hv-tip">Tocá un estilo para cambiarlo antes de compartir.</div>' +
+      '<button class="sc-btn sc-btn-ig sc-hv-share" id="scHvShare" onclick="scCompartirHistoria(this)">' + (feed ? '🖼️ Compartir en el Feed' : '📱 Compartir en Historia') + '</button>' +
+      '<div class="sc-hv-tip">Tocá un estilo para cambiarlo antes de compartir.' + (feed ? ' Al compartir se copia el texto para pegarlo en el pie de foto.' : '') + '</div>' +
     '</div>';
     v.addEventListener('click', function(e){ if(e.target === v) cerrarVistaHistoria(); });
     document.body.appendChild(v);
     mostrarEstilo(VH.estilo);
     // Deja listos los otros dos estilos, así cambiar es instantáneo.
     var otros = ESTILOS_H.map(function(e){ return e.id; }).filter(function(id){ return id !== VH.estilo; });
-    imagenIG(it, 'historia', VH.estilo).prom.then(null, function(){}).then(function(){
-      return otros.reduce(function(pr, id){ return pr.then(function(){ if(VH && VH.it === it) return imagenIG(it, 'historia', id).prom.then(null, function(){}); }); }, Promise.resolve());
+    imagenIG(it, fmt, VH.estilo).prom.then(null, function(){}).then(function(){
+      return otros.reduce(function(pr, id){ return pr.then(function(){ if(VH && VH.it === it) return imagenIG(it, fmt, id).prom.then(null, function(){}); }); }, Promise.resolve());
     });
   }
   function mostrarEstilo(id){
@@ -1504,14 +1630,14 @@
     VH.estilo = id; guardarEstilo(id);
     var ops = document.querySelectorAll('#scHist .sc-hv-op');
     for(var i = 0; i < ops.length; i++) ops[i].className = 'sc-hv-op' + (ops[i].getAttribute('data-est') === id ? ' sel' : '');
-    var img = document.getElementById('scHvImg'), load = document.getElementById('scHvLoad'), it = VH.it, c = imagenIG(it, 'historia', id);
+    var img = document.getElementById('scHvImg'), load = document.getElementById('scHvLoad'), it = VH.it, c = imagenIG(it, VH.fmt, id);
     function pintar(b){
       if(!VH || VH.it !== it || VH.estilo !== id) return;
       if(!VH.urls[id]) VH.urls[id] = URL.createObjectURL(b);
       img.src = VH.urls[id]; img.style.visibility = 'visible'; load.style.display = 'none';
     }
     if(c.blob) return pintar(c.blob);
-    load.textContent = 'Armando la historia…'; load.style.display = 'flex';
+    load.textContent = 'Armando la imagen…'; load.style.display = 'flex';
     c.prom.then(pintar, function(){ if(VH && VH.estilo === id){ load.textContent = 'No pudimos armar la imagen de este producto.'; img.style.visibility = 'hidden'; } });
   }
   function cerrarVistaHistoria(){
@@ -1521,7 +1647,7 @@
   }
   window.scCerrarHistoria = cerrarVistaHistoria;
   window.scEstiloHistoria = function(id){ if(estiloValido(id)) mostrarEstilo(id); };
-  window.scCompartirHistoria = function(btn){ if(VH) enviarIG(VH.it, 'historia', btn, VH.estilo); };
+  window.scCompartirHistoria = function(btn){ if(VH) enviarIG(VH.it, VH.fmt, btn, VH.estilo); };
 
   // Solo para la página de prueba: qué se verificó en la última imagen armada (no expone datos de nadie).
   window.scDiagnostico = function(b){ return (b && b.diag) || ST.ultimaVerif || null; };
