@@ -867,11 +867,9 @@
   var LOGO_FERIA = null;
   function cargarLogoFeria(){
     if(LOGO_FERIA) return LOGO_FERIA;
-    LOGO_FERIA = new Promise(function(res){
-      var im = new Image();
-      im.onload = function(){ res(im); }; im.onerror = function(){ res(null); };
-      im.src = 'logo-feria.png';
-    });
+    // Se baja como archivo (blob) para que la imagen se pueda exportar siempre; si no carga, la historia sale igual sin el logo.
+    LOGO_FERIA = !window.fetch ? Promise.resolve(null)
+      : fetch('logo-feria.png').then(function(r){ if(!r.ok) throw new Error('logo'); return r.blob(); }).then(imagenDe).catch(function(){ return null; });
     return LOGO_FERIA;
   }
   // Busca franjas casi negras en los bordes de la foto (capturas, fotos con barras) y devuelve el recorte útil.
