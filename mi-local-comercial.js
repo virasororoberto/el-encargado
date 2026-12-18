@@ -1165,7 +1165,7 @@
   // Abajo no hay controles de Instagram, así que el bloque baja más (PISO).
   var FEED_ESC = 0.76;
   function medidasIG(fmt){
-    if(fmt === 'feed'){ var ls = FEED_ESC; return { LS: ls, LW: ANCHO / ls, LH: 1350 / ls, PISO: 1350 / ls - 72, alto: 1350 }; }
+    if(fmt === 'feed'){ var ls = FEED_ESC; return { LS: ls, LW: ANCHO / ls, LH: 1350 / ls, PISO: 1350 / ls - 96, alto: 1350 }; }
     return { LS: 1, LW: ANCHO, LH: 1920, PISO: PISO_H, alto: 1920 };
   }
 
@@ -1258,7 +1258,7 @@
   }
   // Guirnalda de lucecitas abajo, en dos tramos que cuelgan.
   function guirnalda(ctx, W, H){
-    var y0 = H - 70, cae = 30, n = 0;
+    var y0 = H - 58, cae = 26, n = 0;
     ctx.save();
     ctx.strokeStyle = 'rgba(240,207,138,.55)'; ctx.lineWidth = 2;
     for(var tramo = 0; tramo < 2; tramo++){
