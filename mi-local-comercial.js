@@ -1048,6 +1048,24 @@
     for(var i = 0; i < n; i++){ var a = pts[i], b = pts[(i + 1) % n]; ctx.arcTo(a[0], a[1], b[0], b[1], r); }
     ctx.closePath();
   }
+  // Barra fucsia inclinada (la «/» al lado del nombre y del título).
+  function barra(ctx, x, y, grosor, h){
+    var sk = h * 0.2;
+    ctx.save(); ctx.fillStyle = HF.fucsia; ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 8;
+    poligono(ctx, [[x + sk, y], [x + sk + grosor, y], [x + grosor, y + h], [x, y + h]], 2); ctx.fill(); ctx.restore();
+  }
+  // Una frase corta de la descripción que entre entera en un renglón (si ninguna entra, nada: nunca se corta con «…»).
+  function fraseCorta(ctx, s, w, peso, tams){
+    s = sinEmojis(String(s || '')).replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+    if(!s) return '';
+    var fr = (s.match(/[^.!?,;:]+/g) || []).map(function(x){ return limpio(x).replace(/^[-–—\s]+/, ''); }).filter(function(x){ return x.length >= 6; });
+    for(var i = 0; i < tams.length; i++){
+      ctx.save(); ctx.font = fuente(peso, tams[i]);
+      for(var j = 0; j < Math.min(fr.length, 3); j++) if(ctx.measureText(fr[j]).width <= w){ ctx.restore(); return primeraMayus(fr[j]); }
+      ctx.restore();
+    }
+    return '';
+  }
   // Paralelogramo inclinado (etiqueta deportiva).
   function etiqueta(ctx, x, y, w, h, sk, r){ poligono(ctx, [[x + sk, y], [x + w, y], [x + w - sk, y + h], [x, y + h]], r || 0); }
   function pin(ctx, x, y, s, color){
@@ -1079,8 +1097,8 @@
   // Líneas de luz fucsia en el borde de abajo.
   function lineasLuz(ctx, W, H, rectas){
     var ls = rectas
-      ? [[-60, H - 30, W + 60, H - 250, 5, 0.95], [-60, H + 40, W + 60, H - 150, 3, 0.7], [200, H + 40, W + 60, H - 60, 2, 0.5]]
-      : [[-60, H - 120, 330, H - 10, 720, H - 210, W + 60, H - 300, 4, 0.95], [-60, H - 40, 380, H - 170, 760, H - 30, W + 60, H - 150, 2.5, 0.7], [-60, H + 20, 420, H - 90, 820, H - 10, W + 60, H - 70, 2, 0.5]];
+      ? [[-60, H - 10, W + 60, H - 200, 5, 0.95], [-60, H + 40, W + 60, H - 110, 3, 0.7], [200, H + 40, W + 60, H - 40, 2, 0.5]]
+      : [[-60, H - 40, 330, H - 30, 720, H - 120, W + 60, H - 240, 4, 0.95], [-60, H - 10, 380, H - 110, 760, H - 20, W + 60, H - 120, 2.5, 0.7], [-60, H + 20, 420, H - 50, 820, H + 10, W + 60, H - 50, 2, 0.5]];
     ctx.save();
     ls.forEach(function(l){
       var a = l[l.length - 1], lw = l[l.length - 2];
@@ -1135,7 +1153,8 @@
 
   // ---------- Los tres estilos ----------
   // Cada estilo dibuja su encabezado y su bloque de abajo. bloque(..., dib=false) solo mide el alto.
-  var M_H = 64, SEGURO_ARRIBA = 210, PISO_H = 1920 - 250;
+  // Como la imagen de referencia de Roberto: el nombre bien arriba y el bloque de abajo compacto, cerca del borde.
+  var M_H = 64, SEGURO_ARRIBA = 64, PISO_H = 1806;
 
   function datosHistoria(it){
     var t = partes(it), p = it.p;
@@ -1155,7 +1174,7 @@
     if(!logoFeria) return 0;
     var a = (logoFeria.naturalWidth || 3) / (logoFeria.naturalHeight || 1), h = w / a;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 16;
-    ctx.drawImage(logoFeria, ANCHO - M_H - w + 8, SEGURO_ARRIBA - 14, w, h);
+    ctx.drawImage(logoFeria, ANCHO - M_H - w + 12, SEGURO_ARRIBA - 4, w, h);
     ctx.restore();
     return w;
   }
@@ -1171,77 +1190,73 @@
     impacto: {
       lineas: true,
       cabecera: function(ctx, d, lf, lz){
-        var M = M_H, sk = 0.2, wl = logoArriba(ctx, lf, 300), xN = M + 34, wN = ANCHO - xN - (wl ? wl + 40 : M);
-        var n = ajustar(ctx, d.nombre.toUpperCase(), wN - 20, [78, 72, 66, 60, 54, 48], 2, 900), lh = Math.round(n.tam * 1.0);
-        var y = SEGURO_ARRIBA, hN = n.rs.length * lh;
-        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 10; ctx.fillStyle = HF.fucsia;
-        etiqueta(ctx, M, y + 6, 14, hN - 12, hN * 0.2, 2); ctx.fill(); ctx.restore();
-        for(var i = 0; i < n.rs.length; i++) texto(ctx, n.rs[i], xN, y + i * lh, { peso: 900, tam: n.tam, skew: sk, esp: -0.5, sombra: 0.25 + 0.3 * lz });
-        y += hN + 16;
-        var s = 'Local ' + d.local + ' · Feria del Litoral', tp = 31, wp = ancho(ctx, s, 500, tp) + 44;
-        ctx.save(); caja(ctx, M + 6, y, wp, 60, 16); ctx.fillStyle = 'rgba(16,12,20,.8)'; ctx.fill(); ctx.restore();
-        texto(ctx, s, M + 28, y + 13, { peso: 500, tam: tp });
-        return y + 60;
+        var M = M_H, sk = 0.2, wl = logoArriba(ctx, lf, 320), xN = M + 44, wN = ANCHO - xN - (wl ? wl + 30 : M);
+        var n = ajustar(ctx, d.nombre.toUpperCase(), wN - 20, [80, 74, 68, 62, 56, 50], 2, 900), lh = Math.round(n.tam * 0.98);
+        var y = SEGURO_ARRIBA, hN = n.rs.length * lh, capN = altoMay(ctx, 'H', 900, n.tam);
+        barra(ctx, M, y + (n.tam - capN) * 0.55, 15, hN - (n.tam - capN) * 0.7);
+        for(var i = 0; i < n.rs.length; i++) texto(ctx, n.rs[i], xN, y + i * lh, { peso: 900, tam: n.tam, skew: sk, esp: -0.5, sombra: 0.3 + 0.3 * lz });
+        y += hN + 12;
+        var s = 'Local ' + d.local + ' · Feria del Litoral', tp = 34, wp = ancho(ctx, s, 500, tp) + 52;
+        ctx.save(); caja(ctx, M + 10, y, wp, 62, 16); ctx.fillStyle = 'rgba(14,10,18,.78)'; ctx.fill(); ctx.restore();
+        texto(ctx, s, M + 36, y + 13, { peso: 500, tam: tp });
+        return y + 62;
       },
       bloque: function(ctx, d, y0, dib, lz){
-        var M = M_H, CW = ANCHO - 2 * M, y = y0, i, sk = 0.2;
-        // Título (2 renglones) con barra fucsia
-        var t = ajustar(ctx, d.titulo, CW - 60, [58, 54, 50, 46, 42], 2, 700), lh = Math.round(t.tam * 1.12), hT = t.rs.length * lh;
+        var M = M_H, CW = ANCHO - 2 * M, y = y0, i, sk = 0.2, xT = M + 46;
+        // Dos renglones en cursiva, como «Camiseta de fútbol / Calidad Premium»: el título y una frase corta de la descripción.
+        var t = ajustar(ctx, d.titulo, CW - 70, [62, 58, 54, 50, 46], 2, 700), tam = t.tam, rs = t.rs.slice();
+        if(rs.length < 2){
+          var fr = fraseCorta(ctx, d.desc, CW - 70, 600, [tam]);
+          if(fr) rs.push(fr);
+        }
+        var lh = Math.round(tam * 1.1), hT = rs.length * lh, capT = altoMay(ctx, 'H', 700, tam);
         if(dib){
-          ctx.save(); ctx.fillStyle = HF.fucsia; etiqueta(ctx, M, y + 4, 12, hT - 8, (hT - 8) * 0.2, 2); ctx.fill(); ctx.restore();
-          for(i = 0; i < t.rs.length; i++) texto(ctx, t.rs[i], M + 40, y + i * lh, { peso: 700, tam: t.tam, skew: sk, sombra: 0.3 + 0.3 * lz });
+          barra(ctx, M + 4, y + (tam - capT) * 0.6, 13, hT - (tam - capT) * 0.75);
+          for(i = 0; i < rs.length; i++) texto(ctx, rs[i], xT, y + i * lh, { peso: i < t.rs.length ? 700 : 600, tam: tam, skew: sk, sombra: 0.35 + 0.3 * lz });
         }
         y += hT;
-        var ds = descCorta(ctx, d.desc, CW - 40, [30, 29, 28], 500, 2), lhD = Math.round(ds.tam * 1.36);
-        if(ds.rs.length){
-          y += 12;
-          for(i = 0; i < ds.rs.length; i++) if(dib) texto(ctx, ds.rs[i], M + 40, y + i * lhD, { peso: 500, tam: ds.tam, color: 'rgba(255,255,255,.88)', sombra: 0.35 + 0.3 * lz });
-          y += ds.rs.length * lhD - 6;
-        }
         if(d.talles){
-          y += 14;
-          var tl = ajustar(ctx, 'Talles: ' + d.talles, CW - 40, [30, 28, 26], 1, 600);
-          if(dib) texto(ctx, tl.rs[0], M + 40, y, { peso: 600, tam: tl.tam, color: 'rgba(255,255,255,.86)', sombra: 0.3 });
-          y += tl.tam + 4;
+          var tl = ajustar(ctx, 'Talles: ' + d.talles, CW - 70, [30, 28, 26], 1, 600);
+          if(dib) texto(ctx, tl.rs[0], xT, y + 4, { peso: 600, tam: tl.tam, color: 'rgba(255,255,255,.88)', sombra: 0.35 });
+          y += tl.tam + 10;
         }
-        y += 38;
+        y += 26;
         // Precio: lo más grande de la historia, en etiqueta fucsia inclinada con degradé
-        var num = '$' + numeroPrecio(d.precio), tp = 210;
-        while(tp > 90 && ancho(ctx, num, 900, tp, null, -tp * 0.03) + tp * 0.2 > CW - 120) tp -= 6;
-        var cap = altoMay(ctx, '0', 900, tp), padY = Math.round(tp * 0.2), hE = Math.round(cap + 2 * padY), wTx = ancho(ctx, num, 900, tp, null, -tp * 0.03);
-        var wE = Math.min(CW + 24, wTx + 150), sE = hE * 0.16;
+        var num = '$' + numeroPrecio(d.precio), tp = 196;
+        while(tp > 90 && ancho(ctx, num, 900, tp, null, -tp * 0.03) + 190 > CW + 10) tp -= 6;
+        var cap = altoMay(ctx, '0', 900, tp), padY = Math.round(tp * 0.21), hE = Math.round(cap + 2 * padY), wTx = ancho(ctx, num, 900, tp, null, -tp * 0.03);
+        var wE = Math.min(CW + 30, wTx + 170), sE = hE * 0.2, xE = M - 20;
         var a = antesTxt(d);
         if(a){
-          if(dib) tachado(ctx, a, M + 14, y, { peso: 600, tam: 32, color: 'rgba(255,255,255,.85)', sombra: 0.35 }, HF.fucsia);
-          y += 32 + 16;
+          if(dib) tachado(ctx, a, xE + sE + 6, y, { peso: 600, tam: 32, color: 'rgba(255,255,255,.88)', sombra: 0.4 }, HF.fucsia);
+          y += 32 + 12;
         }
         if(dib){
           ctx.save();
           ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
-          var g = ctx.createLinearGradient(M - 12, 0, M - 12 + wE, 0);
-          g.addColorStop(0, HF.fucsiaOsc); g.addColorStop(0.18, HF.fucsia); g.addColorStop(0.7, HF.fucsiaClaro); g.addColorStop(1, HF.fucsia);
-          etiqueta(ctx, M - 12, y, wE, hE, sE, 12); ctx.fillStyle = g; ctx.fill();
+          var g = ctx.createLinearGradient(xE, 0, xE + wE, 0);
+          g.addColorStop(0, HF.fucsiaOsc); g.addColorStop(0.2, HF.fucsia); g.addColorStop(0.72, HF.fucsiaClaro); g.addColorStop(1, HF.fucsia);
+          etiqueta(ctx, xE, y, wE, hE, sE, 12); ctx.fillStyle = g; ctx.fill();
           ctx.shadowColor = 'transparent';
-          // brillo arriba
           var g2 = ctx.createLinearGradient(0, y, 0, y + hE);
-          g2.addColorStop(0, 'rgba(255,255,255,.22)'); g2.addColorStop(0.45, 'rgba(255,255,255,0)'); g2.addColorStop(1, 'rgba(0,0,0,.12)');
-          etiqueta(ctx, M - 12, y, wE, hE, sE, 12); ctx.fillStyle = g2; ctx.fill();
+          g2.addColorStop(0, 'rgba(255,255,255,.22)'); g2.addColorStop(0.45, 'rgba(255,255,255,0)'); g2.addColorStop(1, 'rgba(0,0,0,.14)');
+          etiqueta(ctx, xE, y, wE, hE, sE, 12); ctx.fillStyle = g2; ctx.fill();
           ctx.restore();
           ctx.save(); ctx.font = fuente(900, tp); espaciar(ctx, -tp * 0.03); ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'alphabetic';
           ctx.shadowColor = 'rgba(90,0,30,.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
-          var xb = M - 12 + (wE - wTx) / 2 + sE * 0.3, yb = y + padY + cap;
+          var xb = xE + (wE - wTx) / 2 + sE * 0.15, yb = y + padY + cap;
           ctx.translate(xb, yb); ctx.transform(1, 0, -sk, 1, 0, 0); ctx.fillText(num, 0, 0); ctx.restore();
         }
-        y += hE + 44;
+        y += hE + 46;
         // Encontralo en el [Local N]
-        var tc = 40, s1 = 'Encontralo en el', s2 = 'Local ' + d.local, w1 = ancho(ctx, s1, 600, tc), w2 = ancho(ctx, s2, 700, 44), hT2 = 70;
+        var tc = 40, s1 = 'Encontralo en el', s2 = 'Local ' + d.local, w1 = ancho(ctx, s1, 600, tc), w2 = ancho(ctx, s2, 700, 46), hT2 = 72;
         if(dib){
-          pin(ctx, M + 4, y + 10, 50, HF.fucsia);
-          texto(ctx, s1, M + 56, y + (hT2 - tc) / 2 - 2, { peso: 600, tam: tc, skew: sk, sombra: 0.35 });
-          var xt = M + 56 + w1 + 22;
-          ctx.save(); etiqueta(ctx, xt, y, w2 + 56, hT2, hT2 * 0.2, 10); ctx.fillStyle = 'rgba(16,12,20,.72)'; ctx.fill();
+          pin(ctx, M + 2, y + 10, 52, HF.fucsia);
+          texto(ctx, s1, M + 58, y + (hT2 - tc) / 2 - 2, { peso: 600, tam: tc, skew: sk, sombra: 0.35 });
+          var xt = M + 58 + w1 + 20;
+          ctx.save(); etiqueta(ctx, xt, y, w2 + 60, hT2, hT2 * 0.2, 10); ctx.fillStyle = 'rgba(16,12,20,.75)'; ctx.fill();
           ctx.lineWidth = 4; ctx.strokeStyle = HF.fucsia; ctx.stroke(); ctx.restore();
-          texto(ctx, s2, xt + 28 + hT2 * 0.1, y + (hT2 - 44) / 2 - 2, { peso: 700, tam: 44 });
+          texto(ctx, s2, xt + 30 + hT2 * 0.1, y + (hT2 - 46) / 2 - 2, { peso: 700, tam: 46 });
         }
         y += hT2;
         return y;
@@ -1373,16 +1388,16 @@
     var alto = D.bloque(ctx, d, 0, false, 0.5), arriba = Math.round(PISO_H - alto);
     var r = recorteUtil(img), sub = sujetoDe(img, r), perfil = perfilProducto(it.p);
     ctx.fillStyle = HF.tinta; ctx.fillRect(0, 0, W, H);
-    ponerFoto(ctx, img, r, sub, perfil, { a: SEGURO_ARRIBA + 230, b: arriba });
+    ponerFoto(ctx, img, r, sub, perfil, { a: SEGURO_ARRIBA + 200, b: arriba });
     // Contraste según la foto: cuanto más clara la zona del texto, más se oscurece el degradé.
-    var lzA = luz(ctx, 0, SEGURO_ARRIBA + 220), lzB = luz(ctx, arriba - 40, PISO_H - arriba + 40);
+    var lzA = luz(ctx, 0, SEGURO_ARRIBA + 200), lzB = luz(ctx, arriba - 40, PISO_H - arriba + 40);
     // Foto con mucho detalle (afiche, local, ambiente): más oscuro detrás del texto para que se lea igual.
     var aA = 0.42 + 0.36 * lzA, k1 = Math.min(0.9, 0.5 + 0.38 * lzB);
     if(!sub.liso){ aA = Math.max(aA, 0.66); k1 = Math.max(k1, 0.8); }
     var k2 = Math.min(0.95, k1 + 0.14);
-    degrade(ctx, 0, SEGURO_ARRIBA + 330, aA, 0);
-    degrade(ctx, arriba - 460, arriba + 40, 0, k1);
-    degrade(ctx, arriba + 40, H, k1, k2);
+    degrade(ctx, 0, SEGURO_ARRIBA + 380, aA, 0);
+    degrade(ctx, arriba - 380, arriba + 60, 0, k1);
+    degrade(ctx, arriba + 60, H, k1, k2);
     if(D.lineas) lineasLuz(ctx, W, H, D.lineas === 'rectas');
     D.cabecera(ctx, d, logoFeria, lzA);
     D.bloque(ctx, d, arriba, true, lzB);
