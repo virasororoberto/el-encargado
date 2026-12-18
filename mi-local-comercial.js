@@ -59,6 +59,10 @@
     '.sc-mini{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:7px 2px;border:1px solid #e2e8f0;border-radius:11px;background:#f8fafc;color:#334155;font-size:11.5px;font-weight:800;line-height:1.15;text-align:center;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}',
     '.sc-mini i{font-style:normal;font-size:17px;line-height:1}',
     '.sc-mini-sh{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}',
+    '.sc-ig{display:flex;align-items:center;gap:6px;margin-top:6px;padding:6px;border-radius:13px;background:#fdf2f8;border:1px solid #fbcfe8}',
+    '.sc-ig-t{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;font-size:10.5px;font-weight:800;color:#9d174d;line-height:1.1;text-align:center}',
+    '.sc-ig-t i{font-style:normal;font-size:20px;line-height:1;margin-bottom:2px}',
+    '.sc-btn-ig{background:linear-gradient(45deg,#f58529 0%,#dd2a7b 45%,#8134af 80%,#515bd4 100%);color:#fff;padding:11px 4px;font-size:13.5px}',
     '.sc-btn-sh{background:#16a34a;color:#fff}',
     '.sc-btn-gh{background:#fff;color:#334155;border:1px solid #cbd5e1}',
     '.sc-nuevas{width:100%;margin:2px 0 0;padding:13px;border-radius:14px;border:1.5px dashed #a78bfa;background:#faf5ff;color:#5b21b6;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}',
@@ -130,7 +134,7 @@
   (function(){ var s = document.createElement('style'); s.textContent = CSS; (document.head || document.documentElement).appendChild(s); })();
 
   var ST = { d: null, prods: [], todos: [], pubs: {}, extras: [], cupo: null, cupoEstado: 'cargando',
-    archivos: {}, fotoProm: {}, imgs: {}, ads: {}, logo: null, fuentes: null, ultimaVerif: null, grupos: null, pidiendo: false, aviso: '', abierto: false,
+    archivos: {}, fotoProm: {}, imgs: {}, ads: {}, ig: {}, logo: null, fuentes: null, ultimaVerif: null, grupos: null, pidiendo: false, aviso: '', abierto: false,
     sel: null, generando: false, selError: '', borrando: {} };
 
   // ===== Utilidades =====
@@ -623,7 +627,10 @@
     (function sig(){
       if(!ST.abierto || i >= its.length) return;
       var it = its[i++];
-      setTimeout(function(){ anuncio(it).prom.then(sig, sig); }, 60);
+      setTimeout(function(){
+        function ig(fmt){ return function(){ return imagenIG(it, fmt).prom; }; }
+        anuncio(it).prom.then(ig('historia'), ig('historia')).then(ig('feed'), ig('feed')).then(sig, sig);
+      }, 60);
     })();
   }
   var MSG_SIN_IMAGEN = 'No pudimos armar la imagen de este producto. Usá Copiar texto y Foto original.';
@@ -732,6 +739,172 @@
     }
   };
 
+
+  // ===== Instagram: Historia (1080 × 1920) y Feed (1080 × 1350) =====
+  // Imagen propia para cada formato, armada en el celular con canvas: logo y nombre del local, foto entera, título, precio.
+  // La Historia lleva todo en la imagen (sin texto aparte). El Feed además copia el texto para pegarlo en el pie de foto.
+  // Instagram no deja precargar el texto ni publicar desde la compu: se comparte con el menú del celular.
+  var IG_FMT = {
+    historia: { alto: 1920, arriba: 210, abajo: 270, logo: 120, nombre: 54, sub: 32, tit: [72, 66, 60, 54, 48], titMax: 3, precio: 160, antes: 38, cta: 42, gap: 44 },
+    feed:     { alto: 1350, arriba: 44,  abajo: 52,  logo: 100, nombre: 46, sub: 28, tit: [62, 56, 50, 46],     titMax: 2, precio: 132, antes: 34, cta: 0,  gap: 32 }
+  };
+  // Corta en renglones con el primer tamaño que entra; si ni el más chico entra, el último renglón termina en «…».
+  function ajustar(ctx, texto, ancho, tams, maxR, peso, fam){
+    var tam, rs, i;
+    for(i = 0; i < tams.length; i++){
+      tam = tams[i]; ctx.font = fuente(peso, tam, fam);
+      rs = renglones(ctx, texto, ancho);
+      if(rs.length <= maxR) return { tam: tam, rs: rs };
+    }
+    rs = rs.slice(0, maxR);
+    var u = rs[maxR - 1] || '';
+    while(u && ctx.measureText(u + '…').width > ancho){ var g = grafemas(u); g.pop(); u = g.join('').replace(/\s+$/, ''); }
+    rs[maxR - 1] = u + '…';
+    return { tam: tam, rs: rs };
+  }
+  function dibujarIG(fmt, it, img, logo){
+    var F = IG_FMT[fmt], W = ANCHO, H = F.alto, M = 60, CW = W - 2 * M, i;
+    var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+    if(!ctx) return Promise.reject(new Error('canvas'));
+    cv.width = W; cv.height = H;
+    ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    var p = it.p, precio = Number(p.precio) || 0, antes = Number(p.precio_antes) || 0;
+    var titulo = limpio(it.pub.titulo) || limpio(p.titulo).toUpperCase();
+    var nombre = nombreTienda(), local = numLocal();
+
+    // Fondo con los colores de la sección
+    var gr = ctx.createLinearGradient(0, 0, W * 0.4, H);
+    gr.addColorStop(0, '#3b0764'); gr.addColorStop(0.55, '#6d28d9'); gr.addColorStop(1, '#a21caf');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,255,255,.07)';
+    ctx.beginPath(); ctx.arc(W - 60, H * 0.12, 260, 0, 2 * Math.PI); ctx.fill();
+    ctx.beginPath(); ctx.arc(40, H * 0.86, 200, 0, 2 * Math.PI); ctx.fill();
+
+    // Medidas de cada bloque (la foto se queda con el lugar que sobra)
+    var L = F.logo, xT = M + L + 24, wT = W - xT - M;
+    var nom = ajustar(ctx, nombre, wT, [F.nombre, F.nombre - 6, F.nombre - 12], 2, 800);
+    var hHead = Math.max(L, nom.rs.length * Math.round(nom.tam * 1.15) + 8 + F.sub);
+    var tit = ajustar(ctx, titulo, CW, F.tit, F.titMax, 800);
+    var lhT = Math.round(tit.tam * 1.16), hTit = tit.rs.length * lhT;
+    var tP = F.precio, txtP = pesos(precio);
+    ctx.font = fuente(400, tP, FUENTE_PRECIO);
+    while(tP > 60 && ctx.measureText(txtP).width > CW - 120){ tP -= 6; ctx.font = fuente(400, tP, FUENTE_PRECIO); }
+    var wP = ctx.measureText(txtP).width;
+    var txtA = antes > precio ? 'Antes ' + pesos(antes) : '';
+    ctx.font = fuente(600, F.antes);
+    var wA = txtA ? ctx.measureText(txtA).width : 0;
+    var capP = Math.round(tP * 0.72), hPill = 36 + capP + 34 + (txtA ? F.antes + 16 : 0);
+    var wPill = Math.min(CW, Math.max(wP, wA) + 110);
+    var cta = F.cta ? ajustar(ctx, '¡Consultanos y vení a conocernos!', CW, [F.cta, F.cta - 6], 1, 700) : null;
+    var hCta = cta ? Math.round(cta.tam * 1.2) : 0;
+    var nBloques = cta ? 5 : 4;
+    var libre = H - F.arriba - F.abajo - hHead - hTit - hPill - hCta - F.gap * (nBloques - 1) - 8;
+    var a = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+    var ph = Math.max(120, Math.min(libre, CW / a)), pw = ph * a;
+    var sobra = Math.max(0, libre - ph);
+    var y = F.arriba + Math.round(sobra / 2);
+
+    // Encabezado: logo (o número), nombre del local, "Local N · Feria del Litoral"
+    var ly = y + (hHead - L) / 2;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(M + L / 2, ly + L / 2, L / 2, 0, 2 * Math.PI); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.clip();
+    if(logo){
+      var la = (logo.naturalWidth || 1) / (logo.naturalHeight || 1), lw = L - 14, lh = L - 14;
+      if(la > 1) lh = lw / la; else lw = lh * la;
+      ctx.drawImage(logo, M + (L - lw) / 2, ly + (L - lh) / 2, lw, lh);
+    } else {
+      ctx.fillStyle = '#6d28d9'; ctx.font = fuente(400, Math.round(L * 0.6), FUENTE_PRECIO); ctx.textAlign = 'center';
+      ctx.fillText(String(local), M + L / 2, ly + L * 0.2 + 4); ctx.textAlign = 'left';
+    }
+    ctx.restore();
+    var lhN = Math.round(nom.tam * 1.15), hN = nom.rs.length * lhN + 8 + F.sub, ny = y + (hHead - hN) / 2;
+    ctx.fillStyle = '#ffffff'; ctx.font = fuente(800, nom.tam);
+    for(i = 0; i < nom.rs.length; i++) ctx.fillText(nom.rs[i], xT, ny + i * lhN);
+    ctx.fillStyle = '#fde68a'; ctx.font = fuente(600, F.sub);
+    ctx.fillText('Local ' + local + ' · Feria del Litoral', xT, ny + nom.rs.length * lhN + 8);
+    y += hHead + F.gap;
+
+    // Foto entera, sin recortar ni deformar, en una tarjeta blanca
+    var px = (W - pw) / 2;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
+    caja(ctx, px, y, pw, ph, 26); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
+    ctx.save(); caja(ctx, px, y, pw, ph, 26); ctx.clip();
+    ctx.imageSmoothingEnabled = true; try{ ctx.imageSmoothingQuality = 'high'; }catch(e){}
+    ctx.drawImage(img, px, y, pw, ph); ctx.restore();
+    y += ph + F.gap;
+
+    // Título del producto, centrado
+    ctx.fillStyle = '#ffffff'; ctx.font = fuente(800, tit.tam); ctx.textAlign = 'center';
+    for(i = 0; i < tit.rs.length; i++) ctx.fillText(tit.rs[i], W / 2, y + i * lhT + (lhT - tit.tam) / 2);
+    y += hTit + F.gap;
+
+    // Precio en una píldora amarilla
+    var xP = (W - wPill) / 2;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
+    caja(ctx, xP, y, wPill, hPill, 34); ctx.fillStyle = '#facc15'; ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#3b0764'; ctx.font = fuente(400, tP, FUENTE_PRECIO);
+    ctx.textBaseline = 'alphabetic'; ctx.fillText(txtP, W / 2, y + 36 + capP); ctx.textBaseline = 'top';
+    if(txtA){
+      var ay = y + 36 + capP + 20;
+      ctx.fillStyle = '#7c2d12'; ctx.font = fuente(600, F.antes);
+      ctx.fillText(txtA, W / 2, ay);
+      var aw = ctx.measureText(pesos(antes)).width;
+      ctx.fillRect(W / 2 + wA / 2 - aw, ay + F.antes * 0.55, aw, 3);
+    }
+    y += hPill + F.gap;
+
+    if(cta){ ctx.fillStyle = '#ffffff'; ctx.font = fuente(700, cta.tam); ctx.fillText(cta.rs[0], W / 2, y); }
+    ctx.textAlign = 'left';
+
+    return new Promise(function(res, rej){
+      cv.toBlob(function(b){ cv.width = 0; cv.height = 0; if(b) res(b); else rej(new Error('png')); }, 'image/jpeg', 0.92);
+    });
+  }
+  function imagenIG(it, fmt){
+    var k = it.key + '|' + fmt, f = firmaDe(it) + fmt, c = ST.ig[k];
+    if(c && c.firma === f && !c.error) return c;
+    c = { firma: f, blob: null, error: false };
+    c.prom = Promise.all([precargarImg(it.p), cargarLogo(), fuentesListas()]).then(function(r){
+      if(!r[0]) throw new Error('sin foto');
+      return dibujarIG(fmt, it, r[0], r[1]);
+    }).then(function(b){ c.blob = b; return b; }, function(e){ c.error = true; throw e; });
+    c.prom.then(null, function(){});
+    ST.ig[k] = c;
+    return c;
+  }
+  function esCelular(){ return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+
+  // Botones «Historia» y «Feed»
+  window.scInstagram = function(key, fmt, btn){
+    var it = item(key); if(!it) return;
+    var feed = fmt === 'feed', c = imagenIG(it, fmt);
+    var nombre = nombreAnuncio(it).replace(/\.png$/, '') + '-instagram-' + fmt + '.jpg';
+    var copia = feed ? copiarTexto(textoFinal(it)) : Promise.resolve(true);
+    function archivo(b){ return (window.File && navigator.share && navigator.canShare) ? (function(f){ return navigator.canShare({ files: [f] }) ? f : null; })(new File([b], nombre, { type: 'image/jpeg' })) : null; }
+    function bajar(b, ok){
+      descargarBlob(b, nombre);
+      aviso('Para subirla a Instagram usá el celular. Te descargamos la imagen' + (feed ? (ok ? ' y copiamos el texto.' : '.') : '.'));
+    }
+    function compartir(b, ok){
+      var f = esCelular() ? archivo(b) : null;
+      if(!f) return bajar(b, ok);
+      navigator.share({ files: [f] }).then(function(){}, function(e){
+        if(e && e.name === 'AbortError') return;
+        if(e && e.name === 'NotAllowedError') aviso('La imagen ya está lista. Tocá «' + (feed ? 'Feed' : 'Historia') + '» de nuevo.');
+        else bajar(b, ok);
+      });
+      if(feed) aviso(ok ? 'Texto copiado ✅ Elegí Instagram → Feed y pegalo en el pie de foto.' : 'Elegí Instagram → Feed. El texto no se copió solo: copialo con «Copiar texto».');
+      else aviso('Elegí Instagram → Historias.');
+    }
+    if(c.blob && esIphone()){ compartir(c.blob, true); copia.then(function(ok){ if(feed && !ok) aviso('El texto no se copió solo: usá «Copiar texto».'); }); return; }
+    if(!c.blob){ marcar(btn, '⏳ Preparando…'); aviso('Preparando la imagen…'); }
+    Promise.all([c.prom, copia]).then(function(r){
+      if(btn && btn._orig) marcar(btn, btn._orig);
+      compartir(r[0], r[1]);
+    }, function(){ if(btn && btn._orig) marcar(btn, btn._orig); aviso('No pudimos armar la imagen de este producto. Usá Copiar texto y Foto original.'); });
+  };
+  window.scImagenIGDePrueba = function(key, fmt){ var it = item(key); return it ? imagenIG(it, fmt || 'historia').prom : Promise.reject(new Error('no')); };
+
   // Solo para la página de prueba: qué se verificó en la última imagen armada (no expone datos de nadie).
   window.scDiagnostico = function(b){ return (b && b.diag) || ST.ultimaVerif || null; };
   window.scImagenDePrueba = function(key){ var it = item(key); return it ? anuncio(it).prom : Promise.reject(new Error('no')); };
@@ -774,6 +947,11 @@
         '<button class="sc-mini" onclick="scDescargar(' + kJs + ',this)"><i>⬇️</i>Descargar imagen</button>' +
         '<button class="sc-mini sc-mini-sh" onclick="scCompartir(' + kJs + ',this)"><i>📲</i>Compartir</button>' +
         '<button class="sc-mini" onclick="scFoto(' + kJs + ')"><i>🖼️</i>Foto original</button>' +
+      '</div>' +
+      '<div class="sc-ig">' +
+        '<span class="sc-ig-t"><i>📸</i>Instagram</span>' +
+        '<button class="sc-btn sc-btn-ig" onclick="scInstagram(' + kJs + ',\'historia\',this)">📱 Historia</button>' +
+        '<button class="sc-btn sc-btn-ig" onclick="scInstagram(' + kJs + ',\'feed\',this)">🖼️ Feed</button>' +
       '</div>' +
     '</div>';
   }
@@ -1117,6 +1295,13 @@
         '<p class="sc-g-rec">Recomendación: agregá un título breve relacionado con el artículo para favorecer su aparición en las búsquedas de Facebook.</p>' +
         '<h3>🛒 ¿Cómo publicar en Marketplace?</h3>' +
         '<ol><li>Presioná «Descargar imagen».</li><li>Presioná «Copiar texto».</li><li>Hacé clic en el acceso a Marketplace.</li><li>Cargá la imagen descargada, pegá el texto y completá los campos solicitados por Facebook.</li><li>Publicá tu artículo.</li></ol>' +
+        '<h3>📸 ¿Cómo publicar en Instagram?</h3>' +
+        '<p>Se hace desde el celular, con la app de Instagram instalada. Cada botón arma la imagen con el tamaño justo.</p>' +
+        '<p><b>Historia</b></p>' +
+        '<ol><li>Presioná «Historia».</li><li>En el menú que se abre, elegí Instagram y después «Historias».</li><li>Publicala. La imagen ya tiene la foto, el precio y tu local, no hace falta escribir nada.</li></ol>' +
+        '<p><b>Feed</b></p>' +
+        '<ol><li>Presioná «Feed». Se copia el texto de la publicación y se abre el menú para compartir.</li><li>Elegí Instagram y después «Feed» o «Publicación».</li><li>En el pie de foto, mantené apretado, tocá «Pegar» y publicala.</li></ol>' +
+        '<p class="sc-g-rec">Instagram no deja que el texto se cargue solo, por eso hay que pegarlo. Desde la computadora no funciona: ahí la imagen se descarga.</p>' +
         '<h3>✨ Generá tus propias publicaciones</h3>' +
         '<!--CUPO1-->' +
         '<p>Presioná «Generar nuevas publicaciones», seleccioná el artículo que quieras promocionar entre los que ya tenés publicados en la web y la inteligencia artificial preparará toda la publicidad.</p>' +
@@ -1180,7 +1365,7 @@
   // Se llama desde mostrar(d), después de armar el contenido: deja el banner arriba de todo.
   window.scBoton = function(d){
     if(!ST.d || String(ST.d.local) !== String(d.local)){
-      ST.pubs = {}; ST.archivos = {}; ST.fotoProm = {}; ST.imgs = {}; ST.ads = {}; ST.logo = null; ST.aviso = '';
+      ST.pubs = {}; ST.archivos = {}; ST.fotoProm = {}; ST.imgs = {}; ST.ads = {}; ST.ig = {}; ST.logo = null; ST.aviso = '';
       ST.extras = []; ST.cupo = null; ST.cupoEstado = 'cargando';
     }
     ST.d = d;
