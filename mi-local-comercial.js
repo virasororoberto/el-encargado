@@ -1161,12 +1161,17 @@
     return {
       titulo: tituloLindo(it.pub.titulo || p.titulo),
       desc: String(t.descripcion || ''),
-      talles: limpio(p.talles),
+      talles: tallesLindos(p.talles),
       precio: Number(p.precio) || 0,
       antes: (Number(p.precio_antes) || 0) > (Number(p.precio) || 0) ? Number(p.precio_antes) : 0,
       nombre: limpio(sinEmojis(nombreTienda())),
       local: numLocal()
     };
+  }
+  // «s,m,l,xl» → «S, M, L, XL» (solo cambia mayúsculas y espacios; no agrega nada).
+  function tallesLindos(t){
+    t = limpio(t); if(!t) return '';
+    return t.split(/\s*[,;\/]\s*/).filter(Boolean).map(function(x){ return x.length <= 4 ? x.toUpperCase() : primeraMayus(x); }).join(', ');
   }
   function numeroPrecio(n){ return pesos(n).replace(/^\$/, ''); }
   // Logo de la Feria arriba a la derecha (sutil, con su archivo original).
@@ -1205,6 +1210,14 @@
         var M = M_H, CW = ANCHO - 2 * M, y = y0, i, sk = 0.2, xT = M + 46;
         // Dos renglones en cursiva, como «Camiseta de fútbol / Calidad Premium»: el título y una frase corta de la descripción.
         var t = ajustar(ctx, d.titulo, CW - 70, [62, 58, 54, 50, 46], 2, 700), tam = t.tam, rs = t.rs.slice();
+        // «Short Algodón ¡Nuevo Ingreso!» → un renglón para el producto y otro para la frase, como en la referencia.
+        var pt = d.titulo.split(/\s+(?=¡)/);
+        if(pt.length === 2 && rs.length === 2){
+          var t2 = ajustar(ctx, pt[0], CW - 70, [62, 58, 54, 50, 46], 1, 700);
+          ctx.save(); ctx.font = fuente(700, t2.tam);
+          if(t2.rs.length === 1 && ctx.measureText(pt[1]).width <= CW - 70){ tam = t2.tam; rs = [pt[0], pt[1]]; t = { rs: [pt[0]] }; }
+          ctx.restore();
+        }
         if(rs.length < 2){
           var fr = fraseCorta(ctx, d.desc, CW - 70, 600, [tam]);
           if(fr) rs.push(fr);
@@ -1217,8 +1230,8 @@
         y += hT;
         if(d.talles){
           var tl = ajustar(ctx, 'Talles: ' + d.talles, CW - 70, [30, 28, 26], 1, 600);
-          if(dib) texto(ctx, tl.rs[0], xT, y + 4, { peso: 600, tam: tl.tam, color: 'rgba(255,255,255,.88)', sombra: 0.35 });
-          y += tl.tam + 10;
+          if(dib) texto(ctx, tl.rs[0], xT, y + 10, { peso: 600, tam: tl.tam, color: 'rgba(255,255,255,.88)', sombra: 0.35 });
+          y += tl.tam + 16;
         }
         y += 26;
         // Precio: lo más grande de la historia, en etiqueta fucsia inclinada con degradé
