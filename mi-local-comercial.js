@@ -913,7 +913,7 @@
 
     // --- Medidas del bloque de texto (de abajo hacia arriba) ---
     var piso = logoFeria ? H - 250 : H - 120;
-    var tit = ajustar(ctx, titulo, CW, [104, 96, 88, 80, 72, 66, 60], 3, 900);
+    var tit = ajustar(ctx, titulo, CW, [96, 88, 80, 72, 66, 60, 56], 3, 900);
     var lhT = Math.round(tit.tam * 1.02), hTit = tit.rs.length * lhT;
     var tP = 112, txtP = pesos(precio);
     ctx.font = fuente(900, tP);
@@ -923,13 +923,13 @@
     var ctaR = ajustar(ctx, cta, CW, [38, 34, 32], 2, 700), lhC = Math.round(ctaR.tam * 1.25), hCta = ctaR.rs.length * lhC;
     var hTal = talles ? 44 + 22 : 0;
     var fijo = 12 + 36 + hTit + 34 + hTal + 40 + hPill + 36 + hCta;
-    var tamsD = [42, 40, 38, 36, 34, 32, 30, 28], dsc = null, lhD = 0, hDesc = 0, j;
+    var tamsD = [38, 36, 34, 32, 30, 28], dsc = null, lhD = 0, hDesc = 0, j;
     for(j = 0; j < tamsD.length; j++){
       ctx.font = fuente(500, tamsD[j]);
       var rs = desc ? renglones(ctx, desc, CW) : [];
       lhD = Math.round(tamsD[j] * 1.34); hDesc = rs.length * lhD;
       dsc = { tam: tamsD[j], rs: rs };
-      if(piso - fijo - hDesc >= 640) break;
+      if(piso - fijo - hDesc >= 760) break;
     }
     var maxDesc = Math.max(0, piso - fijo - 360);
     if(hDesc > maxDesc){
@@ -939,7 +939,7 @@
       while(ult && ctx.measureText(ult + '…').width > CW){ var g = grafemas(ult); g.pop(); ult = g.join('').replace(/\s+$/, ''); }
       dsc.rs = dsc.rs.slice(0, n); dsc.rs[n - 1] = ult + '…'; hDesc = n * lhD;
     }
-    var arriba = piso - fijo - hDesc - (dsc.rs.length ? 0 : -0);
+    var arriba = piso - fijo - hDesc;
 
     // --- Fondo y foto a sangre ---
     ctx.fillStyle = HF.tinta; ctx.fillRect(0, 0, W, H);
@@ -951,7 +951,7 @@
 
     // Degradé de arriba (para el nombre del local) y de abajo (para el texto)
     var gA = ctx.createLinearGradient(0, 0, 0, 440);
-    gA.addColorStop(0, 'rgba(20,12,24,.72)'); gA.addColorStop(1, 'rgba(20,12,24,0)');
+    gA.addColorStop(0, 'rgba(20,12,24,.82)'); gA.addColorStop(1, 'rgba(20,12,24,0)');
     ctx.fillStyle = gA; ctx.fillRect(0, 0, W, 440);
     var g0 = Math.max(0, arriba - 460);
     var gB = ctx.createLinearGradient(0, g0, 0, Hf);
