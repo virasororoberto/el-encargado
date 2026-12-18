@@ -599,7 +599,7 @@
     if(ST.fuentes) return ST.fuentes;
     var f = document.fonts;
     if(!f || !f.load){ ST.fuentes = Promise.resolve(); return ST.fuentes; }
-    var cargar = Promise.all(['400 40px Inter', '500 28px Inter', '600 30px Inter', '700 60px Inter', '400 120px "Bebas Neue"'].map(function(x){ return f.load(x).then(null, function(){}); }));
+    var cargar = Promise.all(['400 40px Inter', '500 28px Inter', '600 30px Inter', '700 60px Inter', '800 50px Inter', '900 100px Inter', '400 120px "Bebas Neue"'].map(function(x){ return f.load(x).then(null, function(){}); }));
     ST.fuentes = Promise.race([cargar, new Promise(function(r){ setTimeout(r, 2500); })]);
     return ST.fuentes;
   }
@@ -860,13 +860,193 @@
       cv.toBlob(function(b){ cv.width = 0; cv.height = 0; if(b) res(b); else rej(new Error('png')); }, 'image/jpeg', 0.92);
     });
   }
+  // ===== Historia (1080 × 1920) con diseño: foto a sangre, texto encima, colores de la Feria =====
+  // La foto ocupa casi toda la historia (se recortan las franjas negras que traiga) y el texto va sobre la foto,
+  // con un degradé oscuro para que se lea. Colores y letra de la Feria: fucsia, amarillo, Inter bien negrita.
+  var HF = { fucsia: '#e80b5e', fucsiaOsc: '#b80a4c', amarillo: '#ffce1f', tinta: '#1c1420' };
+  var LOGO_FERIA = null;
+  function cargarLogoFeria(){
+    if(LOGO_FERIA) return LOGO_FERIA;
+    LOGO_FERIA = new Promise(function(res){
+      var im = new Image();
+      im.onload = function(){ res(im); }; im.onerror = function(){ res(null); };
+      im.src = 'logo-feria.png';
+    });
+    return LOGO_FERIA;
+  }
+  // Busca franjas casi negras en los bordes de la foto (capturas, fotos con barras) y devuelve el recorte útil.
+  function recorteUtil(img){
+    var iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1;
+    var todo = { x: 0, y: 0, w: iw, h: ih };
+    try{
+      var k = Math.min(1, 240 / Math.max(iw, ih)), w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h);
+      var d = x.getImageData(0, 0, w, h).data;
+      function oscuro(i){ return d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114 < 30; }
+      function fila(y){ var n = 0; for(var i = 0; i < w; i++) if(oscuro((y * w + i) * 4)) n++; return n >= w * 0.97; }
+      function col(xx, y0, y1){ var n = 0, t = 0; for(var y = y0; y < y1; y++){ t++; if(oscuro((y * w + xx) * 4)) n++; } return t && n >= t * 0.97; }
+      var a = 0, b = h - 1, l = 0, r = w - 1, lim = 0.45;
+      while(a < h * lim && fila(a)) a++;
+      while(b > h * (1 - lim) && fila(b)) b--;
+      while(l < w * lim && col(l, a, b + 1)) l++;
+      while(r > w * (1 - lim) && col(r, a, b + 1)) r--;
+      c.width = 0; c.height = 0;
+      if(a === 0 && b === h - 1 && l === 0 && r === w - 1) return todo;
+      var m = 1 / k, x0 = Math.ceil(l * m) + 1, y0 = Math.ceil(a * m) + 1;
+      var x1 = Math.floor((r + 1) * m) - 1, y1 = Math.floor((b + 1) * m) - 1;
+      if(x1 - x0 < iw * 0.3 || y1 - y0 < ih * 0.3) return todo;
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }catch(e){ return todo; }
+  }
+  function dibujarHistoria(it, img, logo, logoFeria){
+    var W = ANCHO, H = 1920, M = 72, CW = W - 2 * M, i;
+    var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+    if(!ctx) return Promise.reject(new Error('canvas'));
+    cv.width = W; cv.height = H;
+    ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    var t = partes(it), p = it.p, precio = Number(p.precio) || 0, antes = Number(p.precio_antes) || 0;
+    var titulo = (limpio(it.pub.titulo) || limpio(p.titulo)).toUpperCase();
+    var desc = String(t.descripcion || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    var talles = limpio(p.talles);
+    var cta = limpio(t.cta) || CTA_BASE;
+    var nombre = nombreTienda(), local = numLocal();
+    function espaciado(v){ try{ ctx.letterSpacing = v; }catch(e){} }
+
+    // --- Medidas del bloque de texto (de abajo hacia arriba) ---
+    var piso = logoFeria ? H - 250 : H - 120;
+    var tit = ajustar(ctx, titulo, CW, [104, 96, 88, 80, 72, 66, 60], 3, 900);
+    var lhT = Math.round(tit.tam * 1.02), hTit = tit.rs.length * lhT;
+    var tP = 112, txtP = pesos(precio);
+    ctx.font = fuente(900, tP);
+    while(tP > 64 && ctx.measureText(txtP).width > CW * 0.62){ tP -= 6; ctx.font = fuente(900, tP); }
+    var wP = ctx.measureText(txtP).width, hPill = Math.round(tP * 1.28), wPill = wP + 76;
+    var txtA = antes > precio ? 'Antes ' + pesos(antes) : '';
+    var ctaR = ajustar(ctx, cta, CW, [38, 34, 32], 2, 700), lhC = Math.round(ctaR.tam * 1.25), hCta = ctaR.rs.length * lhC;
+    var hTal = talles ? 44 + 22 : 0;
+    var fijo = 12 + 36 + hTit + 34 + hTal + 40 + hPill + 36 + hCta;
+    var tamsD = [42, 40, 38, 36, 34, 32, 30, 28], dsc = null, lhD = 0, hDesc = 0, j;
+    for(j = 0; j < tamsD.length; j++){
+      ctx.font = fuente(500, tamsD[j]);
+      var rs = desc ? renglones(ctx, desc, CW) : [];
+      lhD = Math.round(tamsD[j] * 1.34); hDesc = rs.length * lhD;
+      dsc = { tam: tamsD[j], rs: rs };
+      if(piso - fijo - hDesc >= 640) break;
+    }
+    var maxDesc = Math.max(0, piso - fijo - 360);
+    if(hDesc > maxDesc){
+      var n = Math.max(1, Math.floor(maxDesc / lhD));
+      ctx.font = fuente(500, dsc.tam);
+      var ult = dsc.rs[n - 1] || '';
+      while(ult && ctx.measureText(ult + '…').width > CW){ var g = grafemas(ult); g.pop(); ult = g.join('').replace(/\s+$/, ''); }
+      dsc.rs = dsc.rs.slice(0, n); dsc.rs[n - 1] = ult + '…'; hDesc = n * lhD;
+    }
+    var arriba = piso - fijo - hDesc - (dsc.rs.length ? 0 : -0);
+
+    // --- Fondo y foto a sangre ---
+    ctx.fillStyle = HF.tinta; ctx.fillRect(0, 0, W, H);
+    var Hf = Math.min(H, Math.max(1120, arriba + 420));
+    var r = recorteUtil(img), esc = Math.max(W / r.w, Hf / r.h);
+    var sw = W / esc, sh = Hf / esc, sx = r.x + (r.w - sw) / 2, sy = r.y + (r.h - sh) * 0.42;
+    ctx.imageSmoothingEnabled = true; try{ ctx.imageSmoothingQuality = 'high'; }catch(e){}
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, Hf);
+
+    // Degradé de arriba (para el nombre del local) y de abajo (para el texto)
+    var gA = ctx.createLinearGradient(0, 0, 0, 440);
+    gA.addColorStop(0, 'rgba(20,12,24,.72)'); gA.addColorStop(1, 'rgba(20,12,24,0)');
+    ctx.fillStyle = gA; ctx.fillRect(0, 0, W, 440);
+    var g0 = Math.max(0, arriba - 460);
+    var gB = ctx.createLinearGradient(0, g0, 0, Hf);
+    gB.addColorStop(0, 'rgba(28,20,32,0)'); gB.addColorStop(0.45, 'rgba(28,20,32,.78)'); gB.addColorStop(0.8, 'rgba(28,20,32,.95)'); gB.addColorStop(1, HF.tinta);
+    ctx.fillStyle = gB; ctx.fillRect(0, g0, W, Hf - g0 + 1);
+    var gR = ctx.createRadialGradient(0, H, 0, 0, H, 980);
+    gR.addColorStop(0, 'rgba(232,11,94,.42)'); gR.addColorStop(1, 'rgba(232,11,94,0)');
+    ctx.fillStyle = gR; ctx.fillRect(0, H - 980, W, 980);
+
+    // --- Encabezado: logo del local, nombre y número ---
+    var L = 112, ly = 92, xT = M + L + 26, wT = W - xT - M;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(M + L / 2, ly + L / 2, L / 2, 0, 2 * Math.PI); ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.arc(M + L / 2, ly + L / 2, L / 2 - 2, 0, 2 * Math.PI); ctx.clip();
+    if(logo){
+      var la = (logo.naturalWidth || 1) / (logo.naturalHeight || 1), lw = L - 14, lh = L - 14;
+      if(la > 1) lh = lw / la; else lw = lh * la;
+      ctx.drawImage(logo, M + (L - lw) / 2, ly + (L - lh) / 2, lw, lh);
+    } else {
+      ctx.fillStyle = HF.fucsia; ctx.font = fuente(900, Math.round(L * 0.44)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(local), M + L / 2, ly + L / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    }
+    ctx.restore();
+    var nom = ajustar(ctx, nombre, wT, [50, 46, 42, 38], 2, 800), lhN = Math.round(nom.tam * 1.12);
+    var hN = nom.rs.length * lhN + 10 + 28, ny = ly + (L - hN) / 2;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 14;
+    ctx.fillStyle = '#ffffff'; ctx.font = fuente(800, nom.tam);
+    for(i = 0; i < nom.rs.length; i++) ctx.fillText(nom.rs[i], xT, ny + i * lhN);
+    ctx.fillStyle = HF.amarillo; ctx.font = fuente(700, 26); espaciado('3px');
+    ctx.fillText(('Local ' + local + ' · Feria del Litoral').toUpperCase(), xT, ny + nom.rs.length * lhN + 10);
+    espaciado('0px'); ctx.restore();
+
+    // --- Bloque de texto sobre la foto ---
+    var y = arriba;
+    ctx.fillStyle = HF.amarillo; caja(ctx, M, y, 96, 12, 6); ctx.fill();
+    y += 12 + 36;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 20;
+    ctx.fillStyle = '#ffffff'; ctx.font = fuente(900, tit.tam); espaciado('-1px');
+    for(i = 0; i < tit.rs.length; i++) ctx.fillText(tit.rs[i], M - 3, y + i * lhT);
+    espaciado('0px'); ctx.restore();
+    y += hTit + 34;
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = fuente(500, dsc.tam);
+    for(i = 0; i < dsc.rs.length; i++) ctx.fillText(dsc.rs[i], M, y + i * lhD);
+    y += hDesc;
+    if(talles){
+      y += 22; ctx.fillStyle = HF.amarillo; ctx.font = fuente(700, 34);
+      var tl = ajustar(ctx, 'Talles: ' + talles, CW, [34, 30, 28], 1, 700);
+      ctx.font = fuente(700, tl.tam); ctx.fillText(tl.rs[0], M, y); y += 44;
+    }
+    y += 40;
+
+    // Precio: etiqueta fucsia apenas inclinada, como un sticker
+    ctx.save();
+    ctx.translate(M + wPill / 2, y + hPill / 2); ctx.rotate(-2.5 * Math.PI / 180);
+    ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+    caja(ctx, -wPill / 2, -hPill / 2, wPill, hPill, 26); ctx.fillStyle = HF.fucsia; ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = '#ffffff'; ctx.font = fuente(900, tP); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; espaciado('-1px');
+    ctx.fillText(txtP, 0, 4); espaciado('0px');
+    ctx.restore();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    if(txtA){
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = fuente(600, 32);
+      var xa = M + wPill + 34, ya = y + hPill / 2 - 18, wa = ctx.measureText(txtA).width;
+      if(xa + wa <= W - M){
+        ctx.fillText(txtA, xa, ya);
+        var wn = ctx.measureText(pesos(antes)).width;
+        ctx.fillStyle = HF.fucsia; ctx.fillRect(xa + wa - wn - 2, ya + 15, wn + 4, 4);
+      }
+    }
+    y += hPill + 36;
+    ctx.fillStyle = '#ffffff'; ctx.font = fuente(700, ctaR.tam);
+    for(i = 0; i < ctaR.rs.length; i++) ctx.fillText(ctaR.rs[i], M, y + i * lhC);
+
+    // --- Firma: logo de la Feria abajo ---
+    if(logoFeria){
+      var fa = (logoFeria.naturalWidth || 3) / (logoFeria.naturalHeight || 1), fw = 380, fh = fw / fa;
+      ctx.drawImage(logoFeria, (W - fw) / 2, H - 70 - fh, fw, fh);
+    }
+
+    return new Promise(function(res, rej){
+      cv.toBlob(function(b){ cv.width = 0; cv.height = 0; if(b) res(b); else rej(new Error('png')); }, 'image/jpeg', 0.92);
+    });
+  }
   function imagenIG(it, fmt){
     var k = it.key + '|' + fmt, f = firmaDe(it) + fmt, c = ST.ig[k];
     if(c && c.firma === f && !c.error) return c;
     c = { firma: f, blob: null, error: false };
-    c.prom = Promise.all([precargarImg(it.p), cargarLogo(), fuentesListas()]).then(function(r){
+    c.prom = Promise.all([precargarImg(it.p), cargarLogo(), fuentesListas(), fmt === 'historia' ? cargarLogoFeria() : null]).then(function(r){
       if(!r[0]) throw new Error('sin foto');
-      return dibujarIG(fmt, it, r[0], r[1]);
+      return fmt === 'historia' ? dibujarHistoria(it, r[0], r[1], r[3]) : dibujarIG(fmt, it, r[0], r[1]);
     }).then(function(b){ c.blob = b; return b; }, function(e){ c.error = true; throw e; });
     c.prom.then(null, function(){});
     ST.ig[k] = c;

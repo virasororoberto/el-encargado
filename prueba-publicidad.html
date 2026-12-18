@@ -1,0 +1,98 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba: imagen publicitaria</title>
+<style>body{font-family:system-ui,sans-serif;background:#f1f5f9;margin:0}.wrap{max-width:520px;margin:0 auto;padding:0 14px 40px}.hd{background:#0a1628;color:#fff;padding:18px 16px;border-radius:0 0 18px 18px}.fake{margin:14px 4px 0;height:120px;border-radius:16px;background:#b91c1c;color:#fff;padding:14px;font-weight:800}</style>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://www.feriadellitoral.com.ar/vendor/supabase-js-2.120.0.js"></script>
+<script src="mi-local-comercial.js?v=15p"></script></head><body>
+<div class="hd"><b id="t">LOCAL</b></div><div class="wrap"><div id="contenido"><div class="fake">CAMPAÑA ACTIVA (simulada)</div></div></div>
+<script>
+// Página de prueba: solo lee datos públicos. La IA y el cupo están SIMULADOS acá (no se llama al servidor real).
+const _sb=supabase.createClient('https://gygjvlrudrqtwoqblywj.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5Z2p2bHJ1ZHJxdHdvcWJseXdqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkzMDAwMjEsImV4cCI6MjEwNDg3NjAyMX0.BJGAV_csE4bQYJX9Jgdik8ZLlLgT028lW7g8Pd_zhlo');
+const Q=new URLSearchParams(location.search);
+if(Q.get('g')){ // grupos de ejemplo SOLO para ver el diseño (no son reales ni se guardan)
+  const realFrom=_sb.from.bind(_sb);
+  const G=[{nombre:'Grupo de prueba A',url:'https://m.facebook.com/groups/123456789?ref=share',miembros:'72.000',orden:2,activo:true},
+           {nombre:'Grupo de prueba B',url:'https://www.facebook.com/share/g/AbCdEf123/',orden:1,activo:true},
+           {nombre:'Grupo inactivo',url:'https://www.facebook.com/groups/999',orden:3,activo:false},
+           {nombre:'Link de búsqueda (se descarta)',url:'https://www.facebook.com/search/groups/?q=ropa',orden:4,activo:true}];
+  _sb.from=t=>t==='portal_config'?{select:()=>({eq:()=>({maybeSingle:()=>Promise.resolve({data:{valor:JSON.stringify(G)}})})})}:realFrom(t);
+}
+{ // Marketplace SIMULADO: la configuración real todavía no existe en la base. ?mk=<enlace> lo cambia, ?mkoff=1 lo desactiva.
+  const prevFrom=_sb.from.bind(_sb);
+  const MK={url:Q.get('mk')||'https://m.facebook.com/marketplace/create/',activo:Q.get('mkoff')!=='1'};
+  _sb.from=t=>{ if(t!=='portal_config') return prevFrom(t);
+    return {select:c=>({eq:(k,v)=>v==='marketplace_acceso'?{maybeSingle:()=>Promise.resolve({data:{valor:JSON.stringify(MK)}})}:prevFrom(t).select(c).eq(k,v)})}; };
+}
+const SIM={usadas:parseInt(Q.get('u')||'0'),limite:parseInt(Q.get('lim')||'2'),pubs:[],id:1,falla:Q.get('falla')==='1'};
+const lunes=(()=>{const d=new Date();const ar=new Date(d.getTime()-3*3600e3);const dow=(ar.getUTCDay()+6)%7;const m=Date.UTC(ar.getUTCFullYear(),ar.getUTCMonth(),ar.getUTCDate()-dow+7,3);return new Date(m).toISOString();})();
+const estado=()=>({usadas:SIM.usadas,limite:SIM.limite,renueva:lunes,publicaciones:SIM.pubs.slice()});
+const fetchReal=window.fetch.bind(window);
+window.fetch=function(u,o){
+  if(String(u).indexOf('/api/publicaciones')<0) return fetchReal(u,o);
+  const b=JSON.parse(o.body);
+  const resp=j=>new Promise(r=>setTimeout(()=>r({ok:true,json:async()=>j}),b.accion==='extra_generar'?1800:400));
+  if(b.accion==='extra_borrar'){ SIM.pubs=SIM.pubs.filter(p=>p.id!==b.id); return resp({ok:true,extra:estado()}); }
+  if(b.accion==='extra_generar'){
+    if(SIM.usadas>=SIM.limite) return resp({ok:false,limite:true,error:'Ya utilizaste todas tus publicaciones con IA de esta semana. Tu cupo se renovará el próximo lunes. Mientras tanto, podés seguir compartiendo las publicaciones que ya generaste',extra:estado()});
+    if(SIM.falla) return resp({ok:false,error:'No pudimos preparar la publicación ahora. Probá de nuevo. No se descontó tu cupo.',extra:estado()});
+    const p=window.__prods.find(x=>String(x.id)===String(b.producto_id))||{};
+    const pub={id:SIM.id++,producto_id:String(b.producto_id),titulo:String(p.titulo||'').toUpperCase().slice(0,40)+' QUE TE VA A ENCANTAR',descripcion:'(Texto de prueba simulado) Ideal para el día a día y para regalar. Vení a verlo al local 👀',cta:'Consultanos y pasá a conocerlo ✨',palabras:'regalo, santa fe, feria del litoral',creado:new Date().toISOString()};
+    SIM.pubs.unshift(pub); SIM.usadas++;
+    return resp({ok:true,publicacion:pub,extra:estado()});
+  }
+  const largo=Q.get('largo')==='1';
+  const items=(window.__prods||[]).map((p,i)=>({producto_id:String(p.id),ia:true,
+    titulo:String(p.titulo||'').toUpperCase()+(i%2?' ✨ ¡NUEVO INGRESO!':''),
+    descripcion:(i===0||largo)
+      ?'(Texto de prueba) ¿Buscás algo cómodo, lindo y a buen precio? 😍 Este '+String(p.titulo||'producto').toLowerCase()+' es ideal para el día a día y para regalar.\n\n✅ Calidad que se nota al tocarlo\n✅ Terminaciones prolijas y colores que combinan con todo\n✅ Cómodo desde el primer uso\n\nPasá por el local, probalo y llevátelo hoy mismo. ¡Quedan pocas unidades! 🛍️'
+      :'(Texto de prueba) Práctico, lindo y a un precio que te va a encantar 💜 Vení a verlo al local y llevátelo hoy.',
+    cta:'¡Escribinos o vení a la Feria del Litoral a conocerlo! 👉',palabras:i===0?'regalo, santa fe, feria del litoral, ropa, oferta':''}));
+  return resp({ok:true,items,extra:estado()});
+};
+(async function(){
+  const n=parseInt(Q.get('l')||'2');
+  const [ti,pr,lo]=await Promise.all([_sb.from('tiendas').select('*').eq('local',n).maybeSingle(),_sb.from('productos').select('*').eq('local',n).order('orden',{ascending:true}),_sb.from('locales').select('local,nombre').eq('local',n).maybeSingle()]);
+  const t=ti.data||{}; t.productos=pr.data||[]; window.__prods=t.productos;
+  document.getElementById('t').textContent='LOCAL '+n+' · '+((lo.data&&lo.data.nombre)||'')+' (prueba simulada)';
+  scBoton({local:n,nombre:(lo.data&&lo.data.nombre)||'',tienda:t,clave:'x'});
+  if(location.hash==='#abrir') scAbrir();
+  if(Q.get('ver')) verImagenes();
+  if(Q.get('hist')) verHistorias();
+})();
+
+// Solo en esta página de prueba: muestra las imágenes que se copian (en el portal NO se ven en pantalla).
+async function verImagenes(){
+  const box=document.getElementById('lab'); box.innerHTML='Armando imágenes…';
+  if(!document.getElementById('scOverlay')) scAbrir();
+  await new Promise(r=>setTimeout(r,2500));
+  document.body.style.overflow='';
+  const ov=document.getElementById('scOverlay'); if(ov) ov.style.position='static';
+  const keys=[...document.querySelectorAll('[id^=scCard_]')].map(e=>e.id.slice(7));
+  box.innerHTML='';
+  for(const k of keys){
+    const t0=performance.now();
+    try{
+      const b=await scImagenDePrueba(k); const d=scDiagnostico(b);
+      const u=URL.createObjectURL(b);
+      box.insertAdjacentHTML('beforeend','<div class="lab-it"><div class="lab-tx">'+k+' · '+d.ancho+'×'+d.alto+' · '+Math.round(b.size/1024)+' KB · '+Math.round(performance.now()-t0)+' ms · texto completo: '+(d.fallas.length?'FALTA '+d.fallas.join(','):'sí')+'</div><img src="'+u+'"></div>');
+    }catch(e){ box.insertAdjacentHTML('beforeend','<div class="lab-tx">'+k+': no se pudo armar ('+e.message+')</div>'); }
+  }
+}
+async function verHistorias(){
+  const box=document.getElementById('lab'); box.innerHTML='Armando historias…';
+  if(!document.getElementById('scOverlay')) scAbrir();
+  await new Promise(r=>setTimeout(r,2500));
+  document.body.style.overflow='';
+  const ov=document.getElementById('scOverlay'); if(ov) ov.style.display='none';
+  const keys=[...document.querySelectorAll('[id^=scCard_]')].map(e=>e.id.slice(7)).slice(0,parseInt(Q.get('n')||'4'));
+  box.innerHTML='';
+  for(const k of keys){
+    try{ const b=await scImagenIGDePrueba(k,'historia'); const u=URL.createObjectURL(b);
+      box.insertAdjacentHTML('beforeend','<div class="lab-it"><div class="lab-tx">'+k+' · '+Math.round(b.size/1024)+' KB</div><img src="'+u+'"></div>');
+    }catch(e){ box.insertAdjacentHTML('beforeend','<div class="lab-tx">'+k+': no se pudo armar ('+e.message+')</div>'); }
+  }
+}
+</script>
+<style>#lab{max-width:560px;margin:10px auto;padding:0 12px 60px;font:13px system-ui}.lab-it{margin:14px 0}.lab-tx{font-weight:700;margin:6px 0}#lab img{width:100%;border:1px solid #cbd5e1;border-radius:8px}</style>
+<div id="lab"></div>
+</body></html>
