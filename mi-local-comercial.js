@@ -1218,8 +1218,9 @@
   function nieve(ctx, W, H){
     ctx.save();
     for(var i = 0; i < 90; i++){
-      var x = azar(i, 1) * W, t = azar(i, 2), y = t * t * H * 0.5, r = 1.6 + azar(i, 3) * 3.4;
-      ctx.globalAlpha = (0.18 + azar(i, 4) * 0.45) * (1 - y / (H * 0.55));
+      var x = azar(i, 1) * W, t = azar(i, 2), y = t * t * H * 0.55, r = 2.2 + azar(i, 3) * 4.2;
+      ctx.globalAlpha = (0.35 + azar(i, 4) * 0.55) * (1 - y / (H * 0.62));
+      ctx.shadowColor = 'rgba(255,255,255,.8)'; ctx.shadowBlur = r * 2;
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
     }
     ctx.restore();
@@ -1227,9 +1228,37 @@
       estrella(ctx, e[0] * W, e[1] * H * 0.62 + 90, e[2], HF.oro, 0.85);
     });
   }
+  // Marco dorado fino, como una tarjeta de fiestas.
+  function marcoOro(ctx, W, H){
+    var m = 26;
+    ctx.save(); ctx.strokeStyle = 'rgba(240,207,138,.75)'; ctx.lineWidth = 2.5;
+    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 6;
+    caja(ctx, m, m, W - 2 * m, H - 2 * m, 18); ctx.stroke(); ctx.restore();
+  }
+  // Ramita de acebo: dos hojas verdes y tres bolitas rojas.
+  function acebo(ctx, x, y, k){
+    function hoja(cx, cy, ang){
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+      var g = ctx.createLinearGradient(-22 * k, 0, 22 * k, 0); g.addColorStop(0, '#1d6b3b'); g.addColorStop(1, '#2f8f52');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-24 * k, 0);
+      ctx.bezierCurveTo(-12 * k, -14 * k, 12 * k, -14 * k, 24 * k, 0);
+      ctx.bezierCurveTo(12 * k, 14 * k, -12 * k, 14 * k, -24 * k, 0);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5 * k; ctx.beginPath(); ctx.moveTo(-20 * k, 0); ctx.lineTo(20 * k, 0); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 8;
+    hoja(x - 18 * k, y, -0.5); hoja(x + 18 * k, y, 0.5);
+    [[-7, -8], [7, -8], [0, 3]].forEach(function(b){
+      ctx.beginPath(); ctx.arc(x + b[0] * k, y + b[1] * k, 8 * k, 0, 2 * Math.PI);
+      var g = ctx.createRadialGradient(x + b[0] * k - 3 * k, y + b[1] * k - 3 * k, 1, x + b[0] * k, y + b[1] * k, 8 * k);
+      g.addColorStop(0, '#ff6b7d'); g.addColorStop(1, '#c4102b'); ctx.fillStyle = g; ctx.fill();
+    });
+    ctx.restore();
+  }
   // Guirnalda de lucecitas abajo, en dos tramos que cuelgan.
   function guirnalda(ctx, W, H){
-    var y0 = H - 26, cae = 34, n = 0;
+    var y0 = H - 70, cae = 30, n = 0;
     ctx.save();
     ctx.strokeStyle = 'rgba(240,207,138,.55)'; ctx.lineWidth = 2;
     for(var tramo = 0; tramo < 2; tramo++){
@@ -1447,7 +1476,7 @@
     // 4) Navideño: sutil, como el Premium pero con dorado, nieve suave y una guirnalda de luces abajo.
     navidad: {
       lineas: false,
-      adorno: function(ctx, W, H){ nieve(ctx, W, H); guirnalda(ctx, W, H); },
+      adorno: function(ctx, W, H){ nieve(ctx, W, H); marcoOro(ctx, W, H); guirnalda(ctx, W, H); },
       cabecera: function(ctx, d, lf, lz){
         var M = M_H + 8, wl = logoArriba(ctx, lf, 250), xN = M + 26, wN = LW - xN - (wl ? wl + 50 : M);
         var n = ajustarEsp(ctx, d.nombre.toUpperCase(), wN, [44, 40, 36, 33, 30], 2, 700, null, 6), lh = Math.round(n.tam * 1.16);
@@ -1463,13 +1492,16 @@
       bloque: function(ctx, d, y0, dib, lz){
         var M = M_H + 8, CW = LW - 2 * M, y = y0, i;
         // «Felices Fiestas» chico, en dorado, entre dos destellos
-        var ff = 'FELICES FIESTAS', tf = 26, wf = ancho(ctx, ff, 600, tf, null, 6);
+        var ff = 'FELICES FIESTAS', tf = 26, wf = ancho(ctx, ff, 700, tf, null, 6), hp = 58, wp = wf + 120;
         if(dib){
-          estrella(ctx, M + 11, y + tf * 0.42, 13, HF.oro);
-          texto(ctx, ff, M + 34, y, { peso: 600, tam: tf, esp: 6, color: HF.oro, sombra: 0.4 });
-          estrella(ctx, M + 34 + wf + 14, y + tf * 0.42, 9, HF.oro);
+          ctx.save(); caja(ctx, M, y, wp, hp, hp / 2); ctx.fillStyle = 'rgba(16,10,14,.62)'; ctx.fill();
+          ctx.lineWidth = 2.5; ctx.strokeStyle = HF.oro; ctx.stroke(); ctx.restore();
+          acebo(ctx, M + 46, y + hp / 2 + 2, 0.82);
+          texto(ctx, ff, M + 86, y + (hp - tf) / 2 + 1, { peso: 700, tam: tf, esp: 6, color: HF.oro });
+          estrella(ctx, M + wp + 24, y + hp / 2, 14, HF.oro);
+          estrella(ctx, M + wp + 50, y + hp / 2 - 14, 8, HF.oro, 0.8);
         }
-        y += tf + 26;
+        y += hp + 26;
         var t = ajustar(ctx, d.titulo, CW, [54, 50, 46, 42, 40], 2, 600), lh = Math.round(t.tam * 1.15);
         for(i = 0; i < t.rs.length; i++) if(dib) texto(ctx, t.rs[i], M, y + i * lh, { peso: 600, tam: t.tam, sombra: 0.25 + 0.3 * lz });
         y += t.rs.length * lh + 14;
