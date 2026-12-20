@@ -230,13 +230,17 @@ function buscarProd(){
 }
 function agregarProd(id){
   const p=PRODS.find(x=>x.id===id); if(!p)return;
-  let precio=Number(p.precio)||0;
+  const precio=Number(p.precio)||0;
   const ex=CARRITO.find(x=>x.producto_id===id);
+  const desc=p.nombre+(p.talle?' T '+p.talle:'')+(p.color?' '+p.color:'');
   if(!ex && precio<=0){
-    const v=prompt('Este producto todavía no tiene precio.\n¿A cuánto lo vendés? (en pesos)\nQueda guardado para las próximas ventas.','');
-    if(v===null) return; precio=num(v); if(!(precio>0)){toast('Poné el precio');return;}
+    pedirPrecio(desc,'Este producto todavía no tiene precio. Queda guardado para las próximas ventas.',function(v){
+      CARRITO.push({producto_id:id,descripcion:desc,cantidad:1,precio:v});
+      if($('vQ')){$('vQ').value='';$('vRes').innerHTML='';} pintarCarrito();toast('Agregado');
+    });
+    return;
   }
-  if(ex)ex.cantidad++; else CARRITO.push({producto_id:id,descripcion:p.nombre+(p.talle?' T '+p.talle:'')+(p.color?' '+p.color:''),cantidad:1,precio:precio});
+  if(ex)ex.cantidad++; else CARRITO.push({producto_id:id,descripcion:desc,cantidad:1,precio:precio});
   $('vQ').value='';$('vRes').innerHTML='';pintarCarrito();toast('Agregado');
 }
 function agregarLibre(){
@@ -246,8 +250,28 @@ function agregarLibre(){
 }
 function cambiarPrecio(i){
   const x=CARRITO[i]; if(!x)return;
-  const v=prompt('¿A cuánto lo vendés? (en pesos)',x.precio||''); if(v===null)return;
-  const p=num(v); if(!(p>0)){toast('Poné el precio');return;} x.precio=p; pintarCarrito();
+  pedirPrecio(x.descripcion,'',function(v){ x.precio=v; pintarCarrito(); }, x.precio);
+}
+// Cuadro para poner un precio (sin ventanas del navegador, que algunos celulares bloquean)
+function pedirPrecio(titulo,nota,ok,actual){
+  let m=document.getElementById('ppBox'); if(m) m.remove();
+  m=document.createElement('div'); m.id='ppBox';
+  m.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(8,15,30,.7);display:flex;align-items:flex-end;justify-content:center';
+  m.innerHTML=`<div style="background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))">
+    <div style="font-size:20px;font-weight:800">¿A cuánto lo vendés?</div>
+    <div style="color:#475569;margin:4px 0 10px">${esc(titulo)}${nota?'<br><span style="font-size:14px">'+esc(nota)+'</span>':''}</div>
+    <input id="ppIn" type="tel" inputmode="numeric" placeholder="Ej: 35000" value="${actual>0?Number(actual):''}">
+    <div id="ppErr" style="color:#b91c1c;font-weight:700;margin-top:8px"></div>
+    <button class="btn ok" id="ppOk">Listo</button>
+    <button class="btn sec" id="ppNo" style="margin-top:8px">Cancelar</button></div>`;
+  document.body.appendChild(m);
+  const cerrar=()=>m.remove();
+  m.onclick=e=>{ if(e.target===m) cerrar(); };
+  $('ppNo').onclick=cerrar;
+  const aceptar=()=>{ const v=num($('ppIn').value); if(!(v>0)){ $('ppErr').textContent='Poné el precio'; return; } cerrar(); ok(v); };
+  $('ppOk').onclick=aceptar;
+  $('ppIn').addEventListener('keydown',e=>{ if(e.key==='Enter') aceptar(); });
+  setTimeout(()=>{ try{$('ppIn').focus();}catch(e){} },50);
 }
 function cambiarCant(i,d){CARRITO[i].cantidad+=d;if(CARRITO[i].cantidad<=0)CARRITO.splice(i,1);pintarCarrito();}
 function totalCarrito(){return Math.max(CARRITO.reduce((a,x)=>a+x.cantidad*x.precio,0)-DESC,0);}
@@ -267,6 +291,8 @@ function pedirDescuento(){
   const v=prompt('¿Cuánto descontás? (en pesos)',DESC||''); if(v===null)return; DESC=Math.max(num(v),0); pintarCarrito();
 }
 async function cobrar(medio,pagos){
+  const sinP=CARRITO.findIndex(x=>!(Number(x.precio)>0));
+  if(sinP>=0){ cambiarPrecio(sinP); toast('Falta el precio'); return; }
   const tot=totalCarrito();
   pagos=pagos||[{medio,monto:tot}];
   const r=await rpc('mc_vender',{p_token:TOK,p_items:CARRITO,p_pagos:pagos,p_descuento:DESC});
@@ -524,6 +550,18 @@ async function cambiarAviso(on){
   const r=await rpc('mc_config',{p_token:TOK,p:{aviso_cierre:on}}); if(!r||!r.ok){toast(r&&r.error||'Error');return;}
   toast(on?'✓ Te vamos a avisar cada cierre':'Aviso apagado');
 }
+
+// ================= VERSIÓN =================
+// Si la app quedó abierta en el celular, al volver se fija si hay versión nueva y recarga sola.
+const MC_VER='mc2';
+let _mcChk=Date.now();
+async function chequearVersionMC(forzar){
+  if(!forzar && Date.now()-_mcChk<3*60*1000) return; _mcChk=Date.now();
+  if(CARRITO.length || document.getElementById('ppBox')) return;
+  try{ const r=await fetch('mi-caja.html?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const MC_VER='([a-z0-9]+)'/); if(m && m[1]!==MC_VER) location.reload(); }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') chequearVersionMC(true); });
+window.addEventListener('pageshow',e=>{ if(e.persisted) chequearVersionMC(true); });
 
 // ================= ARRANQUE =================
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}

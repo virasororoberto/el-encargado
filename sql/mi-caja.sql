@@ -499,6 +499,9 @@ begin
   if c.id is null then return jsonb_build_object('ok',false,'error','Primero abrí la caja.'); end if;
   if jsonb_array_length(coalesce(p_items,'[]'::jsonb)) = 0 then return jsonb_build_object('ok',false,'error','La venta no tiene nada cargado.'); end if;
   for it in select * from jsonb_array_elements(p_items) loop
+    if coalesce(nullif(it->>'precio','')::numeric,0) <= 0 then
+      return jsonb_build_object('ok',false,'error','Falta el precio de '||coalesce(nullif(trim(it->>'descripcion'),''),'un producto')||'.');
+    end if;
     sub := sub + coalesce(nullif(it->>'cantidad','')::numeric,1) * coalesce(nullif(it->>'precio','')::numeric,0);
   end loop;
   tot := greatest(sub - coalesce(p_descuento,0), 0);
