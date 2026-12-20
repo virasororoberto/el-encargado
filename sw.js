@@ -26,7 +26,8 @@ self.addEventListener('notificationclick', e => {
   const url = (e.notification.data && e.notification.data.url) || 'mi-local.html';
   e.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(wins => {
-      for (const w of wins) { if (w.url.includes('mi-local') && 'focus' in w) return w.focus(); }
+      const destino = String(url).replace(/^\//, '').split('?')[0];
+      for (const w of wins) { if (w.url.includes(destino) && 'focus' in w) return w.focus(); }
       if (clients.openWindow) return clients.openWindow(url);
     })
   );

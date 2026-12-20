@@ -760,6 +760,14 @@ function verEventoLocal(){
   '</div>';
   document.body.appendChild(ov);
 }
+async function mostrarMiCaja(local){
+  try{
+    const { data } = await _sb.rpc('mc_habilitado', { p_local: parseInt(local,10) });
+    const box = $('miCajaCard'); if(!data || !box) return;
+    box.innerHTML = `<a href="mi-caja.html?local=${encodeURIComponent(local)}" style="display:flex;align-items:center;gap:14px;margin:14px 4px 0;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border-radius:16px;padding:16px 18px;text-decoration:none">
+      <span style="font-size:30px">🧾</span><span><span style="display:block;font-size:19px;font-weight:800">Mi Caja</span><span style="font-size:13px;opacity:.9">Caja, ventas y stock de tu local · privado</span></span></a>`;
+  }catch(e){}
+}
 function mostrar(d){
   $('login').classList.add('hidden');
   $('app').classList.remove('hidden');
@@ -782,6 +790,9 @@ function mostrar(d){
       <div style="font-size:12px;color:#059669;margin-top:6px">Es lo que estás autorizado a vender según tu contrato.</div>
     </div>`;
   }
+
+  // ── Mi Caja (solo locales con cuenta) ──
+  html += '<div id="miCajaCard"></div>';
 
   // ── Cuenta regresiva hasta el 10 (sin intereses) ──
   if(debe){
@@ -1065,6 +1076,7 @@ function mostrar(d){
   const fi=$('footInst'); if(fi) fi.style.display = yaInstalada()? 'none' : 'inline';
 
   $('contenido').innerHTML = html;
+  mostrarMiCaja(d.local);
   cargarPushBanner();
   cargarCampBanner();
   try{ if(window.scBoton) scBoton(d); }catch(e){}
