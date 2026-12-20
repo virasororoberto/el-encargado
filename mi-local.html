@@ -701,7 +701,7 @@ function aplicarVista(v, scroll){
   if(scroll){
     if(v==='inicio'){ window.scrollTo(0,0); return; }
     const el=document.getElementById('v-'+v); if(!el) return;
-    const y=el.getBoundingClientRect().top+window.pageYOffset-8; window.scrollTo(0, y<0?0:y);
+    const y=el.getBoundingClientRect().top+window.pageYOffset-14; window.scrollTo(0, y<0?0:y);
   }
 }
 window.addEventListener('hashchange', function(){ if(!$('app').classList.contains('hidden')) aplicarVista(vistaActual(), true); });
