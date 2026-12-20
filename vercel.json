@@ -104,6 +104,9 @@
   "functions": {
     "api/publicaciones.js": {
       "maxDuration": 60
+    },
+    "api/mi-caja-foto.js": {
+      "maxDuration": 60
     }
   }
 }
