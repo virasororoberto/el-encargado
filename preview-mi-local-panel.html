@@ -706,6 +706,13 @@ function aplicarVista(v, scroll){
 }
 window.addEventListener('hashchange', function(){ if(!$('app').classList.contains('hidden')) aplicarVista(vistaActual(), true); });
 function cabVista(t){ return '<div class="vh"><button onclick="irVista(\'inicio\')">‹ Inicio</button><h2>'+t+'</h2></div>'; }
+function verRubros(){
+  const r=window._rubrosML; if(!r) return;
+  _overlayNav('<div style="font-weight:900;font-size:19px;color:#0a1628;margin-bottom:12px">🏷️ '+(r.lista.length>1?'Tus rubros habilitados':'Tu rubro habilitado')+'</div>'+
+    r.lista.map(function(x){ return '<div style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:12px;padding:13px 14px;margin-bottom:8px;font-size:18px;font-weight:800;color:#991b1b">'+esc(x)+'</div>'; }).join('')+
+    (r.detalle?'<div style="font-size:14px;color:#334155;margin-top:6px">'+esc(r.detalle)+'</div>':'')+
+    '<div style="font-size:13px;color:#64748b;margin-top:10px">Es lo que estás autorizado a vender según tu contrato.</div>');
+}
 function irATienda(){ if(document.getElementById('secTienda')) irVista('tienda'); else alert('Tu tienda online todavía no está habilitada. Pedila a la administración.'); }
 function pintarNotifLista(){
   const box=$('notifLista'); if(!box) return;
@@ -779,7 +786,7 @@ async function cargarCampBanner(){
   }
   if(!r){ cont.innerHTML='<div style="margin:14px 4px 0;padding:10px;background:#fef2f2;border-radius:10px;font-size:12px;color:#b91c1c">Sin respuesta (r vacío)</div>'; return; }
   if(!r.ok){ cont.innerHTML='<div style="margin:14px 4px 0;padding:10px;background:#fef2f2;border-radius:10px;font-size:12px;color:#b91c1c">Error: '+(r.error||'desconocido')+'</div>'; return; }
-  if(!r.campania){ cont.innerHTML='<div style="margin:14px 4px 0;padding:10px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-size:12px;color:#92400e">No hay campaña activa (num='+SES.num+')</div>'; return; }
+  if(!r.campania){ cont.innerHTML=''; return; }
   const c = r.campania;
   const col = c.color || '#f97316';
   const adherido = !!r.adherido;
@@ -914,12 +921,8 @@ function mostrar(d){
   // ── Rubro autorizado (lo PRIMERO que ven al abrir) ──
   var _rubs=(d.rubros&&d.rubros.length)?d.rubros:(d.rubro?[d.rubro]:[]);
   if(_rubs.length){
-    html += `<div style="margin:14px 4px 0;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:14px;padding:14px 16px">
-      <div style="font-size:12px;color:#047857;font-weight:700;text-transform:uppercase;letter-spacing:.5px">🏷️ ${_rubs.length>1?'Tus rubros habilitados':'Tu rubro habilitado'}</div>
-      <div style="font-size:18px;font-weight:800;color:#065f46;margin-top:2px">${_rubs.map(esc).join(' · ')}</div>
-      ${d.rubro_detalle?`<div style="font-size:13px;color:#047857;margin-top:4px">${esc(d.rubro_detalle)}</div>`:''}
-      <div style="font-size:12px;color:#059669;margin-top:6px">Es lo que estás autorizado a vender según tu contrato.</div>
-    </div>`;
+    window._rubrosML = {lista:_rubs, detalle:d.rubro_detalle||''};
+    html += `<button onclick="verRubros()" style="display:flex;align-items:center;gap:12px;width:calc(100% - 8px);margin:12px 4px 0;background:#dc2626;color:#fff;border:none;border-radius:14px;padding:15px 16px;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;text-align:left;box-shadow:0 6px 16px rgba(220,38,38,.25)"><span style="font-size:22px">🏷️</span><span style="flex:1">${_rubs.length>1?'Tus rubros habilitados':'Tu rubro habilitado'}</span><span style="font-size:20px">›</span></button>`;
   }
 
   flush('inicioTop');
@@ -1231,20 +1234,13 @@ function mostrar(d){
   }
   html =
     `<section class="vista" id="v-inicio">
+      <div id="campBanner"></div>
       <div class="bienv"><h2>Todo tu local, en un solo lugar.</h2><p>Tus ventas, tu tienda y tu cuenta con la Feria del Litoral.</p>
         <a id="wBtn" href="#caja">${icoML('caja')}<span id="wBtnTxt">Mi Caja</span></a></div>
       ${estadoHtml}
       <div id="pushInicio"></div>
       ${V.inicioTop}
-      <div class="sec"><div class="sec-t">Tus herramientas</div><div class="herr">
-        ${hc('caja','Mi Caja','Ventas, caja y stock de tu local. Solo vos lo ves.','Abrir <b>›</b>')}
-        ${hc('notificaciones','Notificaciones','Avisos de la Feria para tu local.','','<span class="nbadge"></span>')}
-        ${hc('tienda','Mi tienda','Tus productos online y las consultas por WhatsApp.')}
-        ${hc('marketing','Marketing con IA','Publicaciones listas para tus redes y tu promo.')}
-        ${hc('cuenta','Mi estado de cuenta','Tu saldo, tus pagos y cómo pagar.')}
-        ${hc('comprobantes','Mis comprobantes','Subí y consultá tus comprobantes de pago.')}
-      </div></div>
-      <div class="sec"><div class="sec-t">Actividad reciente</div><div class="act"><div id="actCamp"></div>${act||'<div class="empty" id="actVacia">Sin novedades por ahora.</div>'}</div></div>
+      <div class="sec"><div class="sec-t">Actividad reciente</div><div class="act">${act||'<div class="empty" id="actVacia">Sin novedades por ahora.</div>'}</div></div>
       ${V.inicioBot}
     </section>
     <section class="vista" id="v-notificaciones">${cabVista('Notificaciones')}<div id="pushBanner"></div>${V.notif}<div class="sec"><div class="sec-t">Tus notificaciones</div><div id="notifLista"></div></div>${avisosArchivadosHtml}</section>
@@ -1256,7 +1252,7 @@ function mostrar(d){
         <div><span>🔒</span><span><b>Privado:</b> tus números los ves solo vos. La Feria no los ve.</span></div>
       </div></div></section>
     <section class="vista" id="v-tienda">${cabVista('Mi tienda')}${V.tienda}</section>
-    <section class="vista" id="v-marketing">${cabVista('Marketing con IA')}<div id="scSlot"></div><div id="campBanner"></div>${V.mkt}</section>
+    <section class="vista" id="v-marketing">${cabVista('Marketing con IA')}<div id="scSlot"></div>${V.mkt}</section>
     <section class="vista" id="v-cuenta">${cabVista('Mi estado de cuenta')}${V.cuenta.replace('<div class="sec"><div class="sec-t">Detalle del mes</div>', V.cuentaAviso+'<div class="sec"><div class="sec-t">Detalle del mes</div>')}</section>
     <section class="vista" id="v-comprobantes">${cabVista('Mis comprobantes')}${V.comp}</section>`;
 
@@ -1270,7 +1266,7 @@ function mostrar(d){
   actualizarCampanita(d.local);
   mostrarMiCaja(d.local);
   cargarPushBanner();
-  Promise.resolve(cargarCampBanner()).then(pintarActividadCamp, function(){});
+  cargarCampBanner();
   try{ if(window.scBoton){ scBoton(d); const sb=$('scBoton'), sl=$('scSlot'); if(sb && sl) sl.appendChild(sb); } }catch(e){}
   cargarConsultasTienda();
   window.scrollTo(0, yaHabia ? yPrev : 0);
@@ -1844,8 +1840,8 @@ window.addEventListener('load', ()=>{ if(esIOS() && !yaInstalada()) setTimeout(m
 ['inLocal','inClave'].forEach(id=>{
   const el=$(id); if(el) el.addEventListener('keydown',e=>{ if(e.key==='Enter') entrar(); });
 });
-console.log('%c mi-local v77-panel ','background:#111;color:#c6f24e;font-weight:bold');
-try{ var _vt=document.createElement('div'); _vt.textContent='v77'; _vt.style.cssText='position:fixed;bottom:6px;right:8px;font-size:10px;color:#b8bcc4;z-index:9999;background:rgba(255,255,255,.7);padding:1px 6px;border-radius:6px;pointer-events:none'; document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(_vt);}); }catch(e){}
+console.log('%c mi-local v78-panel ','background:#111;color:#c6f24e;font-weight:bold');
+try{ var _vt=document.createElement('div'); _vt.textContent='v78'; _vt.style.cssText='position:fixed;bottom:6px;right:8px;font-size:10px;color:#b8bcc4;z-index:9999;background:rgba(255,255,255,.7);padding:1px 6px;border-radius:6px;pointer-events:none'; document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(_vt);}); }catch(e){}
 </script>
 <script>
 /* VISTA PREVIA con datos de ejemplo: no lee ni escribe nada real */
