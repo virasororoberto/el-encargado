@@ -114,8 +114,11 @@ function salirLocal(){TOK='';localStorage.removeItem('micaja_tok');pintarLogin('
 let PINBUF='';
 function pintarLogin(msg,modo){
   $('hBtn').classList.add('hidden');$('hTitulo').textContent='Mi Caja';$('hSub').textContent='Feria del Litoral';
+  const qs=new URLSearchParams(location.search), qLoc=(qs.get('local')||'').replace(/\D/g,'');
+  if(qLoc){ try{localStorage.setItem('micaja_local',qLoc);}catch(e){} }
+  if(!modo && qs.get('emp')==='1') modo='empleado';
   modo=modo||localStorage.getItem('micaja_modo')||'empleado';
-  const loc=localStorage.getItem('micaja_local')||new URLSearchParams(location.search).get('local')||'';
+  const loc=qLoc||localStorage.getItem('micaja_local')||'';
   V().innerHTML=`
   <div class="tabs"><button id="tE" onclick="pintarLogin('','empleado')">Soy empleado</button><button id="tD" onclick="pintarLogin('','dueno')">Soy el dueño</button></div>
   <div class="card" id="lBox"></div>
@@ -457,6 +460,7 @@ async function irEmpleados(){
   const r=await rpc('mc_empleados',{p_token:TOK}); if(!r||!r.ok){toast(r&&r.error||'Error');return;}
   window._EMP=r.empleados;
   conVolver(`<button class="btn ok" style="margin-top:0" onclick="formEmp()">+ Nuevo empleado</button>
+  <button class="btn sec" onclick="invitarEmp()">📲 Invitar con QR</button>
   <div class="card" style="margin-top:14px"><div class="list">${r.empleados.map(e=>`<div class="it" onclick="formEmp('${e.id}')" style="cursor:pointer"><div><div class="n">${esc(e.nombre)}</div><div class="s">${e.puede_gastos?'Puede cargar gastos':'Solo vende y cierra caja'}</div></div><div class="p">›</div></div>`).join('')||'<p class="muted">Todavía no creaste empleados.</p>'}</div></div>
   <div class="tip">Tus empleados entran con el número de local y su PIN. No ven reportes, costos ni ganancias, y no pueden anular ventas ni hacer retiros.</div>`,'Empleados');
 }
@@ -468,6 +472,20 @@ function formEmp(id){
   <label class="chk"><input type="checkbox" id="eG" ${e.puede_gastos?'checked':''}> Puede anotar gastos</label>
   <button class="btn ok" onclick="guardarEmp('${id||''}')">Guardar</button>
   ${id?`<button class="btn dan" onclick="bajaEmp('${id}')">Dar de baja</button>`:''}</div>`,'Empleados');
+}
+function invitarEmp(){
+  const loc=EST&&EST.local; if(!loc){toast('No pude leer tu número de local');return;}
+  const url=location.origin+'/mi-caja.html?local='+encodeURIComponent(loc)+'&emp=1';
+  const qr='https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=12&data='+encodeURIComponent(url);
+  const msg='Entrá a Mi Caja del local '+loc+' desde este link y poné tu PIN: '+url;
+  conVolver(`<div class="card" style="text-align:center">
+    <h3 style="margin-top:0">Invitar a tu empleado</h3>
+    <p class="muted">Que lo escanee con la cámara del celular. Le abre Mi Caja de tu local y solo pone su PIN.</p>
+    <img src="${qr}" alt="QR para entrar a Mi Caja" style="width:100%;max-width:260px;border-radius:12px;margin:8px auto;display:block">
+    <a class="btn ok" style="display:block;text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank">Mandar el link por WhatsApp</a>
+  </div>
+  <div class="tip">Antes, creá su usuario en Empleados con un PIN de 4 números. El QR no lleva tu contraseña ni la clave del local.</div>
+  <div class="tip">Para tenerla como app: abierta en el celular, en Android tocá «Instalar app»; en iPhone, Compartir › Agregar a pantalla de inicio.</div>`,'Invitar');
 }
 async function guardarEmp(id){const r=await rpc('mc_empleado_guardar',{p_token:TOK,p:{id,nombre:$('eN').value,pin:$('eP').value,puede_gastos:$('eG').checked}});if(!r||!r.ok){toast(r&&r.error||'Error');return;}toast('✓ Guardado');irEmpleados();}
 async function bajaEmp(id){if(!confirm('¿Dar de baja? No va a poder entrar más.'))return;const r=await rpc('mc_empleado_guardar',{p_token:TOK,p:{id,baja:true}});if(!r||!r.ok){toast(r&&r.error||'Error');return;}toast('Dado de baja');irEmpleados();}
