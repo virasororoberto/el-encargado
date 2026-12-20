@@ -389,6 +389,70 @@ function textoCierre(c){
 }
 
 // ================= PRODUCTOS =================
+// ================= CARGAR MERCADERÍA CON FOTO =================
+let ING=[];
+function formFoto(){
+  if(!(EST&&EST.rol==='dueno')){toast('Solo el dueño puede cargar mercadería');return;}
+  ING=[]; pintarIngreso();
+}
+function pintarIngreso(msg){
+  const uni=ING.reduce((a,x)=>a+(Number(x.cantidad)||0),0);
+  const dudas=ING.filter(x=>x.duda).length;
+  const inp=(i,k,v,ph,tipo)=>`<input data-i="${i}" data-k="${k}" value="${esc(v==null||v===0&&k!=='cantidad'?'':v)}" placeholder="${ph}" ${tipo?'type="tel" inputmode="numeric"':''} oninput="ingSet(this)" style="font-size:16px;padding:10px">`;
+  conVolver(`
+  <div class="card"><h3 style="margin-top:0">Cargar mercadería con foto</h3>
+    <p class="muted">Sacale una foto a la hoja o al remito. La lista se arma sola, la revisás y recién ahí se suma a tu stock.</p>
+    <input type="file" id="fFoto" accept="image/*" style="display:none" onchange="leerFotoIng(this)">
+    <button class="btn pri" id="fBtn" onclick="$('fFoto').click()">📷 ${ING.length?'Agregar otra foto':'Sacar o elegir foto'}</button>
+    <div id="fMsg" style="margin-top:10px">${msg||''}</div>
+    <div class="tip">Cada talle cuenta 1, salvo que tenga un número arriba. Lo tachado no se carga.</div>
+  </div>
+  ${ING.length?`<div class="card"><h3 style="margin-top:0">Revisá la lista (${ING.length} renglones · ${uni} unidades)</h3>
+    ${dudas?`<p style="background:#fef3c7;color:#92400e;border-radius:10px;padding:8px 10px;font-weight:700">${dudas} ${dudas===1?'renglón':'renglones'} en amarillo no se leyeron seguro. Fijate.</p>`:''}
+    ${ING.map((x,i)=>`<div style="border:1px solid ${x.duda?'#f59e0b':'var(--bd)'};background:${x.duda?'#fffbeb':'#fff'};border-radius:14px;padding:10px;margin-bottom:10px">
+      <div style="display:flex;gap:8px;align-items:center">${inp(i,'nombre',x.nombre,'Artículo')}<button onclick="ingQuitar(${i})" style="background:#fee2e2;color:#b91c1c;border:0;border-radius:10px;width:44px;height:44px;font-size:18px;flex:0 0 44px">✕</button></div>
+      <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px;margin-top:6px">${inp(i,'color',x.color,'Color')}${inp(i,'talle',x.talle,'Talle')}${inp(i,'cantidad',x.cantidad,'Cant.',1)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">${inp(i,'precio',x.precio,'Precio venta $',1)}${inp(i,'costo',x.costo,'Costo $ (opcional)',1)}</div>
+    </div>`).join('')}
+    <button class="btn sec" style="font-size:16px" onclick="ingAgregar()">+ Agregar un renglón a mano</button>
+    <button class="btn ok" id="ingOk" onclick="ingConfirmar()">Sumar al stock (${uni} unidades)</button>
+    <p class="muted" style="text-align:center">Si el artículo, color y talle ya existen, se suma a lo que tenés. Si no, se crea.</p>
+  </div>`:''}`,'Cargar con foto');
+}
+function ingSet(el){ const x=ING[+el.dataset.i]; if(!x)return; const k=el.dataset.k; x[k]=(k==='cantidad'||k==='precio'||k==='costo')?num(el.value):el.value; if(k!=='duda') x.duda=false; }
+function ingQuitar(i){ ING.splice(i,1); pintarIngreso(); }
+function ingAgregar(){ ING.push({nombre:'',rubro:'',color:'',talle:'',cantidad:1,precio:0,costo:0}); pintarIngreso(); }
+function _achicarFoto(file){
+  return new Promise((ok,mal)=>{ const fr=new FileReader(); fr.onerror=()=>mal(new Error('lectura'));
+    fr.onload=()=>{ const im=new Image(); im.onerror=()=>mal(new Error('imagen'));
+      im.onload=()=>{ const max=1800, k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)); const c=document.createElement('canvas');
+        c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        ok(c.toDataURL('image/jpeg',0.82).split(',')[1]); };
+      im.src=fr.result; };
+    fr.readAsDataURL(file); });
+}
+async function leerFotoIng(input){
+  const f=input.files&&input.files[0]; input.value=''; if(!f)return;
+  const b=$('fBtn'), m=$('fMsg'); b.disabled=true; m.innerHTML='<p class="muted">Leyendo la foto… puede tardar unos segundos.</p>';
+  try{
+    const b64=await _achicarFoto(f);
+    const r=await fetch('/api/mi-caja-foto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOK,imagen:b64,mime:'image/jpeg'})}).then(x=>x.json());
+    if(!r||!r.ok){ b.disabled=false; m.innerHTML=`<div class="err">${esc(r&&r.error||'No pude leer la foto.')}</div>`; return; }
+    if(!r.items.length){ b.disabled=false; m.innerHTML='<div class="err">No encontré artículos en la foto. Probá con más luz y la hoja derecha.</div>'; return; }
+    ING=ING.concat(r.items);
+    pintarIngreso(`<p style="color:#166534;font-weight:700">✓ Leí ${r.items.length} renglones. Revisalos abajo.</p>`);
+  }catch(e){ b.disabled=false; m.innerHTML='<div class="err">No pude leer la foto. Probá de nuevo.</div>'; }
+}
+async function ingConfirmar(){
+  const items=ING.filter(x=>String(x.nombre||'').trim()&&Number(x.cantidad)>0);
+  if(!items.length){toast('No hay renglones para cargar');return;}
+  const b=$('ingOk'); b.disabled=true;
+  const r=await rpc('mc_ingreso',{p_token:TOK,p_items:items});
+  if(!r||!r.ok){ b.disabled=false; toast(r&&r.error||'No se pudo cargar'); return; }
+  ING=[]; toast(`✓ Cargado: ${Number(r.unidades)} unidades (${r.nuevos} nuevos, ${r.sumados} sumados)`);
+  irProductos();
+}
+
 async function irProductos(){const r=await rpc('mc_productos',{p_token:TOK});PRODS=(r&&r.productos)||[];pintarProductos();}
 function pintarProductos(q){
   const due=EST&&EST.rol==='dueno'; q=(q||'').toLowerCase();
@@ -396,6 +460,7 @@ function pintarProductos(q){
   const fila=p=>`<div class="it" ${due?`onclick="formProd('${p.id}')" style="cursor:pointer"`:''}><div><div class="n">${esc(p.nombre)}${p.talle?' · T '+esc(p.talle):''}${p.color?' · '+esc(p.color):''}</div><div class="s">${p.codigo?'Cód. '+esc(p.codigo)+' · ':''}${(p.stock_min!=null&&p.stock<=p.stock_min)||p.stock<=0?`<span class="low">Quedan ${Number(p.stock)}</span>`:'Quedan '+Number(p.stock)}</div></div><div class="p">${plata(p.precio)}</div></div>`;
   conVolver(`
   ${due?`<button class="btn ok" style="margin-top:0" onclick="formProd()">+ Nuevo producto</button>
+  <button class="btn pri" onclick="formFoto()">📷 Cargar mercadería con foto</button>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn sec" style="font-size:16px" onclick="formPlanilla()">Subir planilla</button><button class="btn sec" style="font-size:16px" onclick="traerTienda()">Traer de mi tienda</button></div>`:''}
   ${due&&sug.length?`<div class="card" style="margin-top:14px;border-color:#fcd34d;background:#fffbeb"><h3>Sugeridos por tus ventas (${sug.length})</h3><p class="muted">Se vendieron como venta libre. Tocalos para poner cuántos tenés y pasarlos a tu stock.</p><div class="list">${sug.map(fila).join('')}</div></div>`:''}
   <div class="card" style="margin-top:14px"><input id="pQ" placeholder="Buscar" value="${esc(q)}" oninput="pintarProductosQ()"><div class="list" style="margin-top:8px">${res.length?res.map(fila).join(''):'<p class="muted">No hay productos todavía.</p>'}</div></div>`,'Productos');
@@ -553,11 +618,11 @@ async function cambiarAviso(on){
 
 // ================= VERSIÓN =================
 // Si la app quedó abierta en el celular, al volver se fija si hay versión nueva y recarga sola.
-const MC_VER='mc2';
+const MC_VER='mc3';
 let _mcChk=Date.now();
 async function chequearVersionMC(forzar){
   if(!forzar && Date.now()-_mcChk<3*60*1000) return; _mcChk=Date.now();
-  if(CARRITO.length || document.getElementById('ppBox')) return;
+  if(CARRITO.length || document.getElementById('ppBox') || (typeof ING!=='undefined' && ING.length)) return;
   try{ const r=await fetch('mi-caja.html?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const MC_VER='([a-z0-9]+)'/); if(m && m[1]!==MC_VER) location.reload(); }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') chequearVersionMC(true); });

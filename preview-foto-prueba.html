@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Prueba</title></head><body>
+<script>
+// Solo para probar en la vista previa: entra a Mi Caja con una sesión de prueba pasada en el #.
+var m=location.hash.match(/tok=([a-f0-9]{64})/);
+if(m){ localStorage.setItem('micaja_tok',m[1]); localStorage.setItem('micaja_modo','dueno'); localStorage.setItem('micaja_local','9997'); location.replace('mi-caja.html'); }
+else document.body.textContent='Falta la sesión de prueba.';
+</script></body></html>

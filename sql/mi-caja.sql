@@ -804,3 +804,80 @@ begin
   return 'Cuenta de Mi Caja del local ' || p_local || ' borrada';
 end $$;
 revoke all on function mi_caja.reiniciar_cuenta(integer) from public, anon, authenticated;
+
+-- ================= v3: cargar mercadería con una foto =================
+create table if not exists mi_caja.ia_uso (
+  local  integer not null references mi_caja.cuentas(local) on delete cascade,
+  dia    date not null,
+  usos   integer not null default 0,
+  primary key (local, dia)
+);
+alter table mi_caja.ia_uso enable row level security;
+revoke all on mi_caja.ia_uso from public, anon, authenticated;
+
+-- Lo llama el servidor antes de leer una foto: solo el dueño, con tope diario por local.
+create or replace function public.mc_foto_permiso(p_token text) returns jsonb
+language plpgsql security definer set search_path = mi_caja, extensions as $$
+declare s mi_caja.sesiones; n integer; tope constant integer := 20;
+        hoy date := (now() at time zone 'America/Argentina/Cordoba')::date;
+begin
+  s := mi_caja._sesion(p_token);
+  perform mi_caja._solo_dueno(s);
+  select usos into n from mi_caja.ia_uso where local = s.local and dia = hoy;
+  if coalesce(n,0) >= tope then
+    return jsonb_build_object('ok',false,'error','Ya leíste '||tope||' fotos hoy. Mañana podés seguir, o cargalo a mano.');
+  end if;
+  insert into mi_caja.ia_uso(local, dia, usos) values (s.local, hoy, 1)
+  on conflict (local, dia) do update set usos = mi_caja.ia_uso.usos + 1;
+  return jsonb_build_object('ok',true,'local',s.local,'quedan',tope - coalesce(n,0) - 1);
+exception when others then
+  if sqlerrm = 'SOLO_DUENO' then return jsonb_build_object('ok',false,'error','Solo el dueño puede cargar mercadería.'); end if;
+  return jsonb_build_object('ok',false,'error',sqlerrm);
+end $$;
+
+-- Ingreso de mercadería: suma al stock si ya existe (mismo artículo, color y talle) o crea el producto.
+-- p_items: [{nombre, rubro, color, talle, cantidad, precio, costo}]
+create or replace function public.mc_ingreso(p_token text, p_items jsonb) returns jsonb
+language plpgsql security definer set search_path = mi_caja, extensions as $$
+declare s mi_caja.sesiones; it jsonb; nom text; col text; tal text; cant numeric; pre numeric; cos numeric;
+        pid uuid; sumados integer := 0; nuevos integer := 0; pares numeric := 0;
+begin
+  s := mi_caja._sesion(p_token);
+  perform mi_caja._solo_dueno(s);
+  if jsonb_array_length(coalesce(p_items,'[]'::jsonb)) = 0 then return jsonb_build_object('ok',false,'error','No hay nada para cargar.'); end if;
+  for it in select * from jsonb_array_elements(p_items) loop
+    nom := left(trim(coalesce(it->>'nombre','')),120);
+    col := nullif(left(trim(coalesce(it->>'color','')),60),'');
+    tal := nullif(left(trim(coalesce(it->>'talle','')),20),'');
+    cant := coalesce(nullif(it->>'cantidad','')::numeric,0);
+    pre := nullif(it->>'precio','')::numeric;
+    cos := nullif(it->>'costo','')::numeric;
+    if nom = '' or cant <= 0 then continue; end if;
+    select id into pid from mi_caja.productos
+     where local = s.local and activo and lower(nombre) = lower(nom)
+       and lower(coalesce(color,'')) = lower(coalesce(col,'')) and lower(coalesce(talle,'')) = lower(coalesce(tal,''))
+     limit 1;
+    if found then
+      update mi_caja.productos set stock = stock + cant,
+        precio = case when coalesce(pre,0) > 0 then pre else precio end,
+        costo = case when coalesce(cos,0) > 0 then cos else costo end,
+        sugerido = false, actualizado = now()
+       where id = pid;
+      sumados := sumados + 1;
+    else
+      insert into mi_caja.productos(local, nombre, rubro, talle, color, precio, costo, stock)
+      values (s.local, nom, nullif(left(trim(coalesce(it->>'rubro','')),60),''), tal, col, coalesce(pre,0), nullif(cos,0), cant);
+      nuevos := nuevos + 1;
+    end if;
+    pares := pares + cant;
+  end loop;
+  return jsonb_build_object('ok',true,'sumados',sumados,'nuevos',nuevos,'unidades',pares);
+exception when others then
+  if sqlerrm = 'SOLO_DUENO' then return jsonb_build_object('ok',false,'error','Solo el dueño puede cargar mercadería.'); end if;
+  return jsonb_build_object('ok',false,'error',sqlerrm);
+end $$;
+
+revoke all on function public.mc_foto_permiso(text) from public;
+grant execute on function public.mc_foto_permiso(text) to anon, authenticated;
+revoke all on function public.mc_ingreso(text, jsonb) from public;
+grant execute on function public.mc_ingreso(text, jsonb) to anon, authenticated;
