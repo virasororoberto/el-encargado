@@ -427,7 +427,7 @@ async function irReporte(k){
   const maxD=Math.max(1,...r.por_dia.map(x=>x.total));
   const nom={hoy:'Hoy',semana:'Últimos 7 días',mes:'Este mes'}[k];
   conVolver(`<div class="tabs"><button class="${k==='hoy'?'on':''}" onclick="irReporte('hoy')">Hoy</button><button class="${k==='semana'?'on':''}" onclick="irReporte('semana')">Semana</button><button class="${k==='mes'?'on':''}" onclick="irReporte('mes')">Mes</button></div>
-  <div class="card"><div class="muted">${nom} · ${r.cantidad} ventas</div><div class="total" style="text-align:left">${plata(r.total)}</div>
+  <div class="card"><div class="muted">${nom} · ${r.cantidad} ${r.cantidad===1?'venta':'ventas'}</div><div class="total" style="text-align:left">${plata(r.total)}</div>
   ${pct!==null?`<div style="font-weight:800;font-size:17px;color:${pct>=0?'var(--ve)':'var(--co)'}">${pct>=0?'▲':'▼'} ${Math.abs(pct)}% contra el período anterior (${plata(r.anterior)})</div>`:'<div class="muted">Sin ventas en el período anterior para comparar.</div>'}</div>
   ${r.por_dia.length>1?`<div class="card"><h3>Por día</h3><div class="bars">${r.por_dia.map(x=>`<div class="r"><span class="l">${x.dia.slice(8,10)}/${x.dia.slice(5,7)}</span><span class="b" style="width:${Math.max(4,x.total/maxD*70)}%"></span><b>${plata(x.total)}</b></div>`).join('')}</div></div>`:''}
   <div class="card"><h3>Por medio de pago</h3>${Object.keys(MEDIOS).filter(m=>r.por_medio[m]).map(m=>`<div class="kv"><span>${MEDIOS[m]}</span><b>${plata(r.por_medio[m])}</b></div>`).join('')||'<p class="muted">Sin ventas.</p>'}</div>
