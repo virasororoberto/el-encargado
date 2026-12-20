@@ -110,6 +110,52 @@ input:focus{border-color:var(--nav2)}
 .ev-wrap-ml .ev-card b{font-size:13px;color:#7c1fa2;margin-top:3px}
 .ev-wrap-ml .ev-cta2{background:linear-gradient(135deg,#7c1fa2,var(--cc,#f97316));color:#fff;border-radius:14px;padding:18px;text-align:center;font-size:14px;line-height:1.5;font-weight:600}
 
+/* ===== PANEL v77: menú + secciones ===== */
+.mn{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
+.mn button{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.9);border-radius:12px;padding:10px 11px;font-family:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;line-height:1.2;min-height:46px}
+.mn button svg{width:20px;height:20px;flex:0 0 20px}
+.mn button span.t{flex:1;min-width:0}
+.mn button.on{background:var(--do);border-color:var(--do);color:var(--nav);font-weight:800}
+.nbadge{display:none;background:var(--co);color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;border-radius:10px;align-items:center;justify-content:center;padding:0 5px;flex:0 0 auto}
+.vista{display:none}
+.vista.on{display:block}
+.vh{display:flex;align-items:center;gap:10px;margin:16px 4px 0}
+.vh button{background:#fff;border:1px solid var(--bd);color:var(--nav);border-radius:10px;padding:8px 12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.vh h2{font-size:20px;font-weight:800;color:var(--nav);line-height:1.15}
+.bienv{margin:16px 4px 0;background:linear-gradient(135deg,#0a1628,#1f3a6b);border-radius:18px;padding:20px 18px;color:#fff;box-shadow:0 8px 22px rgba(10,22,40,.22)}
+.bienv h2{font-size:23px;font-weight:900;line-height:1.15;letter-spacing:-.3px}
+.bienv p{font-size:14px;color:rgba(255,255,255,.8);margin-top:6px}
+.bienv a{display:inline-flex;align-items:center;gap:8px;margin-top:14px;background:var(--do);color:var(--nav);text-decoration:none;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:800}
+.bienv a svg{width:19px;height:19px}
+.est{margin:12px 4px 0;background:#fff;border:1px solid var(--bd);border-radius:14px;padding:13px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;width:calc(100% - 8px);font-family:inherit;text-align:left}
+.est .ic{width:40px;height:40px;flex:0 0 40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.est .tx{flex:1;min-width:0}
+.est .t1{font-size:15px;font-weight:800}
+.est .t2{font-size:12.5px;color:var(--gr);margin-top:1px}
+.est .ar{color:var(--gr);font-size:20px}
+.herr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hc{display:flex;flex-direction:column;align-items:flex-start;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:14px;cursor:pointer;font-family:inherit;text-align:left;color:var(--nav);position:relative;min-width:0}
+.hc:active{transform:scale(.98)}
+.hc .ic{width:42px;height:42px;border-radius:12px;background:#eef2fa;color:var(--nav2);display:flex;align-items:center;justify-content:center}
+.hc .ic svg{width:22px;height:22px}
+.hc .t1{font-size:15px;font-weight:800;margin-top:10px;line-height:1.2;word-break:normal;overflow-wrap:break-word}
+.hc .t2{font-size:12.5px;color:var(--gr);margin-top:4px;line-height:1.35;flex:1}
+.hc .ab{margin-top:10px;font-size:13px;font-weight:800;color:var(--nav2)}
+.hc .ab b{color:var(--do)}
+.hc .nbadge{position:absolute;top:12px;right:12px}
+.hc.dest{background:linear-gradient(135deg,#fffdf5,#fff7e0);border-color:#f3d98f}
+.hc.dest .ic{background:var(--do);color:var(--nav)}
+.act{background:#fff;border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.act .r{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #f1f5f9}
+.act .r:last-child{border-bottom:none}
+.act .ic{width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:#eef2fa;display:flex;align-items:center;justify-content:center;font-size:18px}
+.act .tx{flex:1;min-width:0}
+.act .t1{font-size:14px;font-weight:700;color:var(--nav);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.act .t2{font-size:12px;color:var(--gr);margin-top:1px}
+.act .r button{background:#fff;border:1.5px solid var(--bd);color:var(--nav);border-radius:10px;padding:8px 12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ayuda{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:14px 16px;font-size:14px;color:#334155}
+.ayuda div{display:flex;gap:10px;margin:8px 0}
+
 </style>
 <script src="/vendor/supabase-js-2.120.0.js"></script>
 <script src="/mi-local-comercial.js?v=17"></script>
@@ -144,14 +190,23 @@ input:focus{border-color:var(--nav2)}
         <div class="fecha" id="tFecha"></div>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
-        <button id="bellBtn" onclick="verNotif()" aria-label="Notificaciones" style="display:none;position:relative;background:transparent;border:1px solid var(--bd);border-radius:12px;width:40px;height:38px;font-size:17px;cursor:pointer;line-height:1">🔔<span id="bellBadge" style="position:absolute;top:-6px;right:-6px;background:var(--co);color:#fff;font-size:10px;font-weight:800;min-width:17px;height:17px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 3px">0</span></button>
+        <button id="bellBtn" onclick="verNotif()" aria-label="Notificaciones" style="display:none!important;position:relative;background:transparent;border:1px solid var(--bd);border-radius:12px;width:40px;height:38px;font-size:17px;cursor:pointer;line-height:1">🔔<span id="bellBadge" style="position:absolute;top:-6px;right:-6px;background:var(--co);color:#fff;font-size:10px;font-weight:800;min-width:17px;height:17px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 3px">0</span></button>
         <button class="salir" onclick="salir()">Salir</button>
       </div>
     </div>
+    <nav class="mn" id="menuML">
+      <button data-v="inicio" onclick="irVista('inicio')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="t">Inicio</span></button>
+      <button data-v="notificaciones" onclick="irVista('notificaciones')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="t">Notificaciones</span><span class="nbadge"></span></button>
+      <button data-v="caja" onclick="irVista('caja')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg><span class="t">Mi Caja</span></button>
+      <button data-v="tienda" onclick="irVista('tienda')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span class="t">Mi tienda</span></button>
+      <button data-v="marketing" onclick="irVista('marketing')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 3v4M17 5h4"/></svg><span class="t">Marketing con IA</span></button>
+      <button data-v="cuenta" onclick="irVista('cuenta')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span class="t">Mi estado de cuenta</span></button>
+      <button data-v="comprobantes" onclick="irVista('comprobantes')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg><span class="t">Mis comprobantes</span></button>
+    </nav>
   </div>
   <div class="wrap">
     <div id="contenido"></div>
-    <div class="foot">Feria del Litoral · Santa Fe<br>Consulta de estado de cuenta<br>
+    <div class="foot">Feria del Litoral · Santa Fe<br>
       <span id="footInst" style="display:none"><button onclick="instalarApp()" style="margin-top:10px;background:transparent;border:1px solid var(--bd);border-radius:20px;padding:9px 16px;font-size:12px;color:var(--nav);font-weight:600;cursor:pointer;font-family:inherit">📲 Instalar en mi celular</button></span>
     </div>
   </div>
@@ -634,17 +689,50 @@ function cerrarAvisoHorario(){
 }
 
 let NOTIFS=[];
+const ICO_ML={"inicio": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "notificaciones": "<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/>", "caja": "<rect x=\"4\" y=\"2\" width=\"16\" height=\"20\" rx=\"2\"/><line x1=\"8\" y1=\"6\" x2=\"16\" y2=\"6\"/><path d=\"M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01\"/>", "tienda": "<path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/>", "marketing": "<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z\"/><path d=\"M19 3v4M17 5h4\"/>", "cuenta": "<path d=\"M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>", "comprobantes": "<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 2v6h6\"/><path d=\"m9 15 2 2 4-4\"/>"};
+function icoML(k){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICO_ML[k]||'')+'</svg>'; }
+const VISTAS_ML=['inicio','notificaciones','caja','tienda','marketing','cuenta','comprobantes'];
+function vistaActual(){ const h=String(location.hash||'').replace('#',''); return VISTAS_ML.indexOf(h)>=0?h:'inicio'; }
+function irVista(v){ if(VISTAS_ML.indexOf(v)<0) v='inicio'; if(vistaActual()===v && location.hash){ aplicarVista(v,true); return; } location.hash=v; }
+function aplicarVista(v, scroll){
+  document.querySelectorAll('.vista').forEach(function(el){ el.classList.toggle('on', el.id==='v-'+v); });
+  document.querySelectorAll('#menuML button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-v')===v); });
+  if(v==='notificaciones') marcarNotifVistas();
+  if(scroll){
+    if(v==='inicio'){ window.scrollTo(0,0); return; }
+    const el=document.getElementById('v-'+v); if(!el) return;
+    const y=el.getBoundingClientRect().top+window.pageYOffset-8; window.scrollTo(0, y<0?0:y);
+  }
+}
+window.addEventListener('hashchange', function(){ if(!$('app').classList.contains('hidden')) aplicarVista(vistaActual(), true); });
+function cabVista(t){ return '<div class="vh"><button onclick="irVista(\'inicio\')">‹ Inicio</button><h2>'+t+'</h2></div>'; }
+function irATienda(){ if(document.getElementById('secTienda')) irVista('tienda'); else alert('Tu tienda online todavía no está habilitada. Pedila a la administración.'); }
+function pintarNotifLista(){
+  const box=$('notifLista'); if(!box) return;
+  const vistas=_notifVistas(SES.num);
+  if(!NOTIFS.length){ box.innerHTML='<div class="empty" style="background:#fff;border:1px solid var(--bd);border-radius:12px">Todavía no tenés notificaciones. Acá van a aparecer los avisos que te mande la Feria.</div>'; return; }
+  box.innerHTML=NOTIFS.map(function(n){ var esNueva=!vistas[n.id]; return '<div style="background:'+(esNueva?'#fffbeb':'#fff')+';border:1px solid '+(esNueva?'#fcd34d':'#e2e8f0')+';border-left:4px solid '+(esNueva?'#f59e0b':'#cbd5e1')+';border-radius:12px;padding:12px 14px;margin-bottom:8px">'+(n.titulo?'<div style="font-weight:700;font-size:14.5px;color:#0a1628;margin-bottom:2px">'+(esNueva?'🔔 ':'')+esc(n.titulo)+'</div>':'')+'<div style="font-size:14px;color:#334155;white-space:pre-wrap">'+esc(n.cuerpo||'')+'</div><div style="font-size:11px;color:#94a3b8;margin-top:5px">'+esc(fmtFechaNotif(n.fecha))+'</div></div>'; }).join('')+'<div style="font-size:11px;color:#94a3b8;text-align:center;margin-top:4px">Se guardan las notificaciones de los últimos 3 meses.</div>';
+}
+function marcarNotifVistas(){
+  try{ var nv=_notifVistas(SES.num); NOTIFS.forEach(function(n){ nv[n.id]=1; }); localStorage.setItem('notif_vistas_'+SES.num, JSON.stringify(nv)); }catch(e){}
+  window._avisoNuevoML=0;
+  actualizarCampanita(SES.num);
+}
+function pintarActividadCamp(){
+  const box=$('actCamp'); const c=window._campActual; if(!box) return;
+  if(!c){ box.innerHTML=''; return; }
+  box.innerHTML='<div class="r"><div class="ic">📣</div><div class="tx"><div class="t1">'+esc(c.titulo_publico||c.nombre_interno||'Campaña de la Feria')+'</div><div class="t2">Campaña activa de la Feria</div></div><button onclick="irVista(\'marketing\')">Ver</button></div>';
+  const v=$('actVacia'); if(v) v.remove();
+}
 function fmtFechaNotif(iso){ try{ const d=new Date(iso); const hoy=new Date(); const hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0'); if(d.toDateString()===hoy.toDateString()) return 'Hoy '+hh+':'+mm; const ay=new Date(hoy); ay.setDate(hoy.getDate()-1); if(d.toDateString()===ay.toDateString()) return 'Ayer '+hh+':'+mm; return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})+' '+hh+':'+mm; }catch(e){ return ''; } }
 function _notifVistas(local){ try{ return JSON.parse(localStorage.getItem('notif_vistas_'+local)||'{}'); }catch(e){ return {}; } }
 function actualizarCampanita(local){
-  var bb=document.getElementById('bellBtn'), bd=document.getElementById('bellBadge');
-  if(!bb) return;
-  bb.style.display='block'; // la campanita siempre se ve estando logueado
   var vistas=_notifVistas(local);
-  var nuevas=NOTIFS.filter(function(n){return !vistas[n.id];}).length;
-  if(bd){ if(nuevas>0){ bd.textContent=(nuevas>9?'9+':nuevas); bd.style.display='flex'; } else { bd.style.display='none'; } }
+  var nuevas=NOTIFS.filter(function(n){return !vistas[n.id];}).length + (window._avisoNuevoML||0);
+  document.querySelectorAll('.nbadge').forEach(function(bd){ if(nuevas>0){ bd.textContent=(nuevas>9?'9+':nuevas); bd.style.display='inline-flex'; } else { bd.style.display='none'; } });
 }
-function verNotif(){
+function verNotif(){ irVista('notificaciones'); }
+function verNotifViejo(){
   var local=SES.num;
   var vistas=_notifVistas(local);
   var old=document.getElementById('notifOverlay'); if(old) old.remove();
@@ -731,7 +819,7 @@ function _miLocalExtra(c, r){
   out+='<div style="margin-top:10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:11px 13px">'+
     '<div style="font-size:13px;color:#166534;font-weight:800">🎁 Tus productos en la campaña: '+pc+'</div>'+
     '<div style="font-size:12px;color:#15803d;margin-top:2px">Cuantos más productos navideños cargues, más te ven en el portal. '+(pc===0?'¡Cargá el primero!':'¡Seguí sumando!')+'</div>'+
-    '<button onclick="var s=document.getElementById(\'secTienda\');if(s){s.scrollIntoView({behavior:\'smooth\'})}else{alert(\'Activá tu tienda online más abajo para cargar productos.\')}" style="width:100%;margin-top:8px;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:800;cursor:pointer">➕ Cargar mis productos navideños</button>'+
+    '<button onclick="irATienda()" style="width:100%;margin-top:8px;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:800;cursor:pointer">➕ Cargar mis productos navideños</button>'+
   '</div>';
   return out;
 }
@@ -764,10 +852,12 @@ async function mostrarMiCaja(local){
   const box = $('miCajaCard'); if(!box) return;
   let activa=false;
   try{ const { data } = await _sb.rpc('mc_habilitado', { p_local: parseInt(local,10) }); activa=!!data; }catch(e){ return; }
-  const estilo='display:flex;align-items:center;gap:14px;margin:14px 4px 0;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border-radius:16px;padding:16px 18px;text-decoration:none;border:0;width:calc(100% - 8px);text-align:left;font-family:inherit;cursor:pointer';
+  const wb=$('wBtn'); if(wb){ wb.href = activa ? 'mi-caja.html?local='+encodeURIComponent(local) : '#caja'; const wt=$('wBtnTxt'); if(wt) wt.textContent = activa ? 'Abrir Mi Caja' : 'Activá Mi Caja'; }
+  const hcT=$('hcCajaT'); if(hcT) hcT.textContent = activa ? 'Abrir Mi Caja ›' : 'Activar gratis ›';
+  const estilo='display:flex;align-items:center;gap:14px;margin:14px 4px 0;background:linear-gradient(135deg,#0a1628,#1f3a6b);color:#fff;border-radius:16px;padding:16px 18px;text-decoration:none;border:0;width:calc(100% - 8px);text-align:left;font-family:inherit;cursor:pointer';
   box.innerHTML = activa
-    ? `<a href="mi-caja.html?local=${encodeURIComponent(local)}" style="${estilo}"><span style="font-size:30px">🧾</span><span><span style="display:block;font-size:19px;font-weight:800">Abrir Mi Caja</span><span style="font-size:13px;opacity:.9">Caja, ventas y stock de tu local · privado</span></span></a>`
-    : `<button onclick="abrirActivarMiCaja()" style="${estilo}"><span style="font-size:30px">🧾</span><span><span style="display:block;font-size:19px;font-weight:800">Activá Mi Caja · gratis</span><span style="font-size:13px;opacity:.9">Tu caja, ventas y stock en el celular. Solo vos ves tus números.</span></span></button>`;
+    ? `<a href="mi-caja.html?local=${encodeURIComponent(local)}" style="${estilo}"><span style="font-size:30px">🧾</span><span><span style="display:block;font-size:19px;font-weight:800;color:#e8b64c">Abrir Mi Caja</span><span style="font-size:13px;opacity:.9">Caja, ventas y stock de tu local · privado</span></span></a>`
+    : `<button onclick="abrirActivarMiCaja()" style="${estilo}"><span style="font-size:30px">🧾</span><span><span style="display:block;font-size:19px;font-weight:800;color:#e8b64c">Activá Mi Caja · gratis</span><span style="font-size:13px;opacity:.9">Tu caja, ventas y stock en el celular. Solo vos ves tus números.</span></span></button>`;
 }
 function _mcModal(html){
   let m=document.getElementById('mcModal');
@@ -818,6 +908,8 @@ function mostrar(d){
 
   const debe = d.deuda_combinada > 0;
   let html = '';
+  const V={inicioTop:'',inicioBot:'',notif:'',caja:'',tienda:'',mkt:'',cuentaAviso:'',cuenta:'',comp:''};
+  const flush=k=>{ V[k]+=html; html=''; };
 
   // ── Rubro autorizado (lo PRIMERO que ven al abrir) ──
   var _rubs=(d.rubros&&d.rubros.length)?d.rubros:(d.rubro?[d.rubro]:[]);
@@ -830,8 +922,10 @@ function mostrar(d){
     </div>`;
   }
 
-  // ── Mi Caja (solo locales con cuenta) ──
+  flush('inicioTop');
+  // ── Mi Caja ──
   html += '<div id="miCajaCard"></div>';
+  flush('caja');
 
   // ── Cuenta regresiva hasta el 10 (sin intereses) ──
   if(debe){
@@ -857,6 +951,7 @@ function mostrar(d){
     }
   }
 
+  flush('cuentaAviso');
   // ── Estado del último comprobante enviado ──
   if(d.comprobantes && d.comprobantes.length){
     const u = d.comprobantes[0];
@@ -878,7 +973,8 @@ function mostrar(d){
     </div>`;
   }
 
-  // ── Tu promo: gancho de ventas, bien arriba ──
+  flush('comp');
+  // ── Tu promo: gancho de ventas ──
   if(d.promo){
     html += `<div style="margin:10px 4px 0;background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid var(--ve);border-radius:12px;padding:13px 15px;display:flex;align-items:center;gap:12px">
       <div style="font-size:24px">🤖</div>
@@ -894,6 +990,7 @@ function mostrar(d){
     </div>`;
   }
 
+  flush('mkt');
   // ── Mi tienda online (solo si Roberto la habilitó como premio) ──
   if(d.tienda && d.tienda.autorizado){
     const t=d.tienda; const prods=t.productos||[];
@@ -965,6 +1062,7 @@ function mostrar(d){
       </div></div>`;
   }
 
+  flush('tienda');
   // AVISOS: la última arriba; las anteriores se archivan abajo de todo (últimos 90 días)
   let avisosArchivadosHtml = '';
   if(d.avisos && d.avisos.length){
@@ -972,6 +1070,7 @@ function mostrar(d){
     try{ vistos = JSON.parse(localStorage.getItem('avisos_vistos_'+d.local)||'{}'); }catch(e){}
     const ult = d.avisos[0]; // el más nuevo
     const esNuevo = !vistos[ult.id];
+    window._avisoNuevoML = esNuevo ? 1 : 0;
     html += `<div class="sec" style="margin-top:16px"><div class="sec-t">📣 Aviso de la feria${esNuevo?` <span style="background:var(--co);color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;margin-left:4px">nuevo</span>`:''}</div>`;
     html += `<div style="background:#fff;border:1px solid ${esNuevo?'#fcd34d':'var(--bd)'};border-left:4px solid ${esNuevo?'#f59e0b':'#cbd5e1'};border-radius:12px;padding:13px 15px">
       ${ult.titulo?`<div style="font-weight:700;font-size:15px;color:var(--nav);margin-bottom:3px">${esNuevo?'🔔 ':''}${esc(ult.titulo)}</div>`:''}
@@ -991,19 +1090,19 @@ function mostrar(d){
     try{ const nv={}; d.avisos.forEach(a=>nv[a.id]=1); localStorage.setItem('avisos_vistos_'+d.local, JSON.stringify(nv)); }catch(e){}
   }
 
-  // 🔔 Notificaciones: se ven tocando la campanita de arriba (verNotif)
+  flush('notif');
+  // 🔔 Notificaciones: sección Notificaciones del menú
   NOTIFS = d.notificaciones || [];
-  actualizarCampanita(d.local);
 
   // HERO estado
   if(debe){
-    html += `<div class="hero debe">
+    html += `<div class="hero debe" style="margin-top:14px">
       <div class="lbl">Tu saldo a pagar</div>
       <div class="big money">${money(d.deuda_combinada)}</div>
       <div class="sub">Alquileres ${money(d.deuda_total)}${d.extra.total>0?' + otros conceptos '+money(d.extra.total):''}</div>
     </div>`;
   } else {
-    html += `<div class="hero ok">
+    html += `<div class="hero ok" style="margin-top:14px">
       <div class="lbl">Estado</div>
       <div class="big">✓ AL DÍA</div>
       ${d.a_favor>0?`<div class="favor">Tenés ${money(d.a_favor)} a favor</div>`:`<div class="sub">No tenés deuda pendiente. ¡Gracias!</div>`}
@@ -1041,6 +1140,7 @@ function mostrar(d){
       </div></div>`;
   }
 
+  flush('cuenta');
   // Subir comprobante de pago
   html += `<div class="sec"><div class="sec-t">Subir comprobante</div>
     <div class="pay">
@@ -1057,6 +1157,7 @@ function mostrar(d){
       </div>`:''}
     </div></div>`;
 
+  flush('comp');
   // Historial de pagos: mes vigente + desplegable con los anteriores
   html += `<div class="sec"><div class="sec-t">Pagos de este mes</div>`;
   if(d.pagos && d.pagos.length){
@@ -1073,6 +1174,7 @@ function mostrar(d){
   }
   html += `</div>`;
 
+  flush('cuenta');
   // Mi promo (para Lito, la IA de la feria)
   html += `<div class="sec" id="secPromo"><div class="sec-t">Mi promo · Vendé más con Lito 🤖</div>
     <div class="pay">
@@ -1087,6 +1189,7 @@ function mostrar(d){
       <div id="promoEstado" style="font-size:13px;text-align:center;margin-top:8px"></div>
     </div></div>`;
 
+  flush('mkt');
   // Info general de la feria
   if(d.info && d.info.length){
     html += `<div class="sec"><div class="sec-t">Info de la feria</div>`;
@@ -1109,18 +1212,68 @@ function mostrar(d){
     html += `<div class="sec"><div class="sec-t">Contacto y links</div><div class="links">${linksHtml}</div></div>`;
   }
 
-  // Avisos anteriores, archivados abajo de todo
-  html += avisosArchivadosHtml;
+  flush('inicioBot');
+
+  // ── Armado de secciones ──
+  const nuevasN = NOTIFS.filter(n=>!_notifVistas(d.local)[n.id]).length;
+  const hc=(v,t,desc,ab,extra)=>`<button class="hc${v==='caja'?' dest':''}" onclick="irVista('${v}')"><div class="ic">${icoML(v)}</div><div class="t1">${t}</div><div class="t2">${desc}</div><div class="ab"${v==='caja'?' id="hcCajaT"':''}>${ab||'Abrir <b>›</b>'}</div>${extra||''}</button>`;
+  const estadoHtml = debe
+    ? `<button class="est" onclick="irVista('cuenta')"><div class="ic" style="background:#fef2f2">💳</div><div class="tx"><div class="t1" style="color:var(--co)">Tenés ${money(d.deuda_combinada)} para pagar</div><div class="t2">${new Date().getDate()<=10?'Vence el día 10 sin intereses':'Pasó el día 10: se aplican intereses'}</div></div><div class="ar">›</div></button>`
+    : `<button class="est" onclick="irVista('cuenta')"><div class="ic" style="background:#f0fdf4">✅</div><div class="tx"><div class="t1" style="color:#15803d">Estás al día</div><div class="t2">${d.a_favor>0?'Tenés '+money(d.a_favor)+' a favor':'No tenés deuda pendiente. ¡Gracias!'}</div></div><div class="ar">›</div></button>`;
+  let act='';
+  if(NOTIFS.length){ const n=NOTIFS[0]; act+=`<div class="r"><div class="ic">🔔</div><div class="tx"><div class="t1">${esc(n.titulo||n.cuerpo||'Notificación')}</div><div class="t2">Notificación de la Feria · ${esc(fmtFechaNotif(n.fecha))}</div></div><button onclick="irVista('notificaciones')">Ver</button></div>`; }
+  else if(d.avisos && d.avisos.length){ const a=d.avisos[0]; act+=`<div class="r"><div class="ic">📣</div><div class="tx"><div class="t1">${esc(a.titulo||a.mensaje||'Aviso')}</div><div class="t2">Aviso de la Feria · ${esc(a.fecha)}</div></div><button onclick="irVista('notificaciones')">Ver</button></div>`; }
+  if(d.comprobantes && d.comprobantes.length){ const u=d.comprobantes[0]; const e=String(u.estado||'PENDIENTE').toUpperCase(); act+=`<div class="r"><div class="ic">${e==='APROBADO'?'✅':(e==='RECHAZADO'?'❌':'⏳')}</div><div class="tx"><div class="t1">${e==='APROBADO'?'Comprobante aprobado':(e==='RECHAZADO'?'Comprobante rechazado':'Comprobante recibido')}</div><div class="t2">${e==='APROBADO'||e==='RECHAZADO'?'Enviado el '+esc(u.fecha):'Pendiente de revisión'}</div></div><button onclick="irVista('comprobantes')">Consultar</button></div>`; }
+  const tiendaOn = !!(d.tienda && d.tienda.autorizado);
+  if(!tiendaOn){
+    const msgT = encodeURIComponent(`Hola, soy del Local ${d.local} (${d.nombre}). Quiero habilitar mi tienda online.`);
+    V.tienda = `<div class="ayuda" style="margin:16px 4px 0"><div style="display:block;font-weight:800;color:var(--nav);font-size:15px;margin:0 0 4px">Tu tienda online todavía no está habilitada</div><div style="display:block;margin:0">Con la tienda subís tus productos con foto y precio, aparecen en el portal de la Feria y los clientes te escriben por WhatsApp.</div>${CONFIG.WHATSAPP_ADMIN?`<a class="lk wa" style="margin-top:12px" href="https://wa.me/${CONFIG.WHATSAPP_ADMIN}?text=${msgT}" target="_blank"><span class="ico">💬</span> Pedirla a la administración <span class="ar">›</span></a>`:''}</div>`;
+  }
+  html =
+    `<section class="vista" id="v-inicio">
+      <div class="bienv"><h2>Todo tu local, en un solo lugar.</h2><p>Tus ventas, tu tienda y tu cuenta con la Feria del Litoral.</p>
+        <a id="wBtn" href="#caja">${icoML('caja')}<span id="wBtnTxt">Mi Caja</span></a></div>
+      ${estadoHtml}
+      <div id="pushInicio"></div>
+      ${V.inicioTop}
+      <div class="sec"><div class="sec-t">Tus herramientas</div><div class="herr">
+        ${hc('caja','Mi Caja','Ventas, caja y stock de tu local. Solo vos lo ves.','Abrir <b>›</b>')}
+        ${hc('notificaciones','Notificaciones','Avisos de la Feria para tu local.','','<span class="nbadge"></span>')}
+        ${hc('tienda','Mi tienda','Tus productos online y las consultas por WhatsApp.')}
+        ${hc('marketing','Marketing con IA','Publicaciones listas para tus redes y tu promo.')}
+        ${hc('cuenta','Mi estado de cuenta','Tu saldo, tus pagos y cómo pagar.')}
+        ${hc('comprobantes','Mis comprobantes','Subí y consultá tus comprobantes de pago.')}
+      </div></div>
+      <div class="sec"><div class="sec-t">Actividad reciente</div><div class="act"><div id="actCamp"></div>${act||'<div class="empty" id="actVacia">Sin novedades por ahora.</div>'}</div></div>
+      ${V.inicioBot}
+    </section>
+    <section class="vista" id="v-notificaciones">${cabVista('Notificaciones')}<div id="pushBanner"></div>${V.notif}<div class="sec"><div class="sec-t">Tus notificaciones</div><div id="notifLista"></div></div>${avisosArchivadosHtml}</section>
+    <section class="vista" id="v-caja">${cabVista('Mi Caja')}${V.caja}
+      <div class="sec"><div class="ayuda">
+        <div><span>💵</span><span><b>Caja diaria:</b> abrís con el efectivo del día y al cerrar te dice si da justo.</span></div>
+        <div><span>🛒</span><span><b>Ventas:</b> buscás el producto o escribís qué vendiste, y tocás cómo pagó.</span></div>
+        <div><span>📦</span><span><b>Stock:</b> se descuenta solo con cada venta.</span></div>
+        <div><span>🔒</span><span><b>Privado:</b> tus números los ves solo vos. La Feria no los ve.</span></div>
+      </div></div></section>
+    <section class="vista" id="v-tienda">${cabVista('Mi tienda')}${V.tienda}</section>
+    <section class="vista" id="v-marketing">${cabVista('Marketing con IA')}<div id="scSlot"></div><div id="campBanner"></div>${V.mkt}</section>
+    <section class="vista" id="v-cuenta">${cabVista('Mi estado de cuenta')}${V.cuenta.replace('<div class="sec"><div class="sec-t">Detalle del mes</div>', V.cuentaAviso+'<div class="sec"><div class="sec-t">Detalle del mes</div>')}</section>
+    <section class="vista" id="v-comprobantes">${cabVista('Mis comprobantes')}${V.comp}</section>`;
 
   const fi=$('footInst'); if(fi) fi.style.display = yaInstalada()? 'none' : 'inline';
 
+  const yPrev = window.pageYOffset, yaHabia = !!window._mlRender;
   $('contenido').innerHTML = html;
+  window._mlRender = true;
+  pintarNotifLista();
+  aplicarVista(vistaActual(), false);
+  actualizarCampanita(d.local);
   mostrarMiCaja(d.local);
   cargarPushBanner();
-  cargarCampBanner();
-  try{ if(window.scBoton) scBoton(d); }catch(e){}
+  Promise.resolve(cargarCampBanner()).then(pintarActividadCamp, function(){});
+  try{ if(window.scBoton){ scBoton(d); const sb=$('scBoton'), sl=$('scSlot'); if(sb && sl) sl.appendChild(sb); } }catch(e){}
   cargarConsultasTienda();
-  window.scrollTo(0,0);
+  window.scrollTo(0, yaHabia ? yPrev : 0);
 }
 
 function copiarAlias(){
@@ -1167,8 +1320,8 @@ function comprimirImagen(file, maxLado, calidad){
 
 // ======== CARGAR PROMO ========
 function irAPromo(){
-  const s=document.getElementById('secPromo');
-  if(s){ s.scrollIntoView({behavior:'smooth', block:'center'}); setTimeout(()=>{ const t=$('promoTxt'); if(t) t.focus(); }, 600); }
+  irVista('marketing');
+  setTimeout(()=>{ const s=document.getElementById('secPromo'); if(s) s.scrollIntoView({behavior:'smooth', block:'center'}); }, 80);
 }
 async function enviarPromo(){
   const txt=($('promoTxt').value||'').trim();
@@ -1620,6 +1773,8 @@ function renderPushBanner(activo){
     c=document.createElement('div'); c.id='pushBanner';
     parent.insertBefore(c, parent.firstChild);
   }
+  const pi=document.getElementById('pushInicio');
+  if(pi) pi.innerHTML = activo ? '' : '<button class="est" onclick="irVista(\'notificaciones\')"><div class="ic" style="background:#eff6ff">🔔</div><div class="tx"><div class="t1" style="color:#1e40af">Activá los avisos de la Feria</div><div class="t2">Recordatorios y novedades en tu teléfono. Es gratis.</div></div><div class="ar">›</div></button>';
   if(activo){
     c.innerHTML='<div style="margin:12px 4px 0;padding:11px 14px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;font-size:13px;color:#047857;font-weight:600;display:flex;align-items:center;gap:8px"><span style="font-size:18px">🔔</span> Avisos activados. Vas a recibir los recordatorios de la Feria en este teléfono.</div>';
   } else {
@@ -1689,8 +1844,8 @@ window.addEventListener('load', ()=>{ if(esIOS() && !yaInstalada()) setTimeout(m
 ['inLocal','inClave'].forEach(id=>{
   const el=$(id); if(el) el.addEventListener('keydown',e=>{ if(e.key==='Enter') entrar(); });
 });
-console.log('%c mi-local v76-fotos-orden ','background:#111;color:#c6f24e;font-weight:bold');
-try{ var _vt=document.createElement('div'); _vt.textContent='v76'; _vt.style.cssText='position:fixed;bottom:6px;right:8px;font-size:10px;color:#b8bcc4;z-index:9999;background:rgba(255,255,255,.7);padding:1px 6px;border-radius:6px;pointer-events:none'; document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(_vt);}); }catch(e){}
+console.log('%c mi-local v77-panel ','background:#111;color:#c6f24e;font-weight:bold');
+try{ var _vt=document.createElement('div'); _vt.textContent='v77'; _vt.style.cssText='position:fixed;bottom:6px;right:8px;font-size:10px;color:#b8bcc4;z-index:9999;background:rgba(255,255,255,.7);padding:1px 6px;border-radius:6px;pointer-events:none'; document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(_vt);}); }catch(e){}
 </script>
 </body>
 </html>
