@@ -383,6 +383,7 @@ input:focus{border-color:var(--nav2)}
 
 <script>
 // ======== CONFIG (editá esto Roberto) ========
+const ML_VER='v79';
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbxc2TXvwKC60sBrIUXEdTMRMlCFC1syCQfyPMXr2esqG9XPvHFLX6UWu-HM17lKrOFM/exec',
   // Poné el número de WhatsApp de la administración (con código país, sin + ni espacios). Ej: 5493425123456
@@ -1840,8 +1841,18 @@ window.addEventListener('load', ()=>{ if(esIOS() && !yaInstalada()) setTimeout(m
 ['inLocal','inClave'].forEach(id=>{
   const el=$(id); if(el) el.addEventListener('keydown',e=>{ if(e.key==='Enter') entrar(); });
 });
-console.log('%c mi-local v78-panel ','background:#111;color:#c6f24e;font-weight:bold');
-try{ var _vt=document.createElement('div'); _vt.textContent='v78'; _vt.style.cssText='position:fixed;bottom:6px;right:8px;font-size:10px;color:#b8bcc4;z-index:9999;background:rgba(255,255,255,.7);padding:1px 6px;border-radius:6px;pointer-events:none'; document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(_vt);}); }catch(e){}
+console.log('%c mi-local '+ML_VER+'-panel ','background:#111;color:#c6f24e;font-weight:bold');
+// Si la app quedó abierta en el celular, al volver a ella se fija si hay versión nueva y recarga sola.
+let _mlChk=Date.now();
+function _mlModalAbierto(){ return ['prodModal','cfgModal','catModal','mcModal','edModal'].some(function(id){ var m=document.getElementById(id); return m && m.style.display && m.style.display!=='none'; }) || !!document.getElementById('scOverlay'); }
+async function chequearVersionML(forzar){
+  if(!forzar && Date.now()-_mlChk<3*60*1000) return; _mlChk=Date.now();
+  try{ const r=await fetch('mi-local.html?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const ML_VER='(v\d+)'/); if(m && m[1]!==ML_VER && !_mlModalAbierto()){ location.reload(); } }catch(e){}
+}
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') chequearVersionML(true); });
+window.addEventListener('pageshow',function(e){ if(e.persisted) chequearVersionML(true); });
+setInterval(function(){ if(document.visibilityState==='visible') chequearVersionML(false); }, 10*60*1000);
+try{ var _vt=document.createElement('div'); _vt.textContent=ML_VER; _vt.style.cssText='position:fixed;bottom:6px;right:8px;font-size:10px;color:#b8bcc4;z-index:9999;background:rgba(255,255,255,.7);padding:1px 6px;border-radius:6px;pointer-events:none'; document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(_vt);}); }catch(e){}
 </script>
 </body>
 </html>
