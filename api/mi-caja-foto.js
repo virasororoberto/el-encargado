@@ -43,40 +43,92 @@ function leerJson(texto) {
 const n0 = v => { const n = Number(String(v == null ? '' : v).replace(/[^\d.]/g, '')); return isFinite(n) && n > 0 ? n : 0; };
 const txt = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
 
-async function leerFoto(b64, mime) {
+// Si la respuesta vino cortada (lista muy larga), rescata los renglones completos.
+function rescatarItems(texto) {
+  const out = [];
+  const re = /\{[^{}]*"nombre"[^{}]*\}/g;
+  let m;
+  while ((m = re.exec(String(texto || '')))) { try { out.push(JSON.parse(m[0])); } catch (e) {} }
+  return out;
+}
+
+const ESQUEMA = {
+  type: 'object',
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          nombre: { type: 'string' }, rubro: { type: 'string' }, color: { type: 'string' }, talle: { type: 'string' },
+          cantidad: { type: 'number' }, precio: { type: 'number' }, costo: { type: 'number' }, duda: { type: 'boolean' }
+        },
+        required: ['nombre', 'cantidad']
+      }
+    }
+  },
+  required: ['items']
+};
+
+async function leerFoto(b64, mime, hasta) {
   let ultimo = 'sin modelo';
+  const base = { temperature: 0.1, maxOutputTokens: 30000 };
+  // Primero pensando poco (más rápido y deja lugar para la lista); si el servicio no acepta algo, sin eso.
+  const formatos = [
+    Object.assign({}, base, { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'low' } }),
+    Object.assign({}, base, { responseMimeType: 'application/json', responseSchema: ESQUEMA }),
+    Object.assign({}, base, { responseMimeType: 'application/json' })
+  ];
   for (const modelo of MODELOS) {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 50000);
-    try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelo) + ':generateContent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: INSTRUCCION }] },
-          contents: [{ role: 'user', parts: [
-            { inline_data: { mime_type: mime, data: b64 } },
-            { text: 'Pasá esta hoja a la lista. Respondé solo con JSON de esta forma: ' + FORMA }
-          ] }],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 8000, responseMimeType: 'application/json' }
-        }),
-        signal: ctl.signal
-      });
-      const raw = await r.text(); let j = null; try { j = JSON.parse(raw); } catch (e) {}
-      if (r.status === 429) { const e = new Error('cuota'); e.cuota = true; throw e; }
-      if (r.status === 404) { ultimo = 'modelo ' + modelo + ' no disponible'; continue; }
-      if (r.status !== 200 || !j) { ultimo = 'gemini ' + r.status; continue; }
+    for (const gc of formatos) {
+      const espera = hasta - Date.now();
+      if (espera < 8000) { const e = new Error('sin tiempo (' + ultimo + ')'); e.tiempo = true; throw e; }
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), espera);
+      let r, raw;
+      try {
+        r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelo) + ':generateContent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: INSTRUCCION }] },
+            contents: [{ role: 'user', parts: [
+              { inline_data: { mime_type: mime, data: b64 } },
+              { text: 'Pasá esta hoja a la lista. Respondé solo con JSON de esta forma: ' + FORMA }
+            ] }],
+            generationConfig: gc
+          }),
+          signal: ctl.signal
+        });
+        raw = await r.text();
+      } catch (e) {
+        const err = new Error('gemini ' + modelo + ' sin respuesta a tiempo'); err.tiempo = true; throw err;
+      } finally { clearTimeout(t); }
+      let j = null; try { j = JSON.parse(raw); } catch (e) {}
+      if (r.status === 429) { console.error('mi-caja-foto: cuota ' + modelo); const e = new Error('cuota'); e.cuota = true; throw e; }
+      if (r.status === 404) { ultimo = 'modelo ' + modelo + ' no disponible'; console.error('mi-caja-foto: ' + ultimo); break; }
+      if (r.status === 400) { ultimo = modelo + ' 400 ' + String(raw).slice(0, 300); console.error('mi-caja-foto: ' + ultimo); continue; }
+      if (r.status !== 200 || !j) { ultimo = modelo + ' gemini ' + r.status + ' ' + String(raw).slice(0, 200); console.error('mi-caja-foto: ' + ultimo); continue; }
+      if (j.promptFeedback && j.promptFeedback.blockReason) { ultimo = 'bloqueado ' + j.promptFeedback.blockReason; console.error('mi-caja-foto: ' + ultimo); continue; }
       const c = (j.candidates || [])[0];
-      if (!c || !c.content || !c.content.parts) { ultimo = 'sin respuesta'; continue; }
+      const fin = c && c.finishReason;
+      if (!c || !c.content || !c.content.parts) { ultimo = modelo + ' sin respuesta ' + (fin || ''); console.error('mi-caja-foto: ' + ultimo); continue; }
       const salida = c.content.parts.filter(x => typeof x.text === 'string' && !x.thought).map(x => x.text).join('');
-      const out = leerJson(salida);
-      if (!out || !Array.isArray(out.items)) { ultimo = 'formato'; continue; }
-      return out.items;
-    } finally { clearTimeout(t); }
+      let items = null;
+      try { const out = leerJson(salida); if (out && Array.isArray(out.items)) items = out.items; } catch (e) {}
+      if (!items) {
+        items = rescatarItems(salida);
+        console.error('mi-caja-foto: ' + modelo + ' JSON incompleto (' + fin + '), rescaté ' + items.length + ' renglones');
+      }
+      if (items.length) { console.log('mi-caja-foto: ok ' + (j.modelVersion || modelo) + ' ' + items.length + ' renglones, fin ' + fin); return { items, cortada: fin === 'MAX_TOKENS' }; }
+      ultimo = modelo + ' formato ' + fin + ' ' + salida.slice(0, 200);
+      console.error('mi-caja-foto: ' + ultimo);
+    }
   }
   throw new Error(ultimo);
 }
 
 module.exports = async (req, res) => {
+  const hasta = Date.now() + 54000;
   if (req.method !== 'POST') { res.status(405).json({ ok: false }); return; }
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
@@ -92,12 +144,16 @@ module.exports = async (req, res) => {
   if (!p || !p.ok) { res.status(200).json({ ok: false, error: (p && p.error === 'SESION_VENCIDA') ? 'Entrá de nuevo a Mi Caja.' : ((p && p.error) || 'No se pudo.') }); return; }
 
   try {
-    const items = (await leerFoto(b64, mime)).map(x => ({
+    const leida = await leerFoto(b64, mime, hasta);
+    const items = leida.items.map(x => ({
       nombre: txt(x.nombre, 120), rubro: txt(x.rubro, 60), color: txt(x.color, 60), talle: txt(x.talle, 20),
       cantidad: Math.round(n0(x.cantidad)) || 1, precio: n0(x.precio), costo: n0(x.costo), duda: !!x.duda
     })).filter(x => x.nombre);
-    res.status(200).json({ ok: true, items, quedan: p.quedan });
+    res.status(200).json({ ok: true, items, cortada: !!leida.cortada, quedan: p.quedan });
   } catch (e) {
-    res.status(200).json({ ok: false, error: e.cuota ? 'La lectura de fotos está saturada por hoy. Probá más tarde o cargalo a mano.' : 'No pude leer la foto. Probá con más luz y la hoja derecha.' });
+    console.error('mi-caja-foto: falló: ' + (e && e.message) + ' · foto ' + Math.round(b64.length * 0.75 / 1024) + ' KB');
+    res.status(200).json({ ok: false, error: e.cuota ? 'La lectura de fotos está saturada por hoy. Probá más tarde o cargalo a mano.'
+      : e.tiempo ? 'La hoja es muy larga para una sola foto. Sacala en dos partes (mitad de arriba y mitad de abajo).'
+      : 'No pude leer esta foto. Probá de nuevo; si sigue igual, avisame y lo reviso.' });
   }
 };
