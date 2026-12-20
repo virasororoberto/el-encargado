@@ -518,6 +518,12 @@ begin
       select * into prod from mi_caja.productos where id = pid and local = s.local;
       if found then
         update mi_caja.productos set stock = stock - cant, actualizado = now() where id = pid;
+        -- Sin precio cargado: el precio que pusieron al vender queda como precio del artículo
+        -- (para todos los talles y colores de ese artículo que sigan sin precio).
+        if coalesce(prod.precio,0) = 0 and pre > 0 then
+          update mi_caja.productos set precio = pre, actualizado = now()
+           where local = s.local and activo and coalesce(precio,0) = 0 and lower(nombre) = lower(prod.nombre);
+        end if;
         descr := prod.nombre || coalesce(' ' || prod.talle,'') || coalesce(' ' || prod.color,'');
       else pid := null; end if;
     elsif coalesce(it->>'libre','') = 'true' and descr <> '' and descr <> 'Venta' then

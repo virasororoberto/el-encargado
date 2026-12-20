@@ -223,11 +223,17 @@ function buscarProd(){
   if(q.length<1){box.innerHTML='';return;}
   const ws=q.split(/\s+/);
   const res=PRODS.filter(p=>{const t=[p.nombre,p.talle,p.color,p.codigo,p.rubro].join(' ').toLowerCase();return ws.every(w=>t.includes(w));}).slice(0,12);
-  box.innerHTML=res.length?res.map(p=>`<button class="res" onclick="agregarProd('${p.id}')"><span><b>${esc(p.nombre)}</b> ${p.talle?'· T '+esc(p.talle):''} ${p.color?'· '+esc(p.color):''}<br><span class="muted">${p.stock<=0?'<span class="low">Sin stock</span>':'Quedan '+Number(p.stock)}</span></span><b>${plata(p.precio)}</b></button>`).join(''):'<p class="muted">No lo encontré. Cargalo abajo como venta libre.</p>';
+  box.innerHTML=res.length?res.map(p=>`<button class="res" onclick="agregarProd('${p.id}')"><span><b>${esc(p.nombre)}</b> ${p.talle?'· T '+esc(p.talle):''} ${p.color?'· '+esc(p.color):''}<br><span class="muted">${p.stock<=0?'<span class="low">Sin stock</span>':'Quedan '+Number(p.stock)}</span></span><b>${Number(p.precio)>0?plata(p.precio):'<span class="muted">Sin precio</span>'}</b></button>`).join(''):'<p class="muted">No lo encontré. Cargalo abajo como venta libre.</p>';
 }
 function agregarProd(id){
   const p=PRODS.find(x=>x.id===id); if(!p)return;
-  const ex=CARRITO.find(x=>x.producto_id===id); if(ex)ex.cantidad++; else CARRITO.push({producto_id:id,descripcion:p.nombre+(p.talle?' T '+p.talle:'')+(p.color?' '+p.color:''),cantidad:1,precio:Number(p.precio)});
+  let precio=Number(p.precio)||0;
+  const ex=CARRITO.find(x=>x.producto_id===id);
+  if(!ex && precio<=0){
+    const v=prompt('Este producto todavía no tiene precio.\n¿A cuánto lo vendés? (en pesos)\nQueda guardado para las próximas ventas.','');
+    if(v===null) return; precio=num(v); if(!(precio>0)){toast('Poné el precio');return;}
+  }
+  if(ex)ex.cantidad++; else CARRITO.push({producto_id:id,descripcion:p.nombre+(p.talle?' T '+p.talle:'')+(p.color?' '+p.color:''),cantidad:1,precio:precio});
   $('vQ').value='';$('vRes').innerHTML='';pintarCarrito();toast('Agregado');
 }
 function agregarLibre(){
@@ -235,13 +241,18 @@ function agregarLibre(){
   if(!d){toast('Escribí qué vendiste');return;} if(!p){toast('Poné el precio');return;}
   CARRITO.push({descripcion:d,cantidad:1,precio:p,libre:true}); $('vLD').value='';$('vLP').value='';pintarCarrito();toast('Agregado');
 }
+function cambiarPrecio(i){
+  const x=CARRITO[i]; if(!x)return;
+  const v=prompt('¿A cuánto lo vendés? (en pesos)',x.precio||''); if(v===null)return;
+  const p=num(v); if(!(p>0)){toast('Poné el precio');return;} x.precio=p; pintarCarrito();
+}
 function cambiarCant(i,d){CARRITO[i].cantidad+=d;if(CARRITO[i].cantidad<=0)CARRITO.splice(i,1);pintarCarrito();}
 function totalCarrito(){return Math.max(CARRITO.reduce((a,x)=>a+x.cantidad*x.precio,0)-DESC,0);}
 function pintarCarrito(){
   const b=$('vCarr'); if(!b)return;
   if(!CARRITO.length){b.innerHTML='<p class="muted" style="text-align:center;margin:6px">Todavía no agregaste nada.</p>';return;}
   const t=totalCarrito();
-  b.innerHTML=`<h3>Esta venta</h3><div class="list">${CARRITO.map((x,i)=>`<div class="it"><div><div class="n">${esc(x.descripcion)}</div><div class="s">${plata(x.precio)} c/u</div></div><div class="qty"><button onclick="cambiarCant(${i},-1)">−</button><b>${x.cantidad}</b><button onclick="cambiarCant(${i},1)">+</button></div></div>`).join('')}</div>
+  b.innerHTML=`<h3>Esta venta</h3><div class="list">${CARRITO.map((x,i)=>`<div class="it"><div><div class="n">${esc(x.descripcion)}</div><div class="s" onclick="cambiarPrecio(${i})" style="cursor:pointer">${plata(x.precio)} c/u · <u>cambiar</u></div></div><div class="qty"><button onclick="cambiarCant(${i},-1)">−</button><b>${x.cantidad}</b><button onclick="cambiarCant(${i},1)">+</button></div></div>`).join('')}</div>
   ${DESC?`<div class="kv"><span>Descuento</span><b>− ${plata(DESC)}</b></div>`:''}
   <div class="total">${plata(t)}</div>
   <button class="btn sec" style="margin-top:0;padding:12px;font-size:16px" onclick="pedirDescuento()">${DESC?'Cambiar descuento':'Hacer un descuento'}</button>
