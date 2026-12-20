@@ -745,3 +745,53 @@ language sql stable security definer set search_path = mi_caja as $$
 $$;
 revoke all on function public.mc_habilitado(integer) from public;
 grant execute on function public.mc_habilitado(integer) to anon, authenticated;
+
+-- =====================================================================
+-- v2 · Cada local activa Mi Caja solo desde Mi Local (sin código de la Feria)
+-- Se valida la clave de Mi Local en el servidor y el dueño crea su propio
+-- usuario y contraseña de Mi Caja, que la Feria no conoce.
+-- =====================================================================
+create or replace function public.mc_activar_milocal(p_local integer, p_clave text, p_usuario text, p_pass text, p_disp text default null)
+returns jsonb language plpgsql security definer set search_path = mi_caja, public, extensions as $$
+declare c mi_caja.cuentas; tok text; u text := lower(trim(coalesce(p_usuario,''))); cl text;
+begin
+  if mi_caja._bloqueado('ml:'||p_local) then return jsonb_build_object('ok',false,'error','Demasiados intentos. Probá de nuevo en 15 minutos.'); end if;
+  select regexp_replace(trim(coalesce(l.clave::text,'')), '\.0$', '') into cl from public.locales l where l.local = p_local;
+  if cl is null or cl = '' or cl <> regexp_replace(trim(coalesce(p_clave,'')), '\.0$', '') then
+    insert into mi_caja.intentos(clave) values ('ml:'||p_local);
+    return jsonb_build_object('ok',false,'error','No pudimos validar tu local. Salí y volvé a entrar a Mi Local.');
+  end if;
+  select * into c from mi_caja.cuentas where local = p_local;
+  if found and c.activado then return jsonb_build_object('ok',false,'error','Mi Caja ya está activada para este local. Si no la activaste vos, avisale a la Feria.'); end if;
+  if u !~ '^[a-z0-9._-]{3,30}$' then return jsonb_build_object('ok',false,'error','El usuario tiene que tener entre 3 y 30 letras o números, sin espacios.'); end if;
+  if length(coalesce(p_pass,'')) < 6 then return jsonb_build_object('ok',false,'error','La contraseña tiene que tener al menos 6 caracteres.'); end if;
+  if exists (select 1 from mi_caja.cuentas where usuario = u) then return jsonb_build_object('ok',false,'error','Ese usuario ya existe. Elegí otro.'); end if;
+  insert into mi_caja.cuentas(local, usuario, pass_hash, activado)
+  values (p_local, u, crypt(p_pass, gen_salt('bf')), true)
+  on conflict (local) do update set usuario = excluded.usuario, pass_hash = excluded.pass_hash, activado = true, activacion_hash = null;
+  tok := mi_caja._nuevo_token();
+  insert into mi_caja.sesiones(token_hash, local, rol) values (mi_caja._hash(tok), p_local, 'dueno');
+  insert into mi_caja.ingresos(local, quien, rol, ok, dispositivo) values (p_local, 'Dueño (activación)', 'dueno', true, left(p_disp,200));
+  return jsonb_build_object('ok',true,'token',tok,'usuario',u);
+end $$;
+revoke all on function public.mc_activar_milocal(integer,text,text,text,text) from public;
+grant execute on function public.mc_activar_milocal(integer,text,text,text,text) to anon, authenticated;
+
+-- Ahora "habilitado" significa "ya activó su caja"
+create or replace function public.mc_habilitado(p_local integer) returns boolean
+language sql stable security definer set search_path = mi_caja as $$
+  select exists (select 1 from mi_caja.cuentas where local = p_local and activado)
+$$;
+
+-- Solo para la Feria (desde el SQL): borra la cuenta de Mi Caja de un local y TODOS sus datos,
+-- para que el dueño la vuelva a activar (por ejemplo si la activó otra persona).
+create or replace function mi_caja.reiniciar_cuenta(p_local integer) returns text
+language plpgsql set search_path = mi_caja as $$
+begin
+  delete from mi_caja.ventas where local = p_local;
+  delete from mi_caja.movimientos where local = p_local;
+  delete from mi_caja.cuentas where local = p_local;
+  delete from mi_caja.ingresos where local = p_local;
+  return 'Cuenta de Mi Caja del local ' || p_local || ' borrada';
+end $$;
+revoke all on function mi_caja.reiniciar_cuenta(integer) from public, anon, authenticated;

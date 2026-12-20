@@ -761,12 +761,51 @@ function verEventoLocal(){
   document.body.appendChild(ov);
 }
 async function mostrarMiCaja(local){
-  try{
-    const { data } = await _sb.rpc('mc_habilitado', { p_local: parseInt(local,10) });
-    const box = $('miCajaCard'); if(!data || !box) return;
-    box.innerHTML = `<a href="mi-caja.html?local=${encodeURIComponent(local)}" style="display:flex;align-items:center;gap:14px;margin:14px 4px 0;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border-radius:16px;padding:16px 18px;text-decoration:none">
-      <span style="font-size:30px">🧾</span><span><span style="display:block;font-size:19px;font-weight:800">Mi Caja</span><span style="font-size:13px;opacity:.9">Caja, ventas y stock de tu local · privado</span></span></a>`;
-  }catch(e){}
+  const box = $('miCajaCard'); if(!box) return;
+  let activa=false;
+  try{ const { data } = await _sb.rpc('mc_habilitado', { p_local: parseInt(local,10) }); activa=!!data; }catch(e){ return; }
+  const estilo='display:flex;align-items:center;gap:14px;margin:14px 4px 0;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border-radius:16px;padding:16px 18px;text-decoration:none;border:0;width:calc(100% - 8px);text-align:left;font-family:inherit;cursor:pointer';
+  box.innerHTML = activa
+    ? `<a href="mi-caja.html?local=${encodeURIComponent(local)}" style="${estilo}"><span style="font-size:30px">🧾</span><span><span style="display:block;font-size:19px;font-weight:800">Abrir Mi Caja</span><span style="font-size:13px;opacity:.9">Caja, ventas y stock de tu local · privado</span></span></a>`
+    : `<button onclick="abrirActivarMiCaja()" style="${estilo}"><span style="font-size:30px">🧾</span><span><span style="display:block;font-size:19px;font-weight:800">Activá Mi Caja · gratis</span><span style="font-size:13px;opacity:.9">Tu caja, ventas y stock en el celular. Solo vos ves tus números.</span></span></button>`;
+}
+function _mcModal(html){
+  let m=document.getElementById('mcModal');
+  if(!m){ m=document.createElement('div'); m.id='mcModal'; m.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(8,15,30,.7);display:flex;align-items:flex-end;justify-content:center'; document.body.appendChild(m); }
+  m.innerHTML=`<div style="background:#fff;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));font-size:16px;color:#0a1628">${html}</div>`;
+  m.style.display='flex';
+}
+function cerrarMcModal(){ const m=document.getElementById('mcModal'); if(m) m.style.display='none'; }
+function abrirActivarMiCaja(){
+  const inp='width:100%;padding:13px;border:2px solid #e2e8f0;border-radius:12px;font-size:17px;box-sizing:border-box;margin-top:4px;font-family:inherit';
+  _mcModal(`<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:20px;font-weight:800">Activá Mi Caja</div><button onclick="cerrarMcModal()" style="background:none;border:0;font-size:24px;cursor:pointer">✕</button></div>
+  <p style="color:#475569;margin:8px 0 4px">Creá tu usuario y tu contraseña de Mi Caja. Son distintos de la clave de Mi Local y no los conoce nadie de la Feria.</p>
+  <label style="font-weight:700;display:block;margin-top:12px">Usuario</label><input id="mcU" autocapitalize="none" placeholder="Ej: tiendasofia" style="${inp}">
+  <label style="font-weight:700;display:block;margin-top:12px">Contraseña (mínimo 6)</label><input id="mcP" type="password" autocomplete="new-password" style="${inp}">
+  <label style="font-weight:700;display:block;margin-top:12px">Repetí la contraseña</label><input id="mcP2" type="password" autocomplete="new-password" style="${inp}">
+  <div id="mcErr" style="color:#b91c1c;font-weight:600;margin-top:10px"></div>
+  <button id="mcBtn" onclick="activarMiCaja()" style="width:100%;margin-top:14px;background:#16a34a;color:#fff;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:800;cursor:pointer">Activar Mi Caja</button>`);
+}
+async function activarMiCaja(){
+  const u=$('mcU').value.trim().toLowerCase(), p=$('mcP').value, err=$('mcErr');
+  if(p!==$('mcP2').value){ err.textContent='Las contraseñas no coinciden.'; return; }
+  $('mcBtn').disabled=true;
+  let r=null;
+  try{ const { data } = await _sb.rpc('mc_activar_milocal',{ p_local: parseInt(SES.num,10), p_clave: String(SES.clave||''), p_usuario: u, p_pass: p, p_disp: (navigator.userAgent||'').slice(0,180) }); r=data; }catch(e){}
+  $('mcBtn').disabled=false;
+  if(!r || !r.ok){ err.textContent=(r&&r.error)||'No se pudo activar. Probá de nuevo.'; return; }
+  try{ localStorage.setItem('micaja_tok', r.token); localStorage.setItem('micaja_usuario', r.usuario||u); localStorage.setItem('micaja_modo','dueno'); localStorage.setItem('micaja_local', String(SES.num)); }catch(e){}
+  const tip=(e,t)=>`<div style="display:flex;gap:12px;margin:12px 0"><span style="font-size:24px">${e}</span><span>${t}</span></div>`;
+  _mcModal(`<div style="font-size:22px;font-weight:800">✓ Mi Caja activada</div>
+  <p style="color:#475569;margin:6px 0 8px">Tu usuario es <b>${esc(r.usuario||u)}</b>. Así se usa:</p>
+  ${tip('💵','<b>Al abrir el local</b>, tocá Caja y poné con cuánto efectivo arrancás.')}
+  ${tip('🛒','<b>Para vender</b>, tocá Vender: buscá el producto, o escribí o dictá qué vendiste, y tocá cómo pagó.')}
+  ${tip('🔒','<b>Al cerrar</b>, tocá Caja › Cerrar la caja y contá el efectivo. Te dice si da justo.')}
+  ${tip('👥','<b>Tus empleados</b> los creás en Mi negocio, con un PIN de 4 números. No ven tus ganancias.')}
+  ${tip('📲','<b>Instalala</b> en el celular: en Android, «Instalar app»; en iPhone, Compartir › Agregar a pantalla de inicio.')}
+  <p style="color:#475569;font-size:14px">Tus ventas y tu stock son privados: la Feria no los ve.</p>
+  <a href="mi-caja.html?local=${encodeURIComponent(SES.num)}" style="display:block;text-align:center;text-decoration:none;background:#16a34a;color:#fff;border-radius:14px;padding:16px;font-size:18px;font-weight:800">Abrir Mi Caja</a>`);
+  mostrarMiCaja(SES.num);
 }
 function mostrar(d){
   $('login').classList.add('hidden');

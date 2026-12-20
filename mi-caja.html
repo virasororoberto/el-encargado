@@ -120,7 +120,7 @@ function pintarLogin(msg,modo){
   <div class="tabs"><button id="tE" onclick="pintarLogin('','empleado')">Soy empleado</button><button id="tD" onclick="pintarLogin('','dueno')">Soy el dueño</button></div>
   <div class="card" id="lBox"></div>
   ${msg?`<div class="err">${esc(msg)}</div>`:''}
-  <p class="muted" style="text-align:center;margin-top:18px">¿Primera vez? <a href="#" onclick="pintarActivar();return false" style="color:var(--ac);font-weight:800">Activá tu cuenta con el código de la Feria</a></p>`;
+  <p class="muted" style="text-align:center;margin-top:18px">¿Primera vez? Entrá a <a href="mi-local.html" style="color:var(--ac);font-weight:800">Mi Local</a> y tocá «Activá Mi Caja».</p>`;
   $(modo==='dueno'?'tD':'tE').classList.add('on');
   localStorage.setItem('micaja_modo',modo);
   if(modo==='dueno'){
