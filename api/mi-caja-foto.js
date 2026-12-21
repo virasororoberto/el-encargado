@@ -36,9 +36,29 @@ const FORMA = '{"items":[{"nombre":"Art. 123","rubro":"Calzado dama","color":"Ne
 
 function leerJson(texto) {
   let t = String(texto || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  try { return JSON.parse(t); } catch (e) {}
   const a = t.indexOf('{'), b = t.lastIndexOf('}');
-  if (a >= 0 && b > a) t = t.slice(a, b + 1);
+  const c = t.indexOf('['), d = t.lastIndexOf(']');
+  if (c >= 0 && d > c && (a < 0 || c < a)) { try { return JSON.parse(t.slice(c, d + 1)); } catch (e) {} }
+  if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1));
   return JSON.parse(t);
+}
+// Acepta la lista aunque la IA la devuelva suelta o con otro nombre de campo.
+function sacarLista(out) {
+  if (Array.isArray(out)) return out;
+  if (!out || typeof out !== 'object') return null;
+  for (const k of ['items', 'articulos', 'productos', 'renglones', 'lista', 'stock']) if (Array.isArray(out[k])) return out[k];
+  for (const k of Object.keys(out)) if (Array.isArray(out[k])) return out[k];
+  return null;
+}
+function normalizar(x) {
+  x = x || {};
+  return {
+    nombre: x.nombre || x.articulo || x.producto || x.descripcion || x.art || '',
+    rubro: x.rubro || x.categoria || '', color: x.color || '', talle: x.talle != null ? x.talle : (x.talla != null ? x.talla : (x.numero || '')),
+    cantidad: x.cantidad != null ? x.cantidad : (x.cant != null ? x.cant : x.unidades),
+    precio: x.precio || x.precio_venta || 0, costo: x.costo || x.precio_unitario || x.precio_compra || 0, duda: !!x.duda
+  };
 }
 const n0 = v => { const n = Number(String(v == null ? '' : v).replace(/[^\d.]/g, '')); return isFinite(n) && n > 0 ? n : 0; };
 const txt = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
@@ -46,7 +66,7 @@ const txt = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().s
 // Si la respuesta vino cortada (lista muy larga), rescata los renglones completos.
 function rescatarItems(texto) {
   const out = [];
-  const re = /\{[^{}]*"nombre"[^{}]*\}/g;
+  const re = /\{[^{}]*"(?:nombre|articulo|producto|descripcion)"[^{}]*\}/g;
   let m;
   while ((m = re.exec(String(texto || '')))) { try { out.push(JSON.parse(m[0])); } catch (e) {} }
   return out;
@@ -113,13 +133,13 @@ async function leerFoto(b64, mime, hasta) {
       const fin = c && c.finishReason;
       if (!c || !c.content || !c.content.parts) { ultimo = modelo + ' sin respuesta ' + (fin || ''); console.error('mi-caja-foto: ' + ultimo); continue; }
       const salida = c.content.parts.filter(x => typeof x.text === 'string' && !x.thought).map(x => x.text).join('');
-      let items = null;
-      try { const out = leerJson(salida); if (out && Array.isArray(out.items)) items = out.items; } catch (e) {}
+      let items = null, rescatada = false;
+      try { items = sacarLista(leerJson(salida)); } catch (e) {}
       if (!items) {
-        items = rescatarItems(salida);
-        console.error('mi-caja-foto: ' + modelo + ' JSON incompleto (' + fin + '), rescaté ' + items.length + ' renglones');
+        items = rescatarItems(salida); rescatada = true;
+        console.error('mi-caja-foto: ' + modelo + ' JSON incompleto (' + fin + '), rescaté ' + items.length + ' renglones · empieza: ' + salida.slice(0, 160).replace(/\s+/g, ' '));
       }
-      if (items.length) { console.log('mi-caja-foto: ok ' + (j.modelVersion || modelo) + ' ' + items.length + ' renglones, fin ' + fin); return { items, cortada: fin === 'MAX_TOKENS' }; }
+      if (items.length) { console.log('mi-caja-foto: ok ' + (j.modelVersion || modelo) + ' ' + items.length + ' renglones, fin ' + fin); return { items, cortada: fin === 'MAX_TOKENS' || (rescatada && items.length < 15) }; }
       ultimo = modelo + ' formato ' + fin + ' ' + salida.slice(0, 200);
       console.error('mi-caja-foto: ' + ultimo);
     }
@@ -145,7 +165,7 @@ module.exports = async (req, res) => {
 
   try {
     const leida = await leerFoto(b64, mime, hasta);
-    const items = leida.items.map(x => ({
+    const items = leida.items.map(normalizar).map(x => ({
       nombre: txt(x.nombre, 120), rubro: txt(x.rubro, 60), color: txt(x.color, 60), talle: txt(x.talle, 20),
       cantidad: Math.round(n0(x.cantidad)) || 1, precio: n0(x.precio), costo: n0(x.costo), duda: !!x.duda
     })).filter(x => x.nombre);
