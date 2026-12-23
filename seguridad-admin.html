@@ -154,7 +154,7 @@ function gateIn(){const p=$('gpin').value.trim();if(PINS[p]){try{sessionStorage.
 function gateOut(){try{sessionStorage.removeItem('seg_adm');}catch(e){}location.reload();}
 
 let EMPLEADOS=[], LOCALES=[], RUBROS={}, TAB='hoy';
-const TABS=[['hoy','📊 Informe de hoy'],['handy','📻 Handy'],['novedades','🔦 Novedades'],['compras','🧴 Compras'],['rubros','🔍 Rubros'],['multas','⚖️ Multas'],['porlocal','🏪 Informe por local'],['tareas','📋 Tareas fijas'],['puntual','➕ Tarea puntual'],['empleados','👤 Empleados']];
+const TABS=[['hoy','📊 Informe de hoy'],['sorteo','🎁 Sorteo'],['handy','📻 Handy'],['novedades','🔦 Novedades'],['compras','🧴 Compras'],['rubros','🔍 Rubros'],['multas','⚖️ Multas'],['porlocal','🏪 Informe por local'],['tareas','📋 Tareas fijas'],['puntual','➕ Tarea puntual'],['empleados','👤 Empleados']];
 
 async function boot(){
   $('tabs').innerHTML=TABS.map(t=>'<button id="tab_'+t[0]+'" class="'+(t[0]===TAB?'on':'')+'" onclick="irTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
@@ -163,7 +163,84 @@ async function boot(){
   dispatchRubros(); if(!window._dispInt) window._dispInt=setInterval(dispatchRubros,60000);
 }
 function irTab(t){TAB=t;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));const el=$('tab_'+t);if(el)el.classList.add('on');
-  if(t==='hoy')rHoy();else if(t==='handy')rHandy();else if(t==='novedades')rNovedades();else if(t==='compras')rCompras();else if(t==='rubros')rRubros();else if(t==='multas')rMultas();else if(t==='porlocal')rPorLocal();else if(t==='tareas')rTareas();else if(t==='puntual')rPuntual();else if(t==='empleados')rEmpleados();}
+  if(t==='hoy')rHoy();else if(t==='sorteo')rSorteo();else if(t==='handy')rHandy();else if(t==='novedades')rNovedades();else if(t==='compras')rCompras();else if(t==='rubros')rRubros();else if(t==='multas')rMultas();else if(t==='porlocal')rPorLocal();else if(t==='tareas')rTareas();else if(t==='puntual')rPuntual();else if(t==='empleados')rEmpleados();}
+
+/* ===== SORTEO: cómo van las entregas (solo mirar) ===== */
+const SOR_FOTOS=_SB_URL+'/storage/v1/object/public/premios/';
+const SOR_PRUEBA=/[?&]prueba=1/.test(location.search);
+let SOR=null, SOR_HORA='', SOR_INT=null, SOR_PACK=null, SOR_OCUP=false;
+function sorHora(iso){ try{ const d=new Date(iso), dia=d.toLocaleDateString('en-CA',{timeZone:TZ}); return (dia===hoyISO()?'':d.toLocaleDateString('es-AR',{timeZone:TZ,day:'numeric',month:'numeric'})+' ')+d.toLocaleTimeString('es-AR',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}); }catch(e){ return ''; } }
+function rSorteo(){
+  $('main').innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2 class="sec">Entrega de cajas</h2><button class="btn gh sm" id="sorBtn" onclick="sorCargar(true)">🔄 Actualizar</button></div><div class="sub" id="sorSub">Cargando…</div><div id="sorBody"></div>';
+  if(SOR) sorPintar();
+  sorCargar();
+  if(!SOR_INT) SOR_INT=setInterval(()=>{ if(TAB!=='sorteo'){ clearInterval(SOR_INT); SOR_INT=null; return; } if(!document.hidden) sorCargar(); },20000);
+}
+async function sorCargar(boton){
+  if(SOR_OCUP) return; SOR_OCUP=true;
+  const b=$('sorBtn'); if(boton&&b){ b.disabled=true; b.textContent='Actualizando…'; }
+  let ok=false;
+  try{
+    // La lista sale por la misma función que usa seguridad, que valida al empleado en el servidor.
+    const e=EMPLEADOS.find(x=>x.activo!==false&&(x.rol||'seguridad')==='seguridad'&&x.clave);
+    if(e){ const r=await _sb.rpc('premios_lista',{p_emp:e.id,p_clave:e.clave,p_prueba:SOR_PRUEBA}); if(!r.error&&r.data&&r.data.ok){ SOR=r.data.sorteos||[]; SOR_HORA=sorHora(new Date().toISOString()); ok=true; } }
+  }catch(x){}
+  SOR_OCUP=false;
+  if(TAB!=='sorteo') return;
+  if(!$('sorBody')){ rSorteo(); return; }   // otra solapa terminó de cargar encima
+  const b2=$('sorBtn'); if(b2){ b2.disabled=false; b2.textContent='🔄 Actualizar'; }
+  if(ok) sorPintar();
+  else if(SOR) $('sorSub').innerHTML='<b style="color:#b45309">📡 No se pudo actualizar.</b> Lo que ves es de las '+esc(SOR_HORA)+'.';
+  else { $('sorSub').textContent=''; $('sorBody').innerHTML='<div class="card"><div class="muted">No se pudo cargar. Tocá Actualizar.</div></div>'; }
+}
+function sorPintar(){
+  const c=$('sorBody'); if(!c) return;
+  const todos=SOR.reduce((a,s)=>a.concat(s.premios||[]),[]), ent=todos.filter(p=>p.entregado_en), falta=todos.length-ent.length;
+  const fotos=todos.filter(p=>p.foto), si=fotos.filter(p=>p.acepta===true);
+  $('sorSub').textContent='Se actualiza sola · última vez '+SOR_HORA;
+  if(!todos.length){ c.innerHTML='<div class="card"><div class="muted">No hay ningún sorteo con ganadores cargados.</div></div>'; return; }
+  const clave=si.map(p=>p.foto).join(); if(SOR_PACK&&SOR_PACK.clave!==clave) SOR_PACK=null;
+  let h='<div class="kpis">'+
+    '<div class="kpi ok"><div class="k">Entregadas</div><div class="v">'+ent.length+'</div></div>'+
+    '<div class="kpi '+(falta?'warn':'')+'"><div class="k">Faltan</div><div class="v">'+falta+'</div></div>'+
+    '<div class="kpi"><div class="k">Fotos</div><div class="v">'+fotos.length+'</div></div>'+
+    '<div class="kpi"><div class="k">Para Instagram</div><div class="v">'+si.length+'</div></div></div>';
+  if(si.length) h+='<button class="btn pri" id="sorBajar" style="margin-bottom:14px" onclick="sorBajar()">'+sorBajarTxt(si.length)+'</button>';
+  SOR.forEach(s=>{ const ps=s.premios||[];
+    [...new Set(ps.map(p=>p.tanda))].sort((a,b)=>b-a).forEach(n=>{
+      const g=ps.filter(p=>p.tanda===n), e=g.filter(p=>p.entregado_en).sort((a,b)=>a.entregado_en<b.entregado_en?1:-1), f=g.filter(p=>!p.entregado_en);
+      h+='<div class="card"><h3>'+(s.es_prueba?'🧪 Prueba (nombres inventados)':'🎁 Tanda '+n)+' <span class="badge b-ta">'+e.length+' de '+g.length+'</span></h3>'+
+        e.map(sorFila).join('')+
+        (f.length?'<div style="font-size:12px;font-weight:800;color:#b45309;margin:12px 0 4px">⏳ '+(f.length===1?'Falta 1':'Faltan '+f.length)+'</div><div style="font-size:13.5px;line-height:1.9;color:#334155;word-break:break-word">'+f.map(p=>'@'+esc(p.usuario)).join(' · ')+'</div>':'')+
+      '</div>';
+    });
+  });
+  c.innerHTML=h;
+}
+function sorFila(p){
+  const ig=p.foto?(p.acepta===true?'<span style="color:#166534">✓ Acepta Instagram</span>':'<span style="color:#b91c1c">No publicar</span>'):'<span style="color:#b45309">Sin foto todavía</span>';
+  const u=p.foto?esc(SOR_FOTOS+p.foto):'';
+  return '<div class="lline" style="align-items:flex-start"><span style="font-size:17px">✅</span><div style="flex:1;min-width:0"><div style="font-weight:700;word-break:break-all">@'+esc(p.usuario)+'</div>'+
+    '<div style="font-size:12.5px;color:#64748b;margin-top:2px">'+esc(sorHora(p.entregado_en))+' · entregó '+esc(p.entregado_por||'—')+(p.retira?' · retiró '+esc(p.retira):'')+'</div>'+
+    '<div style="font-size:12px;font-weight:700;margin-top:2px">'+ig+'</div></div>'+
+    (u?'<img class="thumb" loading="lazy" style="width:58px;height:58px" src="'+u+'" onclick="verFoto(\''+u+'\')" alt="">':'')+'</div>';
+}
+function sorBajarTxt(n){ return SOR_PACK?(n===1?'📥 Guardar la foto':'📥 Guardar las '+n+' fotos'):(n===1?'📥 Bajar la foto para Instagram':'📥 Bajar las '+n+' fotos para Instagram'); }
+async function sorBajar(){
+  const b=$('sorBajar'), si=(SOR||[]).reduce((a,s)=>a.concat(s.premios||[]),[]).filter(p=>p.foto&&p.acepta===true); if(!b||!si.length) return;
+  if(SOR_PACK){ try{ await navigator.share({files:SOR_PACK.files}); }catch(e){ if(e&&e.name!=='AbortError') sorDescargar(SOR_PACK.files); } return; }
+  b.disabled=true;
+  try{
+    const files=[];
+    for(let i=0;i<si.length;i++){ b.textContent='Preparando '+(i+1)+' de '+si.length+'…';
+      const r=await fetch(SOR_FOTOS+si[i].foto); if(!r.ok) throw new Error('foto');
+      files.push(new File([await r.blob()],'tanda'+si[i].tanda+'-'+si[i].usuario.replace(/[^\w.-]/g,'_')+'.jpg',{type:'image/jpeg'})); }
+    if(/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:files})){ SOR_PACK={files:files,clave:si.map(p=>p.foto).join()}; toast('Listas. Tocá de nuevo para guardarlas.','ok'); }
+    else await sorDescargar(files);
+  }catch(e){ toast('No se pudieron bajar. Probá de nuevo.','bad'); }
+  const b2=$('sorBajar'); if(b2){ b2.disabled=false; b2.textContent=sorBajarTxt(si.length); }
+}
+async function sorDescargar(files){ for(const f of files){ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); await new Promise(r=>setTimeout(r,400)); } }
 
 /* ===== AUDITORÍA DE RUBROS (planilla) ===== */
 async function rRubros(){
