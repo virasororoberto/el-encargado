@@ -207,6 +207,27 @@ textarea:focus{border-color:var(--nav2)}
 .exc-del{background:#f1f5f9;border:none;width:26px;height:26px;border-radius:50%;font-size:13px;cursor:pointer;color:#64748b;flex:none}
 .aud-fotos{display:flex;gap:8px;margin-top:8px}.aud-fotos .mini-foto{flex:1;justify-content:center;text-align:center;padding:8px 6px}
 .aud-video{display:flex;margin-top:8px}.aud-video .mini-foto{flex:1;justify-content:center;text-align:center}
+/* ENTREGA DE CAJAS DEL SORTEO */
+.prem-btn{width:100%;margin-bottom:12px;background:linear-gradient(120deg,#b45309,#e8b64c);color:#fff}
+.prem-res{display:flex;gap:10px}
+.prem-res>div{flex:1;background:#fff;border:1px solid var(--bd);border-radius:14px;padding:11px 14px;text-align:center}
+.prem-res b{display:block;font-family:'Bebas Neue',sans-serif;font-size:38px;line-height:1;color:var(--nav)}
+.prem-res b.v{color:var(--ve)}
+.prem-res span{font-size:12px;font-weight:700;color:var(--gr)}
+.prog-l{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:10px 0 14px}.prog-l>i{display:block;height:100%;background:var(--ve);transition:width .3s}
+.prem-tabs{display:flex;gap:6px;background:#e2e8f0;border-radius:12px;padding:4px;margin-bottom:12px}
+.prem-tabs button{flex:1;border:none;background:none;border-radius:9px;padding:11px;font:800 14px 'Inter',sans-serif;color:#475569;cursor:pointer}
+.prem-tabs button.on{background:#fff;color:var(--nav);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tk.prem .ti{word-break:break-all}.tk.prem.done .ti{text-decoration:line-through}
+.prem-mini{width:46px;height:46px;border-radius:13px;object-fit:cover;flex:none}
+.prem-al{font-size:12px;font-weight:700;color:#b45309;margin-top:3px}.prem-al.g{color:var(--gr)}
+.prem-ok{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px;color:#166534;font-weight:700;font-size:14px}
+.prem-cam{text-align:center;font-size:13px;font-weight:700;color:var(--nav2);padding:9px;cursor:pointer}
+.prem-prueba,.prem-off{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 13px;font-size:13px;font-weight:600;color:#92400e;margin-bottom:10px}
+.prem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.prem-grid a{position:relative;display:block;aspect-ratio:1;border-radius:11px;overflow:hidden;background:#e2e8f0}
+.prem-grid img{width:100%;height:100%;object-fit:cover;display:block}
+.prem-grid span{position:absolute;left:0;right:0;bottom:0;background:rgba(8,15,30,.62);color:#fff;font-size:10.5px;font-weight:700;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--nav);color:#fff;padding:13px 20px;border-radius:12px;font-weight:700;font-size:14px;z-index:500;box-shadow:0 8px 24px rgba(0,0,0,.3);opacity:0;transition:opacity .2s, transform .2s;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .toast.ok{background:var(--ve)} .toast.bad{background:var(--co)}
@@ -252,6 +273,7 @@ textarea:focus{border-color:var(--nav2)}
 
   <div class="panel">
     <div id="pushBannerEmp"></div>
+    <div id="premiosBox"></div>
     <div id="fichaje"></div>
     <div class="widgets">
       <div class="wcard clock">
@@ -331,7 +353,7 @@ function abrirApp(){
   $('tFecha').textContent=fechaLinda();
   pintarHero(rol); pintarTools(rol);
   iniciarReloj(); cargarClima(); cargarFichaje(); cargarFeed();
-  cargarChecklist(); cargarPushBannerEmp();
+  cargarChecklist(); cargarPushBannerEmp(); cargarPremios();
   try{ fetch('/api/dispatch-rubros',{method:'POST'}); }catch(e){}
 }
 
@@ -978,6 +1000,207 @@ async function enviarTextoHandy(){
 function avisarAdminHandy(resumen){
   try{ fetch('/api/enviar-push-empleado',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({empleados:['ADMIN'],titulo:'📻 '+((EMP.nombre||EMP.usuario)),body:resumen,url:'seguridad-admin.html'})}); }catch(e){}
 }
+
+/* ===== ENTREGA DE CAJAS DEL SORTEO (ganadores, entrega y foto) ===== */
+const PREM_PRUEBA=/[?&]prueba=1/.test(location.search);
+const PREM_FOTOS=_SB_URL+'/storage/v1/object/public/premios/';
+let PREM=[], PREM_VER='lista', PREM_Q='', PREM_INT=null, PREM_D=null, PREM_PACK=null, PREM_SUB={};
+const PREM_PEND={};   // fotos que todavía no subieron: {id: archivo}
+async function premRpc(fn,args){
+  const r=await _sb.rpc(fn,Object.assign({p_emp:EMP.id,p_clave:EMP.clave},args||{}));
+  if(r.error) throw r.error;
+  return r.data||{ok:false};
+}
+function premTodos(){ return PREM.reduce((a,s)=>a.concat(s.premios||[]),[]); }
+function premDe(id){ return premTodos().find(p=>p.id===id); }
+function premPoner(p){ PREM.forEach(s=>{ const i=(s.premios||[]).findIndex(x=>x.id===p.id); if(i>=0) s.premios[i]=p; }); }
+async function cargarPremios(){
+  const box=$('premiosBox'); if(!box||!EMP) return false;
+  if((EMP.rol||'seguridad')==='limpieza'){ box.innerHTML=''; return false; }
+  try{
+    const d=await premRpc('premios_lista',{p_prueba:PREM_PRUEBA});
+    if(!d.ok) throw new Error('lista');
+    PREM=d.sorteos||[]; premBoton(); return true;
+  }catch(e){ return false; }
+}
+function premBoton(){
+  const box=$('premiosBox'); if(!box) return;
+  const t=premTodos(); if(!t.length){ box.innerHTML=''; return; }
+  const f=t.filter(p=>!p.entregado_en).length;
+  box.innerHTML='<button class="tool prem-btn" onclick="abrirPremios()"><span class="te">🎁</span><span><span class="tt">Entrega de cajas del sorteo</span><span class="td">'+(f?(f===1?'Falta entregar 1':'Faltan entregar '+f)+' de '+t.length:'¡Todas entregadas! ('+t.length+')')+'</span></span></button>';
+}
+function abrirPremios(){
+  PREM_VER='lista'; PREM_Q=''; PREM_PACK=null;
+  $('modalHost').innerHTML=
+   '<div class="ov"><div class="sheet full">'+
+     '<div class="sh-top"><div class="t">🎁 Entrega de cajas</div><button class="x" onclick="cerrarPremios()">✕</button></div>'+
+     '<div class="sh-body">'+
+       '<div id="premRes"></div>'+
+       '<div class="prem-tabs"><button id="pt_lista" onclick="premVer(\'lista\')">Ganadores</button><button id="pt_fotos" onclick="premVer(\'fotos\')">Fotos</button></div>'+
+       '<input type="text" id="premQ" placeholder="Buscar por usuario…" autocapitalize="none" autocomplete="off" oninput="PREM_Q=this.value;premLista()">'+
+       '<div id="premCont"></div>'+
+     '</div></div></div><div id="premHost"></div>';
+  premPintar(); premRefrescar();
+  if(PREM_INT) clearInterval(PREM_INT);
+  PREM_INT=setInterval(premRefrescar,20000);
+}
+function cerrarPremios(){
+  if(Object.keys(PREM_PEND).length && !confirm('Hay fotos que todavía no se subieron. Si salís ahora, puede que tengas que sacarlas de nuevo. ¿Salir igual?')) return;
+  if(PREM_INT){ clearInterval(PREM_INT); PREM_INT=null; }
+  PREM_D=null; PREM_PACK=null; cerrarModal(); premBoton();
+}
+async function premRefrescar(){
+  if(document.hidden) return;
+  const ok=await cargarPremios();
+  if(!$('premCont')) return;
+  if(ok) premPintar(); else premAviso();
+  for(const id of Object.keys(PREM_PEND)){ if(!PREM_SUB[id]) premSubir(id,true); }
+}
+function premAviso(){ const r=$('premRes'); if(r&&!r.querySelector('.prem-off')) r.insertAdjacentHTML('afterbegin','<div class="prem-off">📡 Sin conexión. La lista puede estar desactualizada.</div>'); }
+function premVer(v){ PREM_VER=v; premPintar(); }
+function premPintar(){
+  const r=$('premRes'); if(!r) return;
+  const t=premTodos().filter(p=>!premEsPrueba(p)), base=t.length?t:premTodos(), e=base.filter(p=>p.entregado_en).length, f=base.length-e;
+  r.innerHTML='<div class="prem-res"><div><b>'+f+'</b><span>'+(f===1?'falta entregar':'faltan entregar')+'</span></div><div><b class="v">'+e+'</b><span>'+(e===1?'entregada':'entregadas')+'</span></div></div>'+
+    '<div class="prog-l"><i style="width:'+(base.length?Math.round(e*100/base.length):0)+'%"></i></div>';
+  $('pt_lista').className=PREM_VER==='lista'?'on':''; $('pt_fotos').className=PREM_VER==='fotos'?'on':'';
+  $('premQ').style.display=PREM_VER==='lista'?'':'none';
+  if(PREM_VER==='fotos') premFotos(); else premLista();
+}
+function premEsPrueba(p){ const s=PREM.find(s=>(s.premios||[]).includes(p)); return !!(s&&s.es_prueba); }
+function premLista(){
+  const c=$('premCont'); if(!c||PREM_VER!=='lista') return;
+  const q=PREM_Q.trim().replace(/^@/,'').toLowerCase();
+  let h='';
+  PREM.forEach(s=>{
+    const ps=(s.premios||[]).filter(p=>!q||p.usuario.toLowerCase().includes(q)||String(p.retira||'').toLowerCase().includes(q));
+    if(!ps.length) return;
+    if(s.es_prueba) h+='<div class="prem-prueba">🧪 Lista de prueba con nombres inventados. Tocá tranquilo.</div>';
+    [...new Set(ps.map(p=>p.tanda))].forEach(n=>{
+      const g=ps.filter(p=>p.tanda===n), tot=s.premios.filter(p=>p.tanda===n), f=tot.filter(p=>!p.entregado_en).length;
+      h+='<div class="sec-t" style="margin:16px 4px 9px">'+(s.es_prueba?'Prueba':'Tanda '+n)+' · '+(f?(f===1?'falta 1':'faltan '+f):'completa ✓')+'</div>'+g.map(premFila).join('');
+    });
+  });
+  c.innerHTML=h||'<div class="empty"><div class="big">🔎</div><div class="t">'+(q?'No aparece ese usuario':'Todavía no hay ganadores')+'</div><div class="s">'+(q?'Fijate cómo está escrito en su Instagram.':'')+'</div></div>';
+}
+function premFila(p){
+  const d=!!p.entregado_en, pend=PREM_PEND[p.id];
+  return '<div class="tk prem'+(d?' done':'')+'" onclick="premAbrir(\''+p.id+'\')">'+
+    (p.foto?'<img class="prem-mini" loading="lazy" src="'+esc(PREM_FOTOS+p.foto)+'" alt="">':'<div class="ic">'+(d?'📷':'🎁')+'</div>')+
+    '<div class="mid"><div class="ti">@'+esc(p.usuario)+'</div>'+
+      (d?'<div class="done-hr">'+horaPrem(p.entregado_en)+' · entregó '+esc(p.entregado_por||'—')+(p.retira?' · retiró '+esc(p.retira):'')+'</div>'+
+         (pend?'<div class="prem-al">'+(PREM_SUB[p.id]?'Subiendo la foto…':'⚠️ La foto no subió, tocá para reintentar')+'</div>':(p.foto?(p.acepta===true?'':'<div class="prem-al g">No publicar la foto</div>'):'<div class="prem-al">Falta la foto</div>'))
+       :'<div class="de">Tocá para entregar</div>')+
+    '</div><div class="st">'+(d?'✓':'')+'</div></div>';
+}
+function horaPrem(iso){ try{ const o={timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}; const d=new Date(iso); const dia=d.toLocaleDateString('en-CA',{timeZone:TZ}); return (dia===hoyISO()?'':d.toLocaleDateString('es-AR',{timeZone:TZ,day:'numeric',month:'numeric'})+' ')+d.toLocaleTimeString('es-AR',o); }catch(e){ return ''; } }
+
+/* --- ficha de un ganador --- */
+function premAbrir(id){
+  const p=premDe(id); if(!p) return;
+  PREM_D={id:id,foto:null,acepta:p.entregado_en?p.acepta:undefined};
+  premFicha();
+}
+function premCerrarFicha(){ PREM_D=null; const h=$('premHost'); if(h) h.innerHTML=''; premPintar(); }
+function premFicha(){
+  const h=$('premHost'); if(!h||!PREM_D) return;
+  const p=premDe(PREM_D.id); if(!p){ premCerrarFicha(); return; }
+  const d=!!p.entregado_en, s=PREM.find(s=>(s.premios||[]).includes(p))||{};
+  const src=PREM_D.prev||(p.foto?PREM_FOTOS+p.foto:null);
+  h.innerHTML='<div class="ov" onclick="if(event.target===this)premCerrarFicha()"><div class="sheet">'+
+    '<div class="sh-top"><div class="t">@'+esc(p.usuario)+'</div><button class="x" onclick="premCerrarFicha()">✕</button></div>'+
+    '<div class="sh-body">'+
+      (d?'<div class="prem-ok">✓ Entregada a las '+horaPrem(p.entregado_en)+' por '+esc(p.entregado_por||'—')+'</div>'
+        :'<div class="desc-box">Pedile el <b>DNI</b> y que te muestre su <b>Instagram</b> abierto en el celular, para ver que sea @'+esc(p.usuario)+'.</div>')+
+      '<label>Nombre de quien retira (opcional)</label><input type="text" id="premNom" maxlength="80" autocomplete="off" value="'+esc(PREM_D.nom!==undefined?PREM_D.nom:(p.retira||''))+'" oninput="PREM_D.nom=this.value">'+
+      '<label>Foto con la caja</label>'+
+      '<div class="foto-btn'+(src?' has':'')+'" onclick="document.getElementById(\'premFi\').click()">'+(src?'<img src="'+esc(src)+'" alt="">':'<span>📷</span><span>Sacar / elegir foto</span>')+'</div>'+
+      (src?'<div class="prem-cam" onclick="document.getElementById(\'premFi\').click()">Cambiar la foto</div>':'')+
+      '<input id="premFi" type="file" accept="image/*" class="hidden" onchange="premElegir(this)">'+
+      '<label>¿Acepta que publiquemos su foto en Instagram?</label>'+
+      '<div class="opts" id="premAc" style="margin-top:4px"><button class="'+(PREM_D.acepta===true?'sel-ok':'')+'" onclick="premAcepta(true)">Sí, acepta</button><button class="'+(PREM_D.acepta===false?'sel-bad':'')+'" onclick="premAcepta(false)">No</button></div>'+
+      '<div class="req" id="premReq" style="display:none">Preguntale y marcá Sí o No.</div>'+
+      (d?'<button class="btn ghost" id="premDes" onclick="premDeshacer()">Deshacer la entrega</button>':'')+
+    '</div>'+
+    '<div class="sh-foot"><button class="btn ve" id="premOk" onclick="premGuardar()" style="margin-top:0">'+(d?'Guardar cambios':'Marcar entregada ✓')+'</button></div>'+
+  '</div></div>';
+}
+function premAcepta(v){ if(!PREM_D) return; PREM_D.acepta=v; const b=$('premAc').querySelectorAll('button'); b[0].className=v?'sel-ok':''; b[1].className=v?'':'sel-bad'; $('premReq').style.display='none'; }
+function premElegir(inp){ const f=inp.files&&inp.files[0]; if(!f||!PREM_D) return; if(PREM_D.prev) try{URL.revokeObjectURL(PREM_D.prev);}catch(e){} PREM_D.foto=f; PREM_D.prev=URL.createObjectURL(f); premFicha(); }
+async function premGuardar(){
+  if(!PREM_D) return;
+  const D=PREM_D, p=premDe(D.id); if(!p) return;
+  if((D.foto||p.foto) && typeof D.acepta!=='boolean'){ $('premReq').style.display='block'; $('premReq').scrollIntoView({block:'center'}); return; }
+  const b=$('premOk'), txt=b.textContent; b.disabled=true; b.textContent='Guardando…';
+  const args={p_id:D.id,p_retira:($('premNom').value||'').trim()||null,p_acepta:typeof D.acepta==='boolean'?D.acepta:null};
+  try{
+    const r=await premRpc(p.entregado_en?'premio_datos':'premio_entregar',args);
+    if(!r.ok){
+      if(r.error==='ya'){ premPoner(r.premio); premCerrarFicha(); alert('Ojo: esta caja ya fue entregada a las '+horaPrem(r.premio.entregado_en)+' por '+(r.premio.entregado_por||'otra persona')+'.'); return; }
+      if(r.error==='no_existe'){ await cargarPremios(); premCerrarFicha(); toast('La lista cambió. Fijate de nuevo.','bad'); return; }
+      throw new Error(r.error||'error');
+    }
+    premPoner(r.premio);
+    if(D.foto) PREM_PEND[D.id]=D.foto;
+    premCerrarFicha();
+    toast(D.foto?'Guardado ✓ Subiendo la foto…':(r.premio.foto?'Guardado ✓':'Entregada ✓ Falta la foto'),'ok');
+    if(D.foto) premSubir(D.id);
+  }catch(e){ b.disabled=false; b.textContent=txt; toast('No se guardó. Revisá internet y tocá de nuevo.','bad'); }
+}
+async function premSubir(id,callado){
+  const f=PREM_PEND[id]; if(!f||PREM_SUB[id]) return;
+  PREM_SUB[id]=true; premLista();
+  try{
+    const b64=await comprimir(f,1920,0.85), bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+    const t=await premRpc('premio_foto_pedir',{p_id:id}); if(!t.ok) throw new Error(t.error);
+    const up=await _sb.storage.from('premios').upload(t.path,bytes,{contentType:'image/jpeg'}); if(up.error) throw up.error;
+    const r=await premRpc('premio_foto_lista',{p_id:id,p_path:t.path}); if(!r.ok) throw new Error(r.error);
+    if(PREM_PEND[id]===f) delete PREM_PEND[id];
+    premPoner(r.premio); toast('Foto subida ✓','ok');
+  }catch(e){ if(!callado) toast('La entrega quedó guardada, pero la foto no subió. Reintenta sola en un rato.','bad'); }
+  delete PREM_SUB[id];
+  if($('premCont')&&!PREM_D) premPintar();
+}
+async function premDeshacer(){
+  if(!PREM_D) return; const id=PREM_D.id, p=premDe(id); if(!p) return;
+  if(!confirm('¿Deshacer la entrega de @'+p.usuario+'? Vuelve a la lista de pendientes'+(p.foto?' y se saca la foto.':'.'))) return;
+  const b=$('premDes'); b.disabled=true; b.textContent='Deshaciendo…';
+  try{ const r=await premRpc('premio_deshacer',{p_id:id}); if(!r.ok) throw new Error(r.error); delete PREM_PEND[id]; premPoner(r.premio); premCerrarFicha(); toast('Listo, volvió a pendientes','ok'); }
+  catch(e){ b.disabled=false; b.textContent='Deshacer la entrega'; toast('No se pudo deshacer. Probá de nuevo.','bad'); }
+}
+
+/* --- fotos juntas, para bajar --- */
+function premFotos(){
+  const c=$('premCont'); if(!c) return;
+  const con=premTodos().filter(p=>p.foto), si=con.filter(p=>p.acepta===true), no=con.filter(p=>p.acepta!==true);
+  if(!con.length){ c.innerHTML='<div class="empty"><div class="big">📷</div><div class="t">Todavía no hay fotos</div><div class="s">Aparecen acá a medida que se entregan las cajas.</div></div>'; return; }
+  const clave=si.map(p=>p.foto).join(); if(PREM_PACK&&PREM_PACK.clave!==clave) PREM_PACK=null;
+  const g=a=>'<div class="prem-grid">'+a.map(p=>'<a href="'+esc(PREM_FOTOS+p.foto)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+esc(PREM_FOTOS+p.foto)+'" alt=""><span>@'+esc(p.usuario)+'</span></a>').join('')+'</div>';
+  c.innerHTML=(si.length?'<div class="sec-t" style="margin:16px 4px 9px">Para Instagram ('+si.length+')</div>'+
+      '<button class="btn gold" id="premBajar" style="margin:0 0 12px" onclick="premBajar()">'+premBajarTxt(si.length)+'</button>'+g(si):'')+
+    (no.length?'<div class="sec-t" style="margin:20px 4px 9px">No publicar ('+no.length+')</div>'+g(no):'');
+}
+function premBajarTxt(n){ return PREM_PACK&&PREM_PACK.files?(n===1?'Guardar la foto':'Guardar las '+n+' fotos'):(n===1?'Bajar la foto':'Bajar las '+n+' fotos'); }
+async function premBajar(){
+  const b=$('premBajar'), si=premTodos().filter(p=>p.foto&&p.acepta===true); if(!si.length) return;
+  if(PREM_PACK&&PREM_PACK.files){   // segundo toque: abre el menú del celular para guardarlas
+    try{ await navigator.share({files:PREM_PACK.files}); }catch(e){ if(e&&e.name!=='AbortError') premDescargar(PREM_PACK.files); }
+    return;
+  }
+  b.disabled=true;
+  try{
+    const files=[];
+    for(let i=0;i<si.length;i++){ b.textContent='Preparando '+(i+1)+' de '+si.length+'…';
+      const r=await fetch(PREM_FOTOS+si[i].foto); if(!r.ok) throw new Error('foto');
+      files.push(new File([await r.blob()],'tanda'+si[i].tanda+'-'+si[i].usuario.replace(/[^\w.-]/g,'_')+'.jpg',{type:'image/jpeg'})); }
+    const movil=/Android|iPhone|iPad/i.test(navigator.userAgent);
+    if(movil&&navigator.canShare&&navigator.canShare({files:files})){ PREM_PACK={files:files,clave:si.map(p=>p.foto).join()}; toast('Listas. Tocá de nuevo para guardarlas.','ok'); }
+    else await premDescargar(files);
+  }catch(e){ toast('No se pudieron bajar. Probá de nuevo.','bad'); }
+  const b2=$('premBajar'); if(b2){ b2.disabled=false; b2.textContent=premBajarTxt(si.length); }
+}
+async function premDescargar(files){ for(const f of files){ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); await new Promise(r=>setTimeout(r,400)); } }
+window.addEventListener('beforeunload',e=>{ if(Object.keys(PREM_PEND).length){ e.preventDefault(); e.returnValue=''; } });
 
 /* ===== boot ===== */
 if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').then(reg=>{ try{reg.update();}catch(e){} }).catch(()=>{}); }); }
