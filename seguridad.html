@@ -1027,7 +1027,7 @@ function premBoton(){
   const box=$('premiosBox'); if(!box) return;
   const t=premTodos(); if(!t.length){ box.innerHTML=''; return; }
   const f=t.filter(p=>!p.entregado_en).length;
-  box.innerHTML='<button class="tool prem-btn" onclick="abrirPremios()"><span class="te">🎁</span><span><span class="tt">Entrega de cajas del sorteo</span><span class="td">'+(f?(f===1?'Falta entregar 1':'Faltan entregar '+f)+' de '+t.length:'¡Todas entregadas! ('+t.length+')')+'</span></span></button>';
+  box.innerHTML='<button class="tool prem-btn" onclick="abrirPremios()"><span class="te">🎁</span><span><span class="tt">Entrega de cajas del sorteo</span><span class="td">'+(f?(f===1?'Falta entregar 1 caja':'Faltan entregar '+f+' cajas')+' de '+t.length:'¡Todas entregadas! ('+t.length+')')+'</span></span></button>';
 }
 function abrirPremios(){
   PREM_VER='lista'; PREM_Q=''; PREM_PACK=null;
@@ -1061,7 +1061,7 @@ function premVer(v){ PREM_VER=v; premPintar(); }
 function premPintar(){
   const r=$('premRes'); if(!r) return;
   const t=premTodos().filter(p=>!premEsPrueba(p)), base=t.length?t:premTodos(), e=base.filter(p=>p.entregado_en).length, f=base.length-e;
-  r.innerHTML='<div class="prem-res"><div><b>'+f+'</b><span>'+(f===1?'falta entregar':'faltan entregar')+'</span></div><div><b class="v">'+e+'</b><span>'+(e===1?'entregada':'entregadas')+'</span></div></div>'+
+  r.innerHTML='<div class="prem-res"><div><b>'+f+'</b><span>'+'por entregar'+'</span></div><div><b class="v">'+e+'</b><span>'+(e===1?'entregada':'entregadas')+'</span></div></div>'+
     '<div class="prog-l"><i style="width:'+(base.length?Math.round(e*100/base.length):0)+'%"></i></div>';
   $('pt_lista').className=PREM_VER==='lista'?'on':''; $('pt_fotos').className=PREM_VER==='fotos'?'on':'';
   $('premQ').style.display=PREM_VER==='lista'?'':'none';
