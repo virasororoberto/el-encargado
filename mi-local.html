@@ -381,9 +381,10 @@ input:focus{border-color:var(--nav2)}
   </div>
 </div>
 
+<script src="popup-navidad.js?v=1"></script>
 <script>
 // ======== CONFIG (editá esto Roberto) ========
-const ML_VER='v79';
+const ML_VER='v80';
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbxc2TXvwKC60sBrIUXEdTMRMlCFC1syCQfyPMXr2esqG9XPvHFLX6UWu-HM17lKrOFM/exec',
   // Poné el número de WhatsApp de la administración (con código país, sin + ni espacios). Ej: 5493425123456
@@ -1096,7 +1097,7 @@ function mostrar(d){
 
   flush('notif');
   // 🔔 Notificaciones: sección Notificaciones del menú
-  NOTIFS = d.notificaciones || [];
+  NOTIFS = d.notificaciones || []; if(window.navPopup) navPopup(d.local);
 
   // HERO estado
   if(debe){
