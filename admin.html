@@ -441,6 +441,15 @@ async function _cargarBase(){
   return filas;
 }
 async function _saldos(){const {data}=await _sb.from('config').select('clave,valor').in('clave',['caja_efectivo','banco_aprox']);const o={};(data||[]).forEach(r=>o[r.clave]=Number(r.valor)||0);return{ef:o.caja_efectivo||0,ba:o.banco_aprox||0};}
+// Retiros de socios: método y si movió la caja. Sale del detalle ("Retiro EFECTIVO") o, si no está, de la auditoría.
+function _retiroMet(x,aud){
+  const d=String(x.detalle||''); let met=/TRANSFERENCIA/i.test(d)?'TRANSFERENCIA':(/EFECTIVO/i.test(d)?'EFECTIVO':''); let sinCaja=/no movi/i.test(d);
+  if(!met&&x.fecha){ const ini=(x.socio||'')+': $'+(Number(x.monto)||0)+' ('; const t=new Date(x.fecha).getTime(); let mejor=null,dif=600000;
+    (aud||[]).forEach(a=>{ if(String(a.detalle||'').indexOf(ini)!==0)return; const k=Math.abs(new Date(a.fecha).getTime()-t); if(k<dif){dif=k;mejor=a;} });
+    if(mejor){ const m=String(mejor.detalle).slice(ini.length); met=/^TRANSF/i.test(m)?'TRANSFERENCIA':'EFECTIVO'; sinCaja=/SIN mover/i.test(m); } }
+  return {metodo:met,sin_caja:sinCaja};
+}
+function _retiroSub(t){ return (t.metodo||'método sin registrar')+(t.sin_caja?' · no se descontó de la caja':''); }
 async function _moverSaldo(met,delta){const clave=(String(met).toUpperCase()==='TRANSFERENCIA')?'banco_aprox':'caja_efectivo';const {data,error:e1}=await _sb.from('config').select('valor').eq('clave',clave).single();if(e1)return{error:'No se pudo leer la caja ('+clave+'): '+e1.message};const {error:e2}=await _sb.from('config').update({valor:String((Number(data?.valor)||0)+delta)}).eq('clave',clave);if(e2)return{error:'No se pudo mover la caja ('+clave+'): '+e2.message};return{ok:true};}
 // Ventana del "día de hoy" en hora Argentina (UTC-3), como ISO UTC. Evita que lo cargado después de las 21 hs caiga en el día siguiente.
 function _diaART(fechaBase){const base=fechaBase?new Date(fechaBase):new Date();const artStr=base.toLocaleDateString('en-CA',{timeZone:'America/Argentina/Cordoba'});const desde=new Date(artStr+'T03:00:00.000Z');const hasta=new Date(desde.getTime()+86400000);return{desde:desde.toISOString(),hasta:hasta.toISOString(),dia:artStr};}
@@ -605,7 +614,7 @@ const _supaGet={
   ,'sorteos_listar':async()=>{const {data}=await _sb.from('sorteos').select('*').order('fecha',{ascending:false});return{ok:true,data:(data||[]).map(s=>_D({ID:s.id,FECHA:s.fecha,TITULO:s.titulo,TOTAL_PARTICIPANTES:s.total_participantes,GANADORES:s.ganadores,SUPLENTES:s.suplentes,CARGADO_POR:s.cargado_por}))};}
   ,'reuniones_listar':async()=>{const {data}=await _sb.from('reuniones').select('*').order('fecha',{ascending:false});return{ok:true,data:(data||[]).map(r=>_D({ID:r.id,FECHA:r.fecha,TITULO:r.titulo,PARTICIPANTES:r.participantes,TEMAS:r.temas,NOTAS:r.notas,ESTADO:r.estado,CREADO_POR:r.creado_por}))};}
   ,'listar_contratos':async(p)=>{ if(p&&(p.local||p.num)) return {ok:true,data:[]}; const {data}=await _sb.from('contratos').select('*').order('fecha_venc',{ascending:true});return{ok:true,data:(data||[]).map(c=>_D({LOCAL:c.local,NOMBRE:c.nombre,LINK_DRIVE:c.link_drive,FECHA_INICIO:c.fecha_inicio,FECHA_VENC:c.fecha_venc,NOTAS:c.notas,CARGADO_POR:c.cargado_por}))};}
-  ,'gastos_recientes':async()=>{const {data}=await _sb.from('gastos').select('*').order('fecha',{ascending:true}).limit(1000);return{ok:true,data:(data||[]).map(g=>{const f=g.fecha?new Date(g.fecha).toLocaleDateString('es-AR'):'';const tot=Number(g.total)||0,pag=Number(g.entregas)||0;const desc=g.observacion||g.detalle||'';return {id:g.id,ID:g.id,detalle:desc,DETALLE:desc,codigo:g.detalle,CODIGO:g.detalle,total:tot,TOTAL:tot,monto:tot,MONTO:tot,monto_total:tot,monto_pagado:pag,entregas:pag,ENTREGAS:pag,saldo:tot-pag,SALDO:tot-pag,fecha:f,FECHA:f,observacion:g.observacion,OBSERVACION:g.observacion,metodo:g.metodo,METODO:g.metodo};})};}
+  ,'gastos_recientes':async()=>{const [{data},_rs,_au]=await Promise.all([_sb.from('gastos').select('*').order('fecha',{ascending:true}).limit(1000),_sb.from('socios_mov').select('fecha,socio,monto,detalle').eq('tipo','RETIRO').order('fecha',{ascending:false}).limit(1000),_sb.from('auditoria').select('fecha,detalle').eq('accion','RETIRO_SOCIO').order('fecha',{ascending:false}).limit(1000)]);const retiros=(_rs.data||[]).map(x=>Object.assign({socio:x.socio||'',monto:Math.abs(Number(x.monto))||0,fecha:x.fecha?new Date(x.fecha).toLocaleDateString('es-AR'):'',ts:x.fecha?new Date(x.fecha).getTime():0},_retiroMet(x,_au.data)));return{ok:true,retiros:retiros,data:(data||[]).map(g=>{const f=g.fecha?new Date(g.fecha).toLocaleDateString('es-AR'):'';const tot=Number(g.total)||0,pag=Number(g.entregas)||0;const desc=g.observacion||g.detalle||'';return {id:g.id,ID:g.id,detalle:desc,DETALLE:desc,codigo:g.detalle,CODIGO:g.detalle,total:tot,TOTAL:tot,monto:tot,MONTO:tot,monto_total:tot,monto_pagado:pag,entregas:pag,ENTREGAS:pag,saldo:tot-pag,SALDO:tot-pag,fecha:f,FECHA:f,observacion:g.observacion,OBSERVACION:g.observacion,metodo:g.metodo,METODO:g.metodo,ts:g.fecha?new Date(g.fecha).getTime():0};})};}
   ,'tiendas_listar':async()=>{const [ti,pr,loc]=await Promise.all([_sb.from('tiendas').select('*'),_sb.from('productos').select('local,estado'),_sb.from('locales').select('local,nombre').gt('alquiler_actual',0).order('local')]);const tmap={};(ti.data||[]).forEach(t=>tmap[t.local]=t);const cnt={};const act={};(pr.data||[]).forEach(p=>{const e=(p.estado||'ACTIVO').toUpperCase();if(e!=='ELIMINADO'){cnt[p.local]=(cnt[p.local]||0)+1;if(e==='ACTIVO')act[p.local]=(act[p.local]||0)+1;}});return{ok:true,data:(loc.data||[]).map(l=>{const t=tmap[l.local]||{};return _D({local:l.local,autorizado:!!t.autorizado,habilitada:!!t.autorizado,nombre:t.titulo||(l.nombre?String(l.nombre).replace(/^\d+\s*-\s*/,'').trim():'')||('Local '+l.local),titulo:t.titulo||l.nombre,whatsapp:_lim(t.whatsapp),visitas:t.visitas||0,productos:cnt[l.local]||0,activos:act[l.local]||0,pedidos:0});})};}
   ,'rubros_listar':async()=>{const [ru,cat,loc]=await Promise.all([_sb.from('rubros').select('*'),_sb.from('rubros_catalogo').select('nombre'),_sb.from('locales').select('local,nombre').gt('alquiler_actual',0).order('local')]);const map={};(ru.data||[]).forEach(r=>map[r.local]=r);const data=(loc.data||[]).map(l=>{const r=map[l.local]||{};const arr=r.rubro?String(r.rubro).split(',').map(x=>x.trim()).filter(Boolean):[];return {local:l.local,LOCAL:l.local,nombre:l.nombre,NOMBRE:l.nombre,rubros:arr,rubro:r.rubro||'',RUBRO:r.rubro||'',detalle:r.detalle||'',DETALLE:r.detalle||''};});return{ok:true,data,catalogo:(cat.data||[]).map(c=>c.nombre),total:data.length};}
   ,'estado_caja_dia':async()=>{
@@ -645,15 +654,18 @@ const _supaGet={
     const hd=new Date(hastaISO+'T00:00:00'); hd.setDate(hd.getDate()+1);
     const hastaQ=hd.getFullYear()+'-'+pad(hd.getMonth()+1)+'-'+pad(hd.getDate())+'T00:00:00';
     const _conTope=(pr)=>Promise.race([pr, new Promise(res=>setTimeout(()=>res({data:[]}),8000))]);
-    const [pg,ga,rs]=await Promise.all([
+    // Los retiros llevan hora real: el día se corta a medianoche de Argentina (si no, los de la noche caen en el día siguiente)
+    const hastaR=hastaQ.slice(0,10)+'T00:00:00-03:00';
+    const [pg,ga,rs,au]=await Promise.all([
       _conTope(_sb.from('pagos').select('*').gte('fecha',desdeQ).lt('fecha',hastaQ).order('fecha',{ascending:false})),
       _conTope(_sb.from('gastos').select('*').gte('fecha',desdeQ).lt('fecha',hastaQ).order('fecha',{ascending:false})),
-      _conTope(_sb.from('socios_mov').select('*').gte('fecha',desdeQ).lt('fecha',hastaQ))
+      _conTope(_sb.from('socios_mov').select('*').gte('fecha',desdeISO+'T00:00:00-03:00').lt('fecha',hastaR)),
+      _conTope(_sb.from('auditoria').select('fecha,detalle').eq('accion','RETIRO_SOCIO').order('fecha',{ascending:false}).limit(1000))
     ]);
     const pagos=(pg.data||[]).map(x=>{const d=x.fecha?new Date(x.fecha):null;return {fecha:d?pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear():'',hora:d?pad(d.getHours())+':'+pad(d.getMinutes()):'',local:x.local,metodo:x.metodo,monto:Number(x.monto)||0,obs:x.observaciones||'',operador:x.cargado_por||''};});
     const gastos=(ga.data||[]).map(x=>{const d=x.fecha?new Date(x.fecha):null;return {descripcion:x.observacion||x.detalle||'Gasto',detalle:x.observacion||x.detalle||'Gasto',monto:Math.abs(Number(x.total))||0,metodo:x.metodo||'EFECTIVO',hora:d?pad(d.getHours())+':'+pad(d.getMinutes()):''};});
     const retiros=[];
-    const retiros_socios=(rs.data||[]).filter(x=>(x.tipo||'').toUpperCase()==='RETIRO').map(x=>({nombre:x.socio,socio:x.socio,monto:Number(x.monto)||0}));
+    const retiros_socios=(rs.data||[]).filter(x=>(x.tipo||'').toUpperCase()==='RETIRO').map(x=>{const d=x.fecha?new Date(x.fecha):null;return Object.assign({nombre:x.socio,socio:x.socio,monto:Number(x.monto)||0,fecha:d?pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear():'',hora:d?pad(d.getHours())+':'+pad(d.getMinutes()):''},_retiroMet(x,au.data));});
     const totIng=pagos.reduce((a,x)=>a+x.monto,0);
     const totGas=gastos.reduce((a,x)=>a+x.monto,0);
     const totRetSoc=retiros_socios.reduce((a,x)=>a+x.monto,0);
@@ -854,8 +866,8 @@ const _supaPost={
     if(!r.data||!r.data.length) return {ok:false,error:'No se encontró el gasto fijo (id '+b.id+')'};
     return {ok:true};
   }
-  ,'cargar_retiro':async(b)=>{const met=(b.metodo||'EFECTIVO').toUpperCase();const monto=Math.abs(Number(b.monto||b.retiro))||0;const r1=await _sb.from('retiros').insert({id:_uid(),fecha:new Date().toISOString(),retiro:monto,saldo:null,nombre:b.nombre||b.socio||''});if(r1.error)return{ok:false,error:'No se pudo guardar el retiro: '+r1.error.message};await _sb.from('socios_mov').insert({fecha:new Date().toISOString(),socio:b.nombre||b.socio||'',tipo:'RETIRO',periodo:'',monto:monto,detalle:b.detalle||'Retiro'});const mv=await _moverSaldo(met,-monto);if(mv&&mv.error)return{ok:false,error:mv.error};return{ok:true};}
-  ,'registrar_retiro_socio':async(b)=>{const monto=Math.abs(Number(b.monto))||0;const met=(b.metodo||'EFECTIVO').toUpperCase();const ins=await _sb.from('socios_mov').insert({fecha:new Date().toISOString(),socio:b.socio,tipo:'RETIRO',periodo:b.periodo||'',monto:monto,detalle:b.detalle||'Retiro'});if(ins.error)return{ok:false,error:'No se pudo guardar el retiro: '+ins.error.message};let movioCaja=false;if(!b.sin_caja){const mv=await _moverSaldo(met,-monto);if(mv&&mv.error)return{ok:false,error:mv.error};movioCaja=true;}try{await _sb.from('auditoria').insert({usuario:b.cargadoPor||'?',accion:'RETIRO_SOCIO',detalle:(b.socio||'')+': $'+monto+' ('+met+') '+(movioCaja?'→ descontado de caja':'→ SIN mover caja')});}catch(e){}return{ok:true,movio_caja:movioCaja};}
+  ,'cargar_retiro':async(b)=>{const met=(b.metodo||'EFECTIVO').toUpperCase();const monto=Math.abs(Number(b.monto||b.retiro))||0;const r1=await _sb.from('retiros').insert({id:_uid(),fecha:new Date().toISOString(),retiro:monto,saldo:null,nombre:b.nombre||b.socio||''});if(r1.error)return{ok:false,error:'No se pudo guardar el retiro: '+r1.error.message};await _sb.from('socios_mov').insert({fecha:new Date().toISOString(),socio:b.nombre||b.socio||'',tipo:'RETIRO',periodo:'',monto:monto,detalle:b.detalle||('Retiro '+met)});const mv=await _moverSaldo(met,-monto);if(mv&&mv.error)return{ok:false,error:mv.error};return{ok:true};}
+  ,'registrar_retiro_socio':async(b)=>{const monto=Math.abs(Number(b.monto))||0;const met=(b.metodo||'EFECTIVO').toUpperCase();const ins=await _sb.from('socios_mov').insert({fecha:new Date().toISOString(),socio:b.socio,tipo:'RETIRO',periodo:b.periodo||'',monto:monto,detalle:b.detalle||('Retiro '+met+(b.sin_caja?' (no movió caja)':''))});if(ins.error)return{ok:false,error:'No se pudo guardar el retiro: '+ins.error.message};let movioCaja=false;if(!b.sin_caja){const mv=await _moverSaldo(met,-monto);if(mv&&mv.error)return{ok:false,error:mv.error};movioCaja=true;}try{await _sb.from('auditoria').insert({usuario:b.cargadoPor||'?',accion:'RETIRO_SOCIO',detalle:(b.socio||'')+': $'+monto+' ('+met+') '+(movioCaja?'→ descontado de caja':'→ SIN mover caja')});}catch(e){}return{ok:true,movio_caja:movioCaja};}
   ,'ajustar_saldo_socio':async(b)=>{await _sb.from('socios_mov').insert({fecha:new Date().toISOString(),socio:b.socio,tipo:'AJUSTE',periodo:'',monto:Number(b.monto)||0,detalle:b.detalle||'Ajuste'});return{ok:true};}
   ,'feria_config_guardar':async(b)=>{const c=b.config||b;let err=null;for(const k in c){if(k==='num'||k==='clave')continue;const val=(c[k]===null||c[k]===undefined)?'':String(c[k]);try{const ex=await _sb.from('portal_config').select('clave').eq('clave',k).maybeSingle();if(ex.data){const u=await _sb.from('portal_config').update({valor:val}).eq('clave',k);if(u.error)err=u.error.message;}else{const i=await _sb.from('portal_config').insert({clave:k,valor:val});if(i.error)err=i.error.message;}}catch(e){err=e.message;}}return err?{ok:false,error:err}:{ok:true};}
   ,'aviso_portal_crear':async(b)=>{await _sb.from('avisos').insert({id:_uid(),mensaje:b.mensaje,fecha:new Date().toISOString()});return{ok:true};}
@@ -1558,7 +1570,7 @@ async function rCaja() {
     </div>
     ${movDetalle ? `<div class="section" style="margin-top:14px">
       <div class="section-title">📋 Movimientos desde la apertura</div>
-      ${(movDetalle.pagos||[]).length===0 && (movDetalle.gastos||[]).length===0 && (movDetalle.retiros||[]).length===0 
+      ${(movDetalle.pagos||[]).length===0 && (movDetalle.gastos||[]).length===0 && (movDetalle.retiros||[]).length===0 && (movDetalle.retiros_socios||[]).length===0
         ? '<div style="text-align:center;color:var(--gr);padding:14px;font-size:13px;font-style:italic">Todavía no hay movimientos cargados desde la apertura.</div>' 
         : `
         ${(movDetalle.pagos||[]).map(p=>`<div class="lc" style="border-left:3px solid var(--ve)">
@@ -1584,6 +1596,15 @@ async function rCaja() {
             <div style="flex:1">
               <div class="lc-n">💸 Retiro · ${t.operador||''}</div>
               <div class="lc-num">EFECTIVO</div>
+            </div>
+            <div class="lc-d" style="color:#dc2626">-${money(t.monto)}</div>
+          </div>
+        </div>`).join('')}
+        ${(movDetalle.retiros_socios||[]).map(t=>`<div class="lc" style="border-left:3px solid #3b82f6">
+          <div class="lc-h">
+            <div style="flex:1">
+              <div class="lc-n">🤝 Retiro socio · ${escapeHTML(t.socio||'')}${t.hora?' · '+t.hora:''}</div>
+              <div class="lc-num">${_retiroSub(t)}</div>
             </div>
             <div class="lc-d" style="color:#dc2626">-${money(t.monto)}</div>
           </div>
@@ -1731,8 +1752,8 @@ async function verDetalleDia(fechaDMY, fechaHastaDMY){
         ${(r.retiros_socios||[]).length ? r.retiros_socios.map(t=>`
           <div class="mov-row">
             <div class="mov-row-main">
-              <div class="mov-row-title">🤝 Retiro socio · ${t.socio}${r.rango && t.fecha?` · ${t.fecha}`:''}</div>
-              <div class="mov-row-sub">${t.metodo}</div>
+              <div class="mov-row-title">🤝 Retiro socio · ${escapeHTML(t.socio||'')}${r.rango && t.fecha?` · ${t.fecha}`:''}${t.hora?` · ${t.hora}`:''}</div>
+              <div class="mov-row-sub">${_retiroSub(t)}</div>
             </div>
             <div class="mov-row-amt" style="color:#dc2626">-${money(t.monto)}</div>
           </div>`).join('') : ''}
@@ -2670,6 +2691,8 @@ async function rGastos() {
   
   const g = rG.data||[];
   state._gastos = g;
+  const retS = rG.retiros||[];
+  const totalRetS = retS.reduce((s,x)=>s+x.monto,0);
   state._gastosFijos = rFijos.ok ? (rFijos.data||[]) : [];
   
   // KPIs del presupuesto
@@ -2752,11 +2775,22 @@ async function rGastos() {
     
     <!-- LISTA DE GASTOS REALES CARGADOS -->
     <div class="section" style="margin-top:14px">
-      <div class="section-title">🧾 Últimos gastos cargados <span class="badge">${g.length}</span></div>
-      <div style="font-size:12px;color:var(--gr);margin-bottom:8px">Total neto: <b>${money(totalGastosCargados)}</b>${cantAnulados?' · '+cantAnulados+' anulación(es)':''}</div>
+      <div class="section-title">🧾 Últimos gastos cargados <span class="badge">${g.length+retS.length}</span></div>
+      <div style="font-size:12px;color:var(--gr);margin-bottom:8px">Total neto: <b>${money(totalGastosCargados)}</b>${cantAnulados?' · '+cantAnulados+' anulación(es)':''}${retS.length?'<br>🤝 Retiros de socios (aparte, no suman como gasto): <b>'+money(totalRetS)+'</b>':''}</div>
       
-      ${g.length===0 ? `<div class="alert"><div class="alert-text">No hay gastos cargados todavía este período.</div></div>` : ''}
-      ${g.slice().reverse().map((x,idxRev)=>{
+      ${g.length+retS.length===0 ? `<div class="alert"><div class="alert-text">No hay gastos cargados todavía este período.</div></div>` : ''}
+      ${g.slice().reverse().map((x,idxRev)=>({x,idxRev,ts:x.ts||0})).concat(retS.map(t=>({ret:t,ts:t.ts}))).sort((a,b)=>b.ts-a.ts).map(({x,idxRev,ret})=>{
+        if(ret){
+          return `<div class="lc" style="border-left:3px solid #3b82f6">
+            <div class="lc-h">
+              <div style="flex:1">
+                <div class="lc-n">🤝 Retiro socio · ${escapeHTML(ret.socio)}</div>
+                <div class="lc-num">${ret.fecha} · ${_retiroSub(ret)}</div>
+              </div>
+              <div class="lc-d">${money(ret.monto)}</div>
+            </div>
+          </div>`;
+        }
         const idxReal = g.length - 1 - idxRev;
         const monto = Number(x.MONTO||0);
         const esAnulado = monto < 0 || /^ANULADO:/i.test(x.OBSERVACION||'') || /^ANULADO:/i.test(x.DETALLE||'');
