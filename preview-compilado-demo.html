@@ -311,8 +311,9 @@ async function cmpArmar(){
     }
     // portada
     const [c,x]=cmpHoja(), base=minis.length, cel=CMP_W/3;
-    for(let i=0;i<9;i++) x.drawImage(minis[i%base],(i%3)*cel,Math.floor(i/3)*cel*.78,cel,cel);
-    const y0=700; x.fillStyle=CMP_IV; x.fillRect(0,y0,CMP_W,CMP_H-y0); x.fillStyle=CMP_AM; x.fillRect(0,y0,CMP_W,14);
+    const y0=700, fila=y0/3;
+    for(let i=0;i<9;i++) x.drawImage(minis[i%base],0,20,330,330*fila/cel,(i%3)*cel,Math.floor(i/3)*fila,cel+1,fila+1);
+    x.fillStyle=CMP_IV; x.fillRect(0,y0,CMP_W,CMP_H-y0); x.fillStyle=CMP_AM; x.fillRect(0,y0,CMP_W,14);
     const lw=520, lh=lw*logo.height/logo.width; x.drawImage(logo,(CMP_W-lw)/2,y0+44,lw,lh);
     cmpTexto(x,'¡YA TIENEN',CMP_W/2,y0+300,'900',118,CMP_INK,960);
     cmpTexto(x,'SU CAJA!',CMP_W/2,y0+424,'900',118,CMP_MAG,960);
