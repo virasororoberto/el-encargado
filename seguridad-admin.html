@@ -205,7 +205,7 @@ function sorPintar(){
     '<div class="kpi '+(falta?'warn':'')+'"><div class="k">Faltan</div><div class="v">'+falta+'</div></div>'+
     '<div class="kpi"><div class="k">Fotos</div><div class="v">'+fotos.length+'</div></div>'+
     '<div class="kpi"><div class="k">Para Instagram</div><div class="v">'+si.length+'</div></div></div>';
-  if(si.length) h+='<button class="btn pri" id="sorBajar" style="margin-bottom:14px" onclick="sorBajar()">'+sorBajarTxt(si.length)+'</button>';
+  if(si.length) h+='<button class="btn pri" style="margin-bottom:9px" onclick="cmpAbrir()">🎬 Armar el compilado para Instagram</button><button class="btn gh" id="sorBajar" style="width:100%;margin-bottom:14px" onclick="sorBajar()">'+sorBajarTxt(si.length)+'</button>';
   SOR.forEach(s=>{ const ps=s.premios||[];
     [...new Set(ps.map(p=>p.tanda))].sort((a,b)=>b-a).forEach(n=>{
       const g=ps.filter(p=>p.tanda===n), e=g.filter(p=>p.entregado_en).sort((a,b)=>a.entregado_en<b.entregado_en?1:-1), f=g.filter(p=>!p.entregado_en);
@@ -241,6 +241,95 @@ async function sorBajar(){
   const b2=$('sorBajar'); if(b2){ b2.disabled=false; b2.textContent=sorBajarTxt(si.length); }
 }
 async function sorDescargar(files){ for(const f of files){ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); await new Promise(r=>setTimeout(r,400)); } }
+
+/* ===== COMPILADO para Instagram: se arma en este mismo teléfono con las fotos de quienes aceptaron ===== */
+const CMP_W=1080, CMP_H=1350, CMP_MAG='#e80b5e', CMP_AM='#ffc928', CMP_INK='#17131d', CMP_IV='#fff8ee';
+const CMP_TXT='¡Ya tienen su caja navideña! 🎁\n\nEstos son los ganadores del sorteo que ya pasaron a buscar la suya. Gracias a todos los que participaron y a los que se acercaron en estos días.\n\nFelices fiestas de parte de toda la Feria del Litoral 💛\n\n🕙 Sábado 26 y domingo 27 abrimos de 10 a 21.\n🌐 feriadellitoral.com.ar';
+let CMP=null;   // {fotos:[{url,usuario}], no:Set, files, urls}
+function cmpFotos(){ return (SOR||[]).filter(s=>!s.es_prueba).reduce((a,s)=>a.concat(s.premios||[]),[]).filter(p=>p.foto&&p.acepta===true).map(p=>({id:p.id,url:SOR_FOTOS+p.foto,usuario:p.usuario})); }
+function cmpAbrir(){
+  const f=cmpFotos(); if(!f.length) return;
+  if(!$('cmpFont')){ const l=document.createElement('link'); l.id='cmpFont'; l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap'; document.head.appendChild(l); }
+  CMP={fotos:f,no:new Set(),files:null,urls:[]};
+  let h=$('cmpHost'); if(!h){ h=document.createElement('div'); h.id='cmpHost'; document.body.appendChild(h); }
+  h.innerHTML='<div style="position:fixed;inset:0;background:var(--bg);z-index:300;overflow-y:auto"><div style="position:sticky;top:0;background:#fff;border-bottom:1px solid var(--bd);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;z-index:2"><b>🎬 Compilado para Instagram</b><button class="btn gh sm" onclick="cmpCerrar()">Cerrar</button></div><div id="cmpBody" style="max-width:860px;margin:0 auto;padding:14px 14px 60px"></div></div>';
+  cmpElegir();
+}
+function cmpCerrar(){ if(CMP) CMP.urls.forEach(u=>URL.revokeObjectURL(u)); CMP=null; const h=$('cmpHost'); if(h) h.innerHTML=''; }
+function cmpBtnTxt(){ const n=CMP.fotos.length-CMP.no.size; return n?'Armar con '+(n===1?'1 foto':n+' fotos'):'Elegí al menos una foto'; }
+function cmpElegir(){
+  CMP.urls.forEach(u=>URL.revokeObjectURL(u)); CMP.urls=[]; CMP.files=null;
+  $('cmpBody').innerHTML='<div class="sub">Tocá las fotos que <b>no</b> querés que salgan. Fijate que no haya chicos ni datos a la vista.</div>'+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:76px">'+CMP.fotos.map((p,i)=>
+      '<div id="cmp_'+i+'" onclick="cmpTocar('+i+')" style="cursor:pointer;position:relative;aspect-ratio:3/4;border-radius:11px;overflow:hidden;background:#e2e8f0;opacity:'+(CMP.no.has(i)?'.3':'1')+'"><img loading="lazy" src="'+esc(p.url)+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block"><span style="position:absolute;left:0;right:0;bottom:0;background:rgba(8,15,30,.62);color:#fff;font-size:10.5px;font-weight:700;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">@'+esc(p.usuario)+'</span></div>').join('')+'</div>'+
+    '<div style="position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--bd);padding:10px 14px"><button class="btn pri" id="cmpOk" style="max-width:860px;margin:0 auto;display:flex" onclick="cmpArmar()"'+(CMP.fotos.length===CMP.no.size?' disabled':'')+'>'+cmpBtnTxt()+'</button></div>';
+}
+function cmpTocar(i){ if(!CMP) return; if(CMP.no.has(i)) CMP.no.delete(i); else CMP.no.add(i); $('cmp_'+i).style.opacity=CMP.no.has(i)?'.3':'1'; const b=$('cmpOk'); b.textContent=cmpBtnTxt(); b.disabled=CMP.fotos.length===CMP.no.size; }
+async function cmpImg(url){ const r=await fetch(url); if(!r.ok) throw new Error('foto'); const u=URL.createObjectURL(await r.blob()); try{ return await new Promise((ok,mal)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>mal(new Error('foto')); im.src=u; }); }finally{ setTimeout(()=>URL.revokeObjectURL(u),30000); } }
+function cmpCaja(x,a,b,w,h,r){ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r); x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.closePath(); }
+// Llena el cuadro sin deformar. Si habría que recortar demasiado, muestra la foto entera sobre un fondo de la misma foto.
+function cmpPoner(x,im,a,b,w,h,r){
+  const iw=im.width, ih=im.height, llenar=Math.max(w/iw,h/ih), entrar=Math.min(w/iw,h/ih);
+  x.save(); cmpCaja(x,a,b,w,h,r); x.clip();
+  const dib=(e,y)=>x.drawImage(im,a+(w-iw*e)/2,b+(h-ih*e)*y,iw*e,ih*e);
+  dib(llenar,.35);
+  if(entrar/llenar<.6){ x.fillStyle='rgba(23,19,29,.72)'; x.fillRect(a,b,w,h); dib(entrar,.5); }
+  x.restore();
+}
+function cmpTexto(x,t,cx,y,peso,tam,color,max){ let s=tam; do{ x.font=peso+' '+s+'px Montserrat, Inter, sans-serif'; s-=1; }while(x.measureText(t).width>max&&s>14); x.fillStyle=color; x.textAlign='center'; x.textBaseline='middle'; x.fillText(t,cx,y); }
+function cmpCuadros(n){ const m=44,g=26,t=44,b=128, W=CMP_W-2*m, H=CMP_H-t-b, w2=(W-g)/2, h2=(H-g)/2;
+  if(n===1) return [[m,t,W,H]];
+  if(n===2) return [[m,t,W,h2],[m,t+h2+g,W,h2]];
+  if(n===3) return [[m,t,w2,h2],[m+w2+g,t,w2,h2],[m,t+h2+g,W,h2]];
+  return [[m,t,w2,h2],[m+w2+g,t,w2,h2],[m,t+h2+g,w2,h2],[m+w2+g,t+h2+g,w2,h2]]; }
+function cmpHoja(){ const c=document.createElement('canvas'); c.width=CMP_W; c.height=CMP_H; const x=c.getContext('2d'); x.fillStyle=CMP_IV; x.fillRect(0,0,CMP_W,CMP_H); return [c,x]; }
+function cmpGuardar(c,n){ return new Promise((ok,mal)=>c.toBlob(b=>{ c.width=c.height=0; b?ok(new File([b],'compilado-'+String(n).padStart(2,'0')+'.jpg',{type:'image/jpeg'})):mal(new Error('imagen')); },'image/jpeg',.9)); }
+async function cmpArmar(){
+  if(!CMP) return; const yo=CMP, sel=yo.fotos.filter((p,i)=>!yo.no.has(i)); if(!sel.length) return;
+  const b=$('cmpOk'); b.disabled=true;
+  try{
+    try{ await Promise.all(['700','800','900'].map(p=>document.fonts.load(p+' 40px Montserrat'))); }catch(e){}
+    const logo=await cmpImg('/logo-feria.png'), files=[null], minis=[]; let hechas=0;
+    for(let k=0;k<sel.length;k+=4){
+      const g=sel.slice(k,k+4), cs=cmpCuadros(g.length), [c,x]=cmpHoja();
+      for(let j=0;j<g.length;j++){
+        if(CMP!==yo) return;
+        b.textContent='Armando '+(++hechas)+' de '+sel.length+'…';
+        const im=await cmpImg(g[j].url), q=cs[j], alto=64;
+        cmpPoner(x,im,q[0],q[1],q[2],q[3],26);
+        if(minis.length<9){ const m=document.createElement('canvas'); m.width=m.height=330; cmpPoner(m.getContext('2d'),im,0,0,330,330,0); minis.push(m); }
+        x.save(); cmpCaja(x,q[0],q[1],q[2],q[3],26); x.clip(); x.fillStyle=CMP_MAG; x.fillRect(q[0],q[1]+q[3]-alto,q[2],alto); x.restore();
+        cmpTexto(x,'@'+g[j].usuario,q[0]+q[2]/2,q[1]+q[3]-alto/2+1,'800',32,'#fff',q[2]-36);
+      }
+      const lw=270, lh=lw*logo.height/logo.width; x.drawImage(logo,(CMP_W-lw)/2,CMP_H-lh-20,lw,lh);
+      files.push(await cmpGuardar(c,files.length+1));
+    }
+    // portada
+    const [c,x]=cmpHoja(), base=minis.length, cel=CMP_W/3;
+    for(let i=0;i<9;i++) x.drawImage(minis[i%base],(i%3)*cel,Math.floor(i/3)*cel*.78,cel,cel);
+    const y0=700; x.fillStyle=CMP_IV; x.fillRect(0,y0,CMP_W,CMP_H-y0); x.fillStyle=CMP_AM; x.fillRect(0,y0,CMP_W,14);
+    const lw=520, lh=lw*logo.height/logo.width; x.drawImage(logo,(CMP_W-lw)/2,y0+44,lw,lh);
+    cmpTexto(x,'¡YA TIENEN',CMP_W/2,y0+300,'900',118,CMP_INK,960);
+    cmpTexto(x,'SU CAJA!',CMP_W/2,y0+424,'900',118,CMP_MAG,960);
+    x.fillStyle=CMP_MAG; cmpCaja(x,150,y0+520,CMP_W-300,82,41); x.fill();
+    cmpTexto(x,'GANADORES DEL SORTEO',CMP_W/2,y0+562,'800',42,'#fff',CMP_W-370);
+    minis.forEach(m=>{m.width=m.height=0;});
+    files[0]=await cmpGuardar(c,1);
+    if(CMP!==yo) return;
+    yo.files=files; yo.urls=files.map(f=>URL.createObjectURL(f)); cmpVer();
+  }catch(e){ if(CMP===yo&&$('cmpOk')){ $('cmpOk').disabled=false; $('cmpOk').textContent=cmpBtnTxt(); toast('No se pudo armar. Revisá internet y probá de nuevo.','bad'); } }
+}
+function cmpVer(){
+  const n=CMP.files.length;
+  $('cmpBody').innerHTML='<div class="sub">Son '+n+' imágenes para subir juntas en un solo posteo, en este orden.</div>'+
+    '<button class="btn pri" style="margin-bottom:10px" onclick="cmpLlevar()">📥 Guardar o compartir las '+n+' imágenes</button><button class="btn gh" style="width:100%;margin-bottom:14px" onclick="cmpElegir()">← Cambiar las fotos</button>'+
+    '<div class="card"><h3>✍️ Texto del posteo</h3><textarea id="cmpTxt" rows="10" style="width:100%;padding:11px;border:1.5px solid var(--bd);border-radius:11px;font-size:14px;line-height:1.5">'+esc(CMP_TXT)+'</textarea><button class="btn gh" style="width:100%;margin-top:8px" onclick="cmpCopiar()">Copiar el texto</button></div>'+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">'+CMP.urls.map((u,i)=>'<img src="'+u+'" alt="Imagen '+(i+1)+'" style="width:100%;border-radius:11px;border:1px solid var(--bd);display:block" onclick="verFoto(this.src)">').join('')+'</div>';
+}
+async function cmpLlevar(){ const f=CMP&&CMP.files; if(!f) return;
+  if(/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:f})){ try{ await navigator.share({files:f}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
+  await sorDescargar(f); toast('Listas, quedaron en Descargas','ok'); }
+async function cmpCopiar(){ const t=$('cmpTxt'); try{ await navigator.clipboard.writeText(t.value); }catch(e){ t.select(); document.execCommand('copy'); } toast('Texto copiado ✓','ok'); }
 
 /* ===== AUDITORÍA DE RUBROS (planilla) ===== */
 async function rRubros(){
