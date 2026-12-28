@@ -290,7 +290,7 @@ img{max-width:100%}
 @media(max-width:600px){.temporada .temp-aviso{gap:6px 12px;padding:11px 16px}.temporada .temp-aviso strong{flex-basis:100%}.temporada .temp-aviso .temp-fechas{font-size:12.5px;flex-basis:100%}}
 
 </style>
-<script src="/temporada.js?v=1"></script>
+<script src="/temporada.js?v=2"></script>
 <script src="/vendor/supabase-js-2.120.0.js"></script>
 <script>if(typeof supabase==="undefined"){document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"><\/script>');}</script>
 </head>
@@ -420,6 +420,7 @@ function aplicarTema(cfg){
 function vacio(em,t,s){ return `<div class="masthead"><div class="glow"></div><div class="in"><div class="store">Tienda online</div></div></div><div class="empty"><div class="em">${em}</div><h2>${t}</h2><div>${s}</div></div>`; }
 
 function delivEstado(){
+  if(TEMPORADA.hoy()==='2027-01-01') return {abierto:false, texto:'Hoy la Feria está cerrada por Año Nuevo'};
   var cfg=(DATA&&DATA.config)||{};
   var dias=(cfg.entrega_dias&&cfg.entrega_dias.length)?cfg.entrega_dias:ENTREGA.dias;
   var corte=(typeof cfg.entrega_corte==='number')?cfg.entrega_corte:ENTREGA.corte;

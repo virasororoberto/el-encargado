@@ -22,7 +22,7 @@ window.TEMPORADA=(function(){
   var VERANO=[['Miércoles a viernes','17 a 21 hs'],['Sábados y domingos','10 a 21 hs'],['Lunes y martes','Cerrado']];
   var T={
     fin:{banner:'/banner-fin-de-anio.jpg',alt:'¡Se viene el 2027! Horarios de fin de año: miércoles 30 de 10 a 21, jueves 31 de 10 a 18:30, viernes 1 cerrado',titulo:'Fin de Año',seccion:'Para estrenar en Año Nuevo'},
-    ano:{banner:'/banner-anio-nuevo.jpg',alt:'¡Feliz 2027! Horario de verano desde el miércoles 6/1: miércoles a viernes de 17 a 21, sábados y domingos de 10 a 21',titulo:'Año Nuevo',seccion:'Para estrenar en el 2027'},
+    ano:{banner:'/banner-anio-nuevo.jpg',alt:'¡Feliz 2027! Horarios de enero: sábados y domingos de 10 a 21, miércoles a viernes de 17 a 21 desde el 6/1, lunes y martes cerrado',titulo:'Año Nuevo',seccion:'Para estrenar en el 2027'},
     verano:{banner:'/banner-verano.jpg',alt:'Verano en la Feria. Miércoles a viernes de 17 a 21, sábados y domingos de 10 a 21, lunes y martes cerrado',titulo:'Verano',seccion:'Para estrenar este verano'}
   };
   function cerroElAnio(){ return hoy()==='2026-12-31'&&horaAR()>=18.5; }
@@ -30,10 +30,12 @@ window.TEMPORADA=(function(){
   function especiales(){ var h=hoy(); return FIN.filter(function(x){ return x.d>=h; }); }
   function fila(a,b){ return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;margin-bottom:6px;background:#FAF7F9;border:1px solid #EBE4EA;color:#1C1420"><div style="font-weight:800;font-size:14px">'+a+'</div><div style="font-weight:800;font-size:14px;white-space:nowrap">'+b+'</div></div>'; }
   function veranoHTML(){ return '<div style="font-weight:900;font-size:16px;margin:16px 0 10px;color:#1C1420">Horario de verano'+(fase()==='verano'?'':' <span style="font-weight:600;font-size:13px;color:#6E6676">desde el miércoles 6/1</span>')+'</div>'+VERANO.map(function(x){ return fila(x[0],x[1]); }).join(''); }
+  // Lo que hay que saber del 1 al 5 de enero
+  function avisoEnero(){ var h=hoy(); return h==='2027-01-01'?'Hoy viernes 1/1: cerrado':(h<'2027-01-04'?'Sábado y domingo: 10 a 21 hs':'Volvemos el miércoles 6/1 a las 17 hs'); }
   // Franja de las tiendas: título y texto, o null cuando no corresponde
   function franja(){
     var f=fase(); if(f==='verano') return null;
-    if(f==='ano') return {t:'¡Feliz 2027!',s:(hoy()==='2027-01-01'?'Hoy viernes 1/1: cerrado':'Horario de verano desde el mié 6/1')};
+    if(f==='ano') return {t:'¡Feliz 2027!',s:avisoEnero()};
     if(cerroElAnio()) return {t:'¡Feliz 2027!',s:'Viernes 1/1: cerrado'};
     return {t:hoy()==='2026-12-31'?'Hoy abrimos hasta las 18:30':'Estrená el 2027 en la Feria',s:'Mié 30: 10 a 21 · Jue 31: 10 a 18:30 · Vie 1: cerrado'};
   }
@@ -48,5 +50,5 @@ window.TEMPORADA=(function(){
     o.countdown_fecha=f==='fin'?'2027-01-01T00:00:00-03:00':''; o.countdown_titulo='el 2027'; o.countdown_fin='¡Feliz 2027!';
     return o;
   }
-  return {hoy:hoy,fase:fase,horario:horario,textos:function(){ return T[fase()]; },especiales:especiales,veranoHTML:veranoHTML,franja:franja,campania:campania,cerroElAnio:cerroElAnio};
+  return {hoy:hoy,fase:fase,horario:horario,textos:function(){ return T[cerroElAnio()?'ano':fase()]; },avisoEnero:avisoEnero,especiales:especiales,veranoHTML:veranoHTML,franja:franja,campania:campania,cerroElAnio:cerroElAnio};
 })();
