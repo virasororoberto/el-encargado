@@ -51,6 +51,9 @@ function productoVisible(p) { const e = String(p.estado || 'ACTIVO').toUpperCase
 function urlProducto(local, id) { return SITE + '/l/' + numLocal(local) + '/' + encodeURIComponent(String(id)); }
 function disponibilidad(stock) { return String(stock || '').toUpperCase() === 'AGOTADO' ? 'https://schema.org/OutOfStock' : (String(stock || '').toUpperCase() === 'ULTIMAS' ? 'https://schema.org/LimitedAvailability' : 'https://schema.org/InStock'); }
 
+// Banner de la temporada (mismas fechas que temporada.js): es la imagen que se ve al compartir el link.
+function bannerTemporada() { const h = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); return SITE + (h < '2027-01-01' ? '/banner-fin-de-anio.jpg' : (h < '2027-01-06' ? '/banner-anio-nuevo.jpg' : '/banner-verano.jpg')); }
+
 // JSON seguro dentro de <script>: que nada del texto pueda cerrar la etiqueta.
 function ldJson(obj) { return '<script type="application/ld+json">' + JSON.stringify(obj).replace(/</g, '\\u003c') + '</script>'; }
 
@@ -63,4 +66,4 @@ function insertarEnHead(html, tags, reemplazarTitulo) {
 }
 function insertarEnBody(html, bloque) { return html.replace(/<body([^>]*)>/, m => m + bloque); }
 
-module.exports = { SITE, DIRECCION, get, getTodo, pagina, fotoUrl, fotos, esc, pesos, slugify, numLocal, nombreLocal, corto, productoVisible, urlProducto, disponibilidad, ldJson, noscript, insertarEnHead, insertarEnBody };
+module.exports = { SITE, bannerTemporada, DIRECCION, get, getTodo, pagina, fotoUrl, fotos, esc, pesos, slugify, numLocal, nombreLocal, corto, productoVisible, urlProducto, disponibilidad, ldJson, noscript, insertarEnHead, insertarEnBody };

@@ -229,7 +229,7 @@ img{max-width:100%}
 
 .forden{flex:0 0 auto;margin-left:auto;border:1px solid var(--bd);border-radius:100px;padding:8px 12px;font-size:12.5px;font-weight:600;color:var(--ink);background:var(--card);font-family:var(--body);cursor:pointer}
 
-/* regalos de Navidad */
+/* carrusel de elegidos */
 .regalos{max-width:1040px;margin:2px auto 0;padding:10px max(16px,env(safe-area-inset-left,0px)) 2px}
 .regalos .rhead{text-align:left;margin-bottom:12px}
 .regalos .rtag{display:inline-block;background:linear-gradient(135deg,#F7E7B8,#EFD488);color:#8a1c1c;font-size:11px;font-weight:800;padding:4px 12px;border-radius:100px;letter-spacing:.3px}
@@ -274,19 +274,23 @@ img{max-width:100%}
 @media(min-width:720px){.botnav{display:none}}
 @media(max-width:719px){.wafab{display:none!important}.app{padding-bottom:72px}}
 
-/* ═══════ Ambientación Navidad — del paquete navidad.css (solo con .navidad-activa) ═══════ */
-/* Aplicar exclusivamente a tienda.html cuando la campaña Navidad esté activa. */
-.navidad-activa .navidad-aviso{box-sizing:border-box;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:13px 24px;background:linear-gradient(110deg,#103b2e,#20513e 55%,#103b2e);color:#fff9ed;border-block:1px solid #b99a58;font:inherit;text-align:center;}
-.navidad-activa .navidad-aviso::before,.navidad-activa .navidad-aviso::after{content:"";position:absolute;z-index:-1;width:180px;height:180px;top:50%;transform:translateY(-50%) rotate(45deg);border:1px solid #c9ac6b55;box-shadow:0 0 0 12px #c9ac6b16,0 0 0 25px #c9ac6b10;pointer-events:none;}
-.navidad-activa .navidad-aviso::before{left:-145px}.navidad-activa .navidad-aviso::after{right:-145px}
-.navidad-activa .navidad-aviso strong{font-size:15px;letter-spacing:.015em;font-weight:700;}.navidad-activa .navidad-aviso .navidad-fechas{font-size:13px;color:#f2e4c7;}.navidad-activa .navidad-aviso button{font:inherit;font-size:12px;font-weight:700;color:#fff9ed;background:transparent;border:1px solid #d9bd80;border-radius:6px;padding:7px 13px;cursor:pointer;}.navidad-activa .navidad-aviso button:hover{background:#ffffff16}.navidad-activa .navidad-aviso button:focus-visible{outline:2px solid white;outline-offset:3px}
-.navidad-activa .navidad-destello{display:inline-block;width:14px;height:14px;background:#e2c486;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);flex:none;vertical-align:middle;margin-right:7px;}
-.navidad-activa .navidad-titulo{display:flex;align-items:center;gap:10px;}.navidad-activa .navidad-titulo::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#c7a35f80,transparent);}.navidad-activa .navidad-titulo .navidad-destello{margin:0;background:#ad8540;}
-.navidad-activa .navidad-etiqueta{display:inline-flex;align-items:center;gap:5px;border:1px solid #e5d3ab;background:#fff7e6;color:#684d21;font-size:11px;font-weight:700;border-radius:4px;padding:4px 7px;line-height:1.2;}.navidad-activa .navidad-etiqueta .navidad-destello{width:10px;height:10px;margin:0;background:#a77c34;}
-.navidad-activa .navidad-cierre{padding:25px 16px;text-align:center;background:#f8f4eb;border-top:1px solid #e2d2ae;color:#173e30;}.navidad-activa .navidad-cierre strong{display:block;font-size:19px;font-weight:650;}.navidad-activa .navidad-cierre small{display:block;margin-top:5px;color:#78664a;}
-@media(max-width:600px){.navidad-activa .navidad-aviso{gap:5px 12px;padding:10px 16px;}.navidad-activa .navidad-aviso strong{flex-basis:100%;font-size:14px;}.navidad-activa .navidad-aviso .navidad-fechas{font-size:12px;}.navidad-activa .navidad-aviso button{padding:5px 9px;}.navidad-activa .navidad-cierre{padding:20px 12px;}}
+/* ═══════ Temporada: fin de año / Año Nuevo (los textos y las fechas están en temporada.js) ═══════ */
+.temporada .temp-aviso{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:13px 24px;background:#2A0F3A;color:#fff;text-align:center}
+.temporada .temp-aviso strong{font-family:var(--head);font-size:15px;font-weight:700}
+.temporada .temp-aviso .temp-fechas{font-size:13px;color:#F3EEF2}
+.temporada .temp-aviso button{font:inherit;font-size:12.5px;font-weight:700;color:#FFCE1F;background:transparent;border:1.5px solid #FFCE1F;border-radius:100px;padding:7px 14px;cursor:pointer}
+.temporada .temp-aviso button:hover{background:#FFCE1F;color:#1C1420}
+.temporada .temp-aviso button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.temporada .temp-chispa{display:inline-block;width:15px;height:15px;background:#FFCE1F;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);flex:none;vertical-align:-2px;margin-right:7px}
+.temporada .temp-titulo{display:flex;align-items:center;gap:9px}
+.temporada .temp-titulo .temp-chispa{margin:0;background:var(--fucsia)}
+.temporada .temp-cierre{margin-top:16px;padding:22px 16px;text-align:center;background:#2A0F3A;border-radius:var(--r);color:#fff}
+.temporada .temp-cierre strong{font-family:var(--head);font-size:19px;font-weight:700}
+.temporada .temp-cierre small{display:block;margin-top:4px;color:#E3D6E8}
+@media(max-width:600px){.temporada .temp-aviso{gap:6px 12px;padding:11px 16px}.temporada .temp-aviso strong{flex-basis:100%}.temporada .temp-aviso .temp-fechas{font-size:12.5px;flex-basis:100%}}
 
 </style>
+<script src="/temporada.js?v=1"></script>
 <script src="/vendor/supabase-js-2.120.0.js"></script>
 <script>if(typeof supabase==="undefined"){document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"><\/script>');}</script>
 </head>
@@ -379,8 +383,6 @@ function lighten(hex,p){try{hex=hex.replace('#','');if(hex.length===3)hex=hex.sp
 // Config de entregas: días miércoles(3) a domingo(0), corte 17hs.
 const ENTREGA={dias:[3,4,5,6,0], corte:17};
 let DATA=null, CART={}, FILTRO='', FILTRO_CAT='', FILTRO_SUB='', FILTRO_OFERTAS=false, FILTRO_DEST=false, FILTRO_NOV=false, ORDEN='';
-var CAMP_SET={};
-function _esCamp(id){ return !!CAMP_SET[String(id).replace(/\.0$/,'')]; }
 function compartirTienda(){
   const cfg=(DATA&&DATA.config)||{}; const nombre=cfg.titulo||('Local '+LOCAL);
   const sl=_tiendaSlug();
@@ -393,14 +395,14 @@ let LOCAL=getParams().local;
 
 async function cargar(){
   if(!LOCAL){ var _p=getParams(); if(_p.slug){ LOCAL=await resolverSlug(_p.slug); } }
-  if(!LOCAL){ $('app').innerHTML='<div style=\"max-width:420px;margin:60px auto;padding:24px;text-align:center\"><img src=\"/logo-feria-nav.png\" style=\"height:72px;margin-bottom:14px\"><h2 style=\"font-family:Poppins,sans-serif;font-weight:800\">Ver una tienda</h2><p style=\"color:#6E6676\">Ingresá el número de local para ver su tienda con el diseño nuevo.</p><input id=\"lpick\" inputmode=\"numeric\" placeholder=\"N° de local\" style=\"width:100%;padding:13px;border:1.5px solid #EBE4EA;border-radius:12px;text-align:center;font-size:16px;margin-top:10px\" onkeydown=\"if(event.key===String.fromCharCode(69,110,116,101,114)){var v=this.value.trim();if(v)location.search=String.fromCharCode(63)+\'local=\'+encodeURIComponent(v);}\"><button onclick=\"var v=document.getElementById(String.fromCharCode(108,112,105,99,107)).value.trim();if(v)location.search=String.fromCharCode(63)+\'local=\'+encodeURIComponent(v)\" style=\"width:100%;margin-top:10px;background:#E80B5E;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:700;font-size:15px\">Ver tienda</button></div>'; return; }
+  if(!LOCAL){ $('app').innerHTML='<div style=\"max-width:420px;margin:60px auto;padding:24px;text-align:center\"><img src=\"/logo-feria.png\" style=\"height:72px;margin-bottom:14px\"><h2 style=\"font-family:Poppins,sans-serif;font-weight:800\">Ver una tienda</h2><p style=\"color:#6E6676\">Ingresá el número de local para ver su tienda con el diseño nuevo.</p><input id=\"lpick\" inputmode=\"numeric\" placeholder=\"N° de local\" style=\"width:100%;padding:13px;border:1.5px solid #EBE4EA;border-radius:12px;text-align:center;font-size:16px;margin-top:10px\" onkeydown=\"if(event.key===String.fromCharCode(69,110,116,101,114)){var v=this.value.trim();if(v)location.search=String.fromCharCode(63)+\'local=\'+encodeURIComponent(v);}\"><button onclick=\"var v=document.getElementById(String.fromCharCode(108,112,105,99,107)).value.trim();if(v)location.search=String.fromCharCode(63)+\'local=\'+encodeURIComponent(v)\" style=\"width:100%;margin-top:10px;background:#E80B5E;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:700;font-size:15px\">Ver tienda</button></div>'; return; }
   try{
     const d=await tiendaPublicaSB(LOCAL); DATA=d;
     if(!d.ok || !d.autorizado){ $('app').innerHTML=vacio('🛍️','Tienda no disponible','Esta tienda no está activa por ahora.'); return; }
     aplicarTema(d.config||{});
     render(d);
     pintarFeriaEstado();
-    cargarNavidadTienda();
+    pintarTemporada();
     setupWa(d);
     tickEntrega(); setInterval(tickEntrega,30000);
     const pid=getParams().prod; if(pid){ const i=(d.productos||[]).findIndex(x=>x.id===pid); if(i>=0) setTimeout(()=>abrir(i),250); }
@@ -437,13 +439,14 @@ function tickEntrega(){
 }
 
 /* Estado abierto/cerrado de la Feria (horario físico del paseo) */
-var HORARIOS_FERIA={0:[10,21],1:null,2:null,3:[15,21],4:[15,21],5:[15,21],6:[10,21]};
 var _diasFeria=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
-function _feriaNow(){ try{ var s=new Date().toLocaleString('en-US',{timeZone:'America/Argentina/Cordoba'}); var d=new Date(s); if(isNaN(d)) throw 0; return {day:d.getDay(), h:d.getHours()+d.getMinutes()/60}; }catch(e){ var n=new Date(); return {day:n.getDay(), h:n.getHours()+n.getMinutes()/60}; } }
+function _feriaNow(){ try{ var s=new Date().toLocaleString('en-US',{timeZone:'America/Argentina/Cordoba'}); var d=new Date(s); if(isNaN(d)) throw 0; return {d:d, day:d.getDay(), h:d.getHours()+d.getMinutes()/60}; }catch(e){ var n=new Date(); return {d:n, day:n.getDay(), h:n.getHours()+n.getMinutes()/60}; } }
+function _hm(x){ var h=Math.floor(x), m=Math.round((x-h)*60); return m?(h+':'+String(m).padStart(2,'0')):String(h); }
+function _horDia(n,i){ var d=new Date(n.d.getFullYear(),n.d.getMonth(),n.d.getDate()+i); return TEMPORADA.horario(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),d.getDay()); }   // horarios en temporada.js
 function feriaEstado(){
-  var n=_feriaNow(); var r=HORARIOS_FERIA[n.day];
-  if(r && n.h>=r[0] && n.h<r[1]){ return {abierto:true, texto:'Abierto · hasta '+r[1]+' h'}; }
-  for(var i=0;i<7;i++){ var dd=(n.day+i)%7; var rr=HORARIOS_FERIA[dd]; if(!rr) continue; if(i===0 && n.h>=rr[1]) continue; var cu = i===0?('hoy '+rr[0]+' h') : (i===1?('mañana '+rr[0]+' h') : ('el '+_diasFeria[dd]+' '+rr[0]+' h')); return {abierto:false, texto:'Cerrado · abre '+cu}; }
+  var n=_feriaNow(); var r=_horDia(n,0);
+  if(r && n.h>=r[0] && n.h<r[1]){ return {abierto:true, texto:'Abierto · hasta '+_hm(r[1])+' h'}; }
+  for(var i=0;i<8;i++){ var dd=(n.day+i)%7; var rr=_horDia(n,i); if(!rr) continue; if(i===0 && n.h>=rr[1]) continue; var cu = i===0?('hoy '+_hm(rr[0])+' h') : (i===1?('mañana '+_hm(rr[0])+' h') : ('el '+_diasFeria[dd]+' '+_hm(rr[0])+' h')); return {abierto:false, texto:'Cerrado · abre '+cu}; }
   return {abierto:false, texto:'Cerrado'};
 }
 function pintarFeriaEstado(){
@@ -452,48 +455,28 @@ function pintarFeriaEstado(){
   var ef=$('feriaEstadoFoot'); if(ef){ ef.textContent=e.texto; }
 }
 
-function _navLive(c){ try{ if(c.fecha_fin){ if(Date.now()>new Date(c.fecha_fin+'T18:30:00-03:00').getTime()) return false; } if(c.fecha_inicio){ if(Date.now()<new Date(c.fecha_inicio+'T00:00:00-03:00').getTime()) return false; } }catch(e){} return true; }
-async function cargarNavidadTienda(){
+// Franja y saludo de temporada. Se apagan solos el 6/1.
+function pintarTemporada(){
   try{
-    var c=await _sb.from('campanias').select('*').eq('activa',true).limit(1);
-    var camp=(c.data&&c.data[0])||null;
-    if(!camp || !_navLive(camp)) return;
-    window._campNav=camp;
-    document.body.classList.add('navidad-activa');   // ambientación navideña (se apaga sola al terminar la campaña)
-    // Productos de la campaña: se identifican dentro del catálogo (sin sección aparte, sin duplicar)
-    try{
-      var cp=await _sb.from('campania_productos').select('*').eq('campania_id',camp.id);
-      CAMP_SET={}; (cp.data||[]).forEach(function(x){ CAMP_SET[String(x.producto_id).replace(/\.0$/,'')]=true; });
-      if(Object.keys(CAMP_SET).length && typeof pintarGrid==='function') pintarGrid();
-    }catch(e){}
-    // Cierre navideño dentro del pie existente (opcional)
-    var _foot=document.querySelector('.foot');
-    if(_foot && !_foot.querySelector('.navidad-cierre')){ var _ci=document.createElement('div'); _ci.className='navidad-cierre'; _ci.innerHTML='<span class="navidad-destello" aria-hidden="true"></span><strong>Esta Navidad, elegí regalar.</strong><small>Feria del Litoral</small>'; _foot.appendChild(_ci); }
-    var h=[]; try{ h=JSON.parse(camp.horarios_json||'[]'); }catch(e){}
-    if(!h.length) return;
+    var f=TEMPORADA.franja(); if(!f) return;
+    document.body.classList.add('temporada');
+    var foot=document.querySelector('.foot');
+    if(foot && !foot.querySelector('.temp-cierre')){ var ci=document.createElement('div'); ci.className='temp-cierre'; ci.innerHTML='<span class="temp-chispa" aria-hidden="true"></span><strong>¡Feliz 2027!</strong><small>Feria del Litoral</small>'; foot.appendChild(ci); }
+    var bar=document.createElement('div'); bar.className='temp-aviso';
+    bar.innerHTML='<strong><span class="temp-chispa" aria-hidden="true"></span>'+esc(f.t)+'</strong><span class="temp-fechas">'+esc(f.s)+'</span><button type="button">Ver horarios</button>';
+    bar.querySelector('button').onclick=verHorariosTienda;
     var tb=document.querySelector('.topbar');
-    var _hoyN=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Cordoba'}).format(new Date());
-    var _hs=[]; try{ _hs=JSON.parse(camp.horarios_json||'[]'); }catch(e){}
-    var _he=_hs.filter(function(x){return x.d===_hoyN;})[0];
-    var _destHoy=_he && (_he.destacado || /medianoche|00/.test(String(_he.h||'')));
-    var _titulo=_destHoy?'¡Hoy comprá hasta medianoche!':'Esta Navidad, encontrá tu regalo';
-    var bar=document.createElement('div');
-    bar.className='navidad-aviso';
-    bar.innerHTML='<strong><span class="navidad-destello" aria-hidden="true"></span>'+_titulo+'</strong><span class="navidad-fechas">Horarios especiales · 19 al 24 de diciembre</span><button type="button">Ver horarios →</button>';
-    var _btn=bar.querySelector('button'); if(_btn) _btn.onclick=verHorariosTienda;
     if(tb&&tb.parentNode){ tb.parentNode.insertBefore(bar, tb.nextSibling); } else { var ap=document.querySelector('.app'); if(ap) ap.insertAdjacentElement('afterbegin',bar); }
   }catch(e){}
 }
 function verHorariosTienda(){
-  var c=window._campNav; if(!c) return;
-  var h=[]; try{ h=JSON.parse(c.horarios_json||'[]'); }catch(e){}
-  var hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Cordoba'}).format(new Date());
+  var hoy=TEMPORADA.hoy();
   var dias=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
-  var rows=h.map(function(x){ var p=String(x.d).split('-'); var dt=new Date(Number(p[0]),Number(p[1])-1,Number(p[2])); var fl=dias[dt.getDay()]+' '+p[2]+'/'+p[1]; var es=(x.d===hoy); var bg=x.destacado?'background:#fef3c7;border:1.5px solid #f59e0b;':(es?'background:#dcfce7;border:1.5px solid #22c55e;':'background:#f8fafc;border:1px solid #e2e8f0;'); return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border-radius:10px;margin-bottom:6px;'+bg+'"><div><div style="font-weight:800;font-size:14px;color:#0f172a">'+esc(fl)+(es?' <span style="color:#16a34a;font-size:11px">· HOY</span>':'')+'</div>'+(x.nota?'<div style="font-size:11px;color:#b45309;font-weight:700">🎄 '+esc(x.nota)+'</div>':'')+'</div><div style="font-weight:800;font-size:14px;color:#0f172a;white-space:nowrap">'+esc(x.h)+'</div></div>'; }).join('');
+  var rows=TEMPORADA.especiales().map(function(x){ var p=String(x.d).split('-'); var dt=new Date(Number(p[0]),Number(p[1])-1,Number(p[2])); var fl=dias[dt.getDay()]+' '+p[2]+'/'+p[1]; var es=(x.d===hoy); var bg=x.destacado?'background:#FFF4C7;border:1.5px solid #FFCE1F;':(es?'background:#dcfce7;border:1.5px solid #22c55e;':'background:#FAF7F9;border:1px solid #EBE4EA;'); return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;margin-bottom:6px;'+bg+'"><div><div style="font-weight:800;font-size:14px;color:#1C1420">'+esc(fl)+(es?' <span style="color:#15803d;font-size:11px">· HOY</span>':'')+'</div>'+(x.nota?'<div style="font-size:11.5px;color:#B80A4C;font-weight:700">'+esc(x.nota)+'</div>':'')+'</div><div style="font-weight:800;font-size:14px;color:#1C1420;white-space:nowrap">'+esc(x.h)+'</div></div>'; }).join('');
   var ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;overflow-y:auto;padding:16px';
   ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
-  ov.innerHTML='<div style="max-width:520px;margin:30px auto;background:#fff;border-radius:18px;position:relative;padding:18px 16px"><button onclick="this.closest(\'div\').parentElement.remove()" style="position:absolute;top:10px;right:10px;background:#0f172a;color:#fff;border:none;width:34px;height:34px;border-radius:50%;font-size:17px;cursor:pointer">✕</button><div style="font-weight:900;font-size:19px;margin-bottom:10px;color:#0f172a">🕒 Horarios especiales de Navidad</div>'+rows+'<div style="font-size:11px;color:#64748b;margin-top:6px">Horarios de la Feria del Litoral, válidos solo en esas fechas.</div></div>';
+  ov.innerHTML='<div style="max-width:520px;margin:30px auto;background:#fff;border-radius:18px;position:relative;padding:18px 16px"><button aria-label="Cerrar" onclick="this.closest(\'div\').parentElement.remove()" style="position:absolute;top:10px;right:10px;background:#1C1420;color:#fff;border:none;width:34px;height:34px;border-radius:50%;font-size:17px;cursor:pointer">✕</button>'+(rows?'<div style="font-weight:900;font-size:19px;margin-bottom:10px;padding-right:40px;color:#1C1420">Horarios de fin de año</div>'+rows:'')+TEMPORADA.veranoHTML()+'<div style="font-size:11.5px;color:#6E6676;margin-top:6px">Horarios de la Feria del Litoral.</div></div>';
   document.body.appendChild(ov);
 }
 var ICON={
@@ -538,7 +521,7 @@ function render(d){
   const wa=waNum(d.whatsapp);
   let html=`
     <div class="topbar"><div class="in">
-      <a class="toferia" href="/feria.html" title="Ver todos los locales"><svg class="tochev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg><img src="/logo-feria-nav.png" alt="Ver todos los locales"></a>
+      <a class="toferia" href="/feria.html" title="Ver todos los locales"><svg class="tochev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg><img src="/logo-feria.png" alt="Ver todos los locales"></a>
       <div class="brandwrap"><div class="brand">${esc(titulo)}</div><div class="estado off" id="feriaEstado"><span class="ed"></span>—</div></div>
       <div class="tbtns">
         <button class="share-store" onclick="compartirTienda()" aria-label="Compartir"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"></line><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"></line></svg><span class="lbl">Compartir</span></button>
@@ -575,7 +558,7 @@ function render(d){
   if(!prods.length){
     html+=`<div class="empty"><div class="em">📦</div><h2>Se vienen novedades</h2><div>Esta tienda está cargando sus productos. Volvé pronto y guardá el link.</div></div>`;
   } else {
-    html+=`<div class="sechead"><h2 class="navidad-titulo"><span class="navidad-destello" aria-hidden="true"></span>Nuestros productos</h2></div><div id="filtros"></div><div class="grid" id="grid"></div>`;
+    html+=`<div class="sechead"><h2 class="temp-titulo"><span class="temp-chispa" aria-hidden="true"></span>Nuestros productos</h2></div><div id="filtros"></div><div class="grid" id="grid"></div>`;
   }
   const dir='Av. Aristóbulo del Valle 8505, Santa Fe';
   const mapsUrl='https://maps.google.com/?q='+encodeURIComponent('Feria del Litoral, '+dir);
@@ -655,7 +638,7 @@ function heroSliderHTML(prods){
   var dest=feat.filter(function(p){return p.destacado;}).slice(0,6);
   var list=(dest.length?dest:feat).slice(0,6);
   if(list.length<2) return '';
-  return '<div class="hslider"><div class="hlabel navidad-titulo"><span class="navidad-destello" aria-hidden="true"></span>'+(dest.length?'Productos destacados':'Lo más nuevo')+'</div><div class="htrack" id="htrack">'+
+  return '<div class="hslider"><div class="hlabel temp-titulo"><span class="temp-chispa" aria-hidden="true"></span>'+(dest.length?'Productos destacados':'Lo más nuevo')+'</div><div class="htrack" id="htrack">'+
     list.map(function(p){var i=(DATA.productos||[]).indexOf(p);return '<div class="hslide" style="background-image:url(\''+esc(p.foto_url)+'\')" onclick="abrir('+i+')"><div class="ov2"></div><div class="cap2">'+(p.destacado?'<span class="badge">★ Destacado</span>':(p.descuento>0?'<span class="badge">-'+p.descuento+'% OFF</span>':''))+'<div class="tt">'+esc(p.titulo)+'</div><div class="pp">'+(p.precio_antes>p.precio?'<span class="an">'+money(p.precio_antes)+'</span>':'')+(p.precio>0?money(p.precio):'')+'</div></div></div>';}).join('')+
     '</div></div>';
 }
@@ -689,7 +672,6 @@ function cardHTML(p,i){
     <div class="ph" onclick="abrir(${i})">${p.foto_url?`<div class="im" ${bg}></div>`:'🖼️'}${agotado?`<span class="tag" style="left:9px;background:#4b5563">Agotado</span>`:(p.descuento>0?`<span class="tag off">-${p.descuento}%</span>`:'')}${(p.destacado&&_pocosDest())?`<span class="tag dest">★ Destacado</span>`:''}${nFotos>1?`<span class="count">📷 ${nFotos}</span>`:''}</div>
     <div class="info">
       <div class="t" onclick="abrir(${i})">${esc(p.titulo)}</div>
-      ${_esCamp(p.id)?`<span class="navidad-etiqueta" style="margin-top:5px"><span class="navidad-destello" aria-hidden="true"></span>Especial Navidad</span>`:''}
       ${ultimas?`<div style="font-size:11px;color:#d97706;font-weight:800;margin-top:3px">🔥 ¡Últimas unidades!</div>`:''}
       <div class="prow" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
         <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">${p.precio_antes>p.precio?`<span class="antes">${money(p.precio_antes)}</span>`:''}${p.precio>0?`<span class="p">${money(p.precio)}</span>`:''}</div>

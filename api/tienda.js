@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
 
   if (t && nombre) {
     const urlTienda = S.SITE + '/l/' + local;
-    const imgTienda = S.fotoUrl(t.portada, 1200) || S.fotoUrl(t.logo, 1200) || (S.SITE + '/navidad-banner-v2.jpg');
+    const imgTienda = S.fotoUrl(t.portada, 1200) || S.fotoUrl(t.logo, 1200) || S.bannerTemporada();
     const tienda = { '@type': 'Store', name: nombre, url: urlTienda, image: imgTienda, address: S.DIRECCION,
       containedInPlace: { '@type': 'ShoppingCenter', name: 'Feria del Litoral', url: S.SITE + '/' } };
 

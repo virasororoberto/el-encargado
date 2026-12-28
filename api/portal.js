@@ -9,6 +9,9 @@ module.exports = async (req, res) => {
   let html = await S.pagina(host, 'feria.html');
   if (!html) { res.setHeader('Location', '/feria.html'); return res.status(302).end(); }
 
+  // La imagen que se ve al compartir el link acompaña la temporada.
+  html = html.split(S.SITE + '/banner-fin-de-anio.jpg').join(S.bannerTemporada());
+
   try {
     const [ts, ls, ps, pc, ru, tc, camps] = await Promise.all([
       S.get('tiendas?autorizado=eq.true&select=*'),
