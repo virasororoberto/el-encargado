@@ -198,18 +198,18 @@ async function acNuevo(num){
     </div>
     <div id="acCajaM"><label for="acMo">Monto <span>(si lo dijo)</span></label><input type="number" id="acMo" inputmode="numeric" min="0" placeholder="$" oninput="_acVista()"></div>
     <div id="acCajaA"><div class="ac-aj" style="border:0;padding:4px 0 8px"><b style="font-size:14px">Avisarle al propietario</b><button type="button" class="ac-sw on" id="acAv" role="switch" aria-checked="true" aria-label="Avisarle al propietario" onclick="_acAvT()"><i></i></button></div>
-      <div id="acAvD"><label for="acAs">Qué le recordamos <span id="acAsO">(opcional)</span></label><input type="text" id="acAs" maxlength="140" oninput="_acVista()"><div class="ac-bur"><small>Le llega un día antes y el mismo día, sin lo que anotaste arriba:</small><span id="acMv"></span></div></div></div>
-    <label for="acCh">Día de la charla</label><input type="date" id="acCh" value="${_acHoy()}" max="${_acHoy()}">
+      <div id="acAvD"><div id="acAsC"><label for="acAs">Qué le recordamos</label><input type="text" id="acAs" maxlength="140" placeholder="Ej: dejar libre el pasillo" oninput="_acVista()"></div><div class="ac-bur"><small>Le llega un día antes y el mismo día, sin lo que anotaste arriba:</small><span id="acMv"></span></div></div></div>
+    <details class="ac-d" style="margin:0"><summary>La charla fue hoy. Cambiar el día</summary><input type="date" id="acCh" aria-label="Día de la charla" value="${_acHoy()}" max="${_acHoy()}"></details>
     <button class="btn do" id="acOk" onclick="acGuardar()">Guardar</button></div>`);
   _acN.avisar=true; _acVista();
 }
 function _acAvT(){ _acN.avisar=!_acN.avisar; const b=document.getElementById('acAv'); b.classList.toggle('on',_acN.avisar); b.setAttribute('aria-checked',_acN.avisar); document.getElementById('acAvD').style.display=_acN.avisar?'':'none'; }
 // Muestra el mismo texto que arma la base (_ac_mensaje en sql/acuerdos.sql)
-function _acTexto(fecha,monto,asunto){ return `Hola, te escribimos de la administración de la Feria del Litoral. Te recordamos lo que acordamos para mañana, ${fecha?_acFL(fecha):'(fecha)'}: ${asunto||(monto?'el pago de $'+Math.round(monto).toLocaleString('es-AR'):'el pago pendiente')}. Cualquier cosa, avisanos. ¡Gracias!`; }
+function _acTexto(fecha,monto,asunto){ return `Hola, te escribimos de la administración de la Feria del Litoral. Te recordamos lo que acordamos para mañana, ${_acFL(fecha)}: ${asunto||(monto?'el pago de $'+Math.round(monto).toLocaleString('es-AR'):'el pago pendiente')}. Cualquier cosa, avisanos. ¡Gracias!`; }
 function _acVista(){
   const g=id=>document.getElementById(id), pago=_acN.tipo==='pago', as=g('acAs').value.trim(), mo=pago?Number(g('acMo').value)||0:0;
-  g('acAs').placeholder=pago?(mo?'el pago de $'+Math.round(mo).toLocaleString('es-AR'):'el pago pendiente'):'Ej: dejar libre el pasillo'; g('acAsO').style.display=pago?'':'none';
-  g('acMv').textContent=_acTexto(g('acFe').value,mo,as||(pago?'':'(completá arriba)'));
+  g('acAsC').style.display=pago?'none':'';
+  g('acMv').textContent=!g('acFe').value||(!pago&&!as)?'(se arma cuando completes '+(g('acFe').value?'qué le recordamos':'la fecha')+')':_acTexto(g('acFe').value,mo,pago?'':as);
 }
 function _acRap(){
   const h=_acP(_acHoy()), vi=(5-h.getDay()+7)%7||7, r=[['Mañana',_acMas(1)],['Viernes',_acMas(vi)],['En 7 días',_acMas(7)]];
@@ -224,7 +224,7 @@ async function acGuardar(){
   if(!loc){toast('Elegí el local','co');return;} if(!hab){toast('Escribí qué se habló','co');return;} if(t!=='nota'&&!fe){toast('Falta la fecha acordada','co');return;}
   const as=g('acAs').trim(), avi=t!=='nota'&&_acN.avisar; if(avi&&t==='otro'&&!as){toast('Completá qué le recordamos','co');return;}
   b.disabled=true; b.textContent='Guardando...';
-  const r=await _acRpc('ac_guardar',{p_local:loc,p_tipo:t,p_hablado:hab,p_fecha:fe,p_monto:mo,p_charla:g('acCh')||null,p_avisar:avi,p_asunto:avi?(as||null):null});
+  const r=await _acRpc('ac_guardar',{p_local:loc,p_tipo:t,p_hablado:hab,p_fecha:fe,p_monto:mo,p_charla:g('acCh')||null,p_avisar:avi,p_asunto:avi&&t==='otro'?as:null});
   b.disabled=false; b.textContent='Guardar';
   if(!r.ok){_acFalla(r);return;}
   cerrarModal(); toast(fe?'✓ Anotado para el '+_acF(fe):'✓ Anotado','ve'); acRefrescar();
