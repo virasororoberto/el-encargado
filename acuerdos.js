@@ -1,7 +1,7 @@
 /* Acuerdos con los locales: lo charlado con cada propietario, la fecha acordada y su seguimiento.
    Se carga después del código de admin.html y usa sus ayudas (_sb, modal, toast, render, money, escapeHTML).
-   Los datos están cerrados: se leen y escriben solo con las funciones ac_* y un equipo habilitado (ver sql/acuerdos.sql). */
-const AC={st:'',d:null,codigo:'',vista:'pend',q:''};
+   Los datos están cerrados: se leen y escriben solo con las funciones ac_* y la llave que recibe cada equipo al entrar con usuario y PIN (ver sql/acuerdos.sql y sql/acuerdos-2-entrada.sql). */
+const AC={st:'',d:null,vista:'pend',q:''};
 const AC_VAPID='BOAGNXh39542q19k8wIvx_jETHpHlNT8eo96zKW9wqsIdIvkNanow0cpXsV3m4DNVbUS95nFP-ftSew7W_NJjG0';
 const _acK=()=>'encargado_acuerdos_'+((state.user&&state.user.id)||'');
 let _acMem={};
@@ -10,17 +10,24 @@ async function _acRpc(fn,p){
   try{ const {data,error}=await _sb.rpc(fn,Object.assign({p_token:_acTok()},p||{})); if(error)return{ok:false,error:(error.code==='PGRST202'||/could not find the function/i.test(error.message||''))?'sin_instalar':'red'}; return data||{ok:false,error:'red'}; }
   catch(e){ return{ok:false,error:'red'}; }
 }
-const _acErr={sin_instalar:'Esta sección todavía no está activada.',red:'No se pudo conectar. Probá de nuevo.',equipo:'Este equipo no está habilitado.',texto:'Escribí qué se habló.',asunto:'Completá qué le recordamos al propietario.',fecha:'Revisá la fecha acordada.',misma:'Es la misma fecha que ya tenía.',local:'Elegí el local.',cerrado:'Ese acuerdo ya está cerrado.',permiso:'Eso lo hace el administrador.',muchos:'Hay varios pedidos esperando. Pedile a Roberto que los revise.'};
+const _acErr={sin_instalar:'Esta sección todavía no está activada.',red:'No se pudo conectar. Probá de nuevo.',equipo:'Se cerró la entrada de este equipo. Recargá la página.',texto:'Escribí qué se habló.',asunto:'Completá qué le recordamos al propietario.',fecha:'Revisá la fecha acordada.',misma:'Es la misma fecha que ya tenía.',local:'Elegí el local.',cerrado:'Ese acuerdo ya está cerrado.',permiso:'Eso lo hace el administrador.'};
 const _acFalla=r=>toast(_acErr[r&&r.error]||'No se pudo guardar. Probá de nuevo.','co');
 
-async function acCargar(){
+// El equipo entra solo, con el usuario y PIN de la sesión. La base controla el PIN y devuelve una llave para este equipo.
+async function _acEntrar(){
+  const u=CONFIG.USERS[state.user.id], ua=navigator.userAgent;
+  const eq=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Celular Android':/Mac/.test(ua)?'Compu Mac':/Windows/.test(ua)?'Compu Windows':'Otro equipo';
+  const r=await _acRpc('ac_entrar',{p_token:undefined,p_usuario:state.user.id,p_pin:(u&&u.pin)||'',p_equipo:eq});
+  if(r.ok)_acTok(r.token); return r;
+}
+let _acCarga=null;
+function acCargar(){ return _acCarga||(_acCarga=_acTraer().finally(()=>{_acCarga=null;})); }
+async function _acTraer(){
   if(!state.user)return;
-  if(!_acTok()){ AC.d=null; AC.st='equipo'; return; }
-  const r=await _acRpc('ac_lista');
+  let r=_acTok()?await _acRpc('ac_lista'):{error:'equipo'};
+  if(r.error==='equipo'||r.error==='pendiente'){ _acTok(null); r=await _acEntrar(); if(r.ok)r=await _acRpc('ac_lista'); }
   if(r.ok){ AC.d=r; AC.st='ok'; }
-  else if(r.error==='pendiente'){ AC.d=null; AC.st='pendiente'; AC.codigo=r.codigo; }
-  else if(r.error==='equipo'){ _acTok(null); AC.d=null; AC.st='equipo'; }
-  else { AC.d=null; AC.st=r.error==='sin_instalar'?'no':'red'; }
+  else { AC.d=null; AC.st=r.error==='sin_instalar'?'no':r.error==='pin'||r.error==='espera'?r.error:'red'; }
 }
 
 /* ===== Fechas y estado ===== */
@@ -87,24 +94,12 @@ function acCard(a,sinLocal){
   </div>`;
 }
 
-/* ===== Acceso de este equipo ===== */
+/* ===== Cuando no se puede entrar ===== */
 function acPuerta(){
-  if(AC.st==='equipo')return `<div class="ac-gate"><b>Habilitá este equipo</b><p>Lo hablado con los propietarios se ve solo en los celulares y compus que Roberto autoriza. Es una sola vez.</p><button onclick="acPedir()">Pedir permiso</button></div>`;
-  if(AC.st==='pendiente')return `<div class="ac-gate"><b>Tu número es <span class="ac-cod">${_acE(AC.codigo)}</span></b><p>Pasáselo a Roberto. Cuando lo autorice, tocá el botón.</p><button onclick="acRefrescar()">Ya me autorizó</button></div>`;
-  if(AC.st==='red')return `<div class="ac-gate"><b>No se pudieron traer los acuerdos</b><p>Puede ser la conexión.</p><button onclick="acRefrescar()">Probar de nuevo</button></div>`;
-  return '';
+  const t={red:['No se pudieron traer los acuerdos','Puede ser la conexión.'],pin:['No se pudo entrar a los acuerdos','El PIN de este usuario cambió. Cerrá sesión y volvé a entrar; si sigue igual, avisale a Roberto.'],espera:['No se pudo entrar a los acuerdos','Hubo muchos intentos con un PIN equivocado. Probá de nuevo en 10 minutos.']}[AC.st];
+  return t?`<div class="ac-gate"><b>${t[0]}</b><p>${t[1]}</p><button onclick="acRefrescar()">Probar de nuevo</button></div>`:'';
 }
-async function acPedir(){
-  const ua=navigator.userAgent, eq=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Celular Android':/Mac/.test(ua)?'Compu Mac':/Windows/.test(ua)?'Compu Windows':'Otro equipo';
-  const r=await _acRpc('ac_pedir',{p_token:undefined,p_usuario:state.user.id,p_equipo:eq});
-  if(!r.ok){ _acFalla(r); return; }
-  _acTok(r.token); acRefrescar();
-}
-async function acAutorizar(id,si){ const r=await _acRpc('ac_autorizar',{p_equipo:id,p_si:si}); if(!r.ok){_acFalla(r);return;} toast(si?'✓ Equipo habilitado':'Equipo quitado','ve'); cerrarModal(); acRefrescar(); }
-function _acPedidos(){
-  const p=((AC.d&&AC.d.equipos)||[]).filter(e=>e.estado==='pendiente'); if(!p.length)return '';
-  return p.map(e=>`<div class="ac-gate"><b>${_acE(e.nombre)} quiere entrar desde ${_acE(e.equipo||'otro equipo')}</b><p>Autorizalo solo si te pasó el número <span class="ac-cod" style="font-size:18px">${_acE(e.codigo)}</span></p><button onclick="acAutorizar('${e.id}',true)">Autorizar</button> <button class="ol" onclick="acAutorizar('${e.id}',false)">No</button></div>`).join('');
-}
+async function acQuitar(id){ const r=await _acRpc('ac_autorizar',{p_equipo:id,p_si:false}); if(!r.ok){_acFalla(r);return;} toast('✓ Ese equipo ya no recibe avisos','ve'); acRefrescar(); }
 async function acRefrescar(){
   await acCargar(); const $=i=>document.getElementById(i), f=$('acFicha'), c=$('acInicio'); // la ficha del local no cambia state.view: se mira lo que hay en pantalla
   if($('acPant'))_acPintar(); if(c)c.innerHTML=acInicioHTML(); if(f)f.innerHTML=acFichaHTML(Number(f.dataset.local));
@@ -117,7 +112,7 @@ function acInicioHTML(){
   if(AC.st!=='ok')return cab('')+acPuerta()+'</div>';
   const p=_acPend(), ur=p.filter(a=>_acNivel(a)!=='n'), re=p.filter(a=>_acNivel(a)==='n');
   const r=ur.filter(a=>_acNivel(a)==='r').length, cerca=re.filter(a=>a.dias<=7), muestra=ur.concat(cerca.length+ur.length>=3?cerca:re.slice(0,3-ur.length)); // vencidos, los que vencen ya y los de la semana
-  return cab('<button class="ac-add" onclick="acNuevo()">+ Anotar</button>')+_acPedidos()+
+  return cab('<button class="ac-add" onclick="acNuevo()">+ Anotar</button>')+
     (r?`<div class="ac-av">${r===1?'Un acuerdo vencido':r+' acuerdos vencidos'}</div>`:'')+
     (muestra.length?`<div class="ac-g">${muestra.map(a=>acCard(a)).join('')}</div>`:'<div class="promo-empty">No hay acuerdos pendientes. Tocá "Anotar" después de hablar con un propietario.</div>')+
     `<button class="ac-ver" onclick="rAcuerdos()">Ver todos${p.length>muestra.length?` (${p.length-muestra.length} más adelante)`:''}</button></div>`;
@@ -149,7 +144,7 @@ function _acPintar(){
   if(AC.st!=='ok'){ c.innerHTML=cab+(AC.st==='no'?'<div class="promo-empty">Esta sección todavía no está activada.</div>':acPuerta()); return; }
   const t=AC.d.acuerdos, g={pend:_acPend(),nota:t.filter(a=>a.estado==='pendiente'&&!a.fecha),cerr:t.filter(a=>a.estado!=='pendiente').sort((x,y)=>x.cerrado_en<y.cerrado_en?1:-1)};
   const tab=(k,l)=>`<button class="${AC.vista===k?'on':''}" onclick="AC.vista='${k}';_acPintar()">${l} <span>${g[k].length}</span></button>`;
-  c.innerHTML=cab+_acPedidos()+`<button class="btn do" style="margin:0 0 14px" onclick="acNuevo()">+ Anotar lo hablado</button>
+  c.innerHTML=cab+`<button class="btn do" style="margin:0 0 14px" onclick="acNuevo()">+ Anotar lo hablado</button>
     <div class="ac-t">${tab('pend','Con fecha')}${tab('nota','Solo anotado')}${tab('cerr','Cerrados')}</div>
     <div class="search"><input type="text" id="acQ" placeholder="Buscar local o palabra" value="${_acE(AC.q)}" oninput="AC.q=this.value;_acLista()"></div>
     <div id="acL"></div>${_acAjustes()}`;
@@ -160,11 +155,11 @@ function _acLista(){
   document.getElementById('acL').innerHTML=l.length?`<div class="ac-g">${l.map(a=>acCard(a)).join('')}</div>`:`<div class="promo-empty">${q?'No hay coincidencias.':'No hay nada acá.'}</div>`;
 }
 function _acAjustes(){
-  const d=AC.d, on=d.config.mensaje_propietario, hab=(d.equipos||[]).filter(e=>e.estado==='habilitado');
+  const d=AC.d, on=d.config.mensaje_propietario, hab=(d.equipos||[]).filter(e=>e.push);
   return `<div class="detail" style="margin-top:20px"><h3>🔔 Avisos</h3>
     <div class="ac-aj"><div><b>Avisarme también en este equipo</b><p>${d.config.dias_antes} días antes, a la mañana, llega una notificación con lo que se habló.</p></div>${d.push?'<span class="ac-si">Activado</span>':'<button onclick="acPush()">Activar</button>'}</div>
     ${d.admin?`<div class="ac-aj"><div><b>Avisarle al propietario</b><p>Un día antes y el mismo día, a la mañana, le llega un recordatorio por Mi Local. No incluye lo que ustedes anotaron.</p></div><button class="ac-sw ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="Avisarle al propietario" onclick="acConfig(${!on})"><i></i></button></div>
-    <div class="ac-aj" style="display:block"><b>Equipos habilitados</b>${hab.map(e=>`<div class="ac-eq"><span>${_acE(e.nombre)}, ${_acE(e.equipo||'equipo')}${e.este?' (este)':''}${e.push?' 🔔':''}</span>${e.este?'':`<button onclick="acAutorizar('${e.id}',false)">Quitar</button>`}</div>`).join('')}</div>`:''}
+    ${hab.length?`<div class="ac-aj" style="display:block"><b>Equipos que reciben avisos</b>${hab.map(e=>`<div class="ac-eq"><span>${_acE(e.nombre)}, ${_acE(e.equipo||'equipo')}${e.este?' (este)':''}</span>${e.este?'':`<button onclick="acQuitar('${e.id}')">Quitar</button>`}</div>`).join('')}</div>`:''}`:''}
   </div>`;
 }
 async function acConfig(v){ const r=await _acRpc('ac_config',{p_mensaje:v}); if(!r.ok){_acFalla(r);return;} acRefrescar(); }
@@ -286,8 +281,7 @@ function acMensajeOk(id){ const a=_acDe(id), f=state.data.alquileres.find(x=>Num
 .ac-bur{background:#e7f6ec;border-radius:12px;padding:11px 13px;font-size:14px;line-height:1.45;color:#0f172a;margin-bottom:10px;overflow-wrap:anywhere}.ac-bur small{display:block;color:#3f6b50;font-size:12.5px;margin-bottom:3px}
 .ac-av{font-size:13px;font-weight:700;color:#991b1b;margin:0 0 8px}.ac-ver{width:100%;margin-top:10px;min-height:42px;background:none;border:0;color:var(--az);font:600 13px 'DM Sans',sans-serif;text-decoration:underline;cursor:pointer}
 .ac-gate{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin-bottom:10px;font-size:15px}.ac-gate p{font-size:13.5px;color:#526075;line-height:1.45;margin:4px 0 12px}
-.ac-gate button{background:var(--do);color:var(--az);border:0;border-radius:10px;min-height:42px;padding:0 16px;font:700 14px 'DM Sans',sans-serif;cursor:pointer}.ac-gate button.ol{background:#fff;border:1px solid #cbd5e1}
-.ac-cod{font:700 24px 'JetBrains Mono',monospace;letter-spacing:2px}
+.ac-gate button{background:var(--do);color:var(--az);border:0;border-radius:10px;min-height:42px;padding:0 16px;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
 .ac-chip{display:inline-block;font-size:12px;font-weight:600;border-radius:8px;padding:4px 9px;background:#f1f5f9;color:#334155}.ac-chip.r{background:#fee2e2;color:#991b1b}.ac-chip.a{background:#fef3c7;color:#854d0e}.ac-chip.v{background:#d1fae5;color:#065f46}
 .ac-t{display:flex;gap:6px;margin-bottom:12px}.ac-t button{flex:1;min-height:44px;border:1px solid #cbd5e1;background:#fff;border-radius:10px;font:600 13px 'DM Sans',sans-serif;color:#334155;cursor:pointer;padding:0 4px}.ac-t button.on{background:var(--az);color:#fff;border-color:var(--az)}.ac-t span{opacity:.7}
 .ac-m label{display:block;font-size:13px;font-weight:700;color:#334155;margin:6px 0 5px}.ac-m label span{font-weight:400;color:#64748b}.modal .ac-m input,.modal .ac-m select,.modal .ac-m textarea{font-size:16px;padding:12px;background:#fff;color:#0f172a}.ac-m textarea{resize:vertical}
