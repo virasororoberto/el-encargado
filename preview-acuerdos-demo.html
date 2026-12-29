@@ -207,9 +207,10 @@ body{font-family:'DM Sans',sans-serif;background:linear-gradient(135deg,#0a1628,
 .mov-empty{padding:18px;text-align:center;color:var(--gr);font-size:12px;font-style:italic}
 @media(max-width:680px){.mov-cols{grid-template-columns:1fr;gap:10px}}
 
-</style><style>body{color-scheme:light}.demo{background:#fde68a;color:#3f2d06;font:600 13px/1.4 "DM Sans",sans-serif;padding:10px 14px;display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;justify-content:center}.demo button{background:#3f2d06;color:#fff;border:0;border-radius:8px;min-height:38px;padding:0 12px;font:600 13px "DM Sans",sans-serif;cursor:pointer}@media(min-width:900px){.demo{margin:-20px -20px 20px}}</style></head><body>
+</style><style>body{color-scheme:light}.demo{background:#fde68a;color:#3f2d06;font:600 13px/1.4 "DM Sans",sans-serif;padding:10px 14px;display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;justify-content:center}.demo button{background:#3f2d06;color:#fff;border:0;border-radius:8px;min-height:38px;padding:0 12px;font:600 13px "DM Sans",sans-serif;cursor:pointer}.demo .seg{display:flex;background:#fff7d6;border-radius:10px;padding:3px}.demo .seg button{background:none;color:#3f2d06}.demo .seg button.on{background:#3f2d06;color:#fff}.demo .lk{background:none;color:#3f2d06;text-decoration:underline;padding:0 4px}@media(min-width:900px){.demo{margin:-20px -20px 20px}}#dLocal{padding:16px 14px 40px;background:#e9edf3;min-height:80vh}.dl-s{display:block;max-width:860px;margin:0 auto 14px;font:600 14px "DM Sans",sans-serif;color:#0f172a}.dl-s select{font-size:16px;padding:9px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;max-width:100%}.dl-t{display:flex;flex-wrap:wrap;gap:20px;max-width:860px;margin:0 auto;align-items:flex-start}.dl-m{flex:1 1 340px;max-width:480px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:22px;overflow:hidden;padding-bottom:18px;font-family:Inter,"DM Sans",system-ui,sans-serif}.dl-c{background:#0a1628;color:#fff;padding:16px}.dl-c b{display:block;font:400 28px "Bebas Neue",sans-serif;letter-spacing:1px;line-height:1}.dl-c span{font-size:13px;opacity:.8}.dl-b{margin:14px;background:#1f3a6b;color:#fff;border-radius:16px;padding:16px}.dl-b h2{font-size:19px;font-weight:800;line-height:1.2}.dl-b p{font-size:13.5px;opacity:.85;margin-top:4px}.dl-m .sec{margin:18px 14px 0}.dl-m .sec-t{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;color:#64748b;margin:0 8px 10px}.dl-v{margin:14px;background:#fff;border-radius:14px;padding:18px;font-size:14px;line-height:1.5;color:#475569}.dl-n{flex:1 1 280px;font:400 14px/1.45 "DM Sans",sans-serif;color:#334155}.dl-n>b{font-size:15px;color:#0f172a}.dl-n>p{margin:2px 0 10px}.dl-p{background:#33415c;color:#fff;border-radius:16px;padding:13px 15px}.dl-p small{display:block;opacity:.75}.dl-p b{display:block;margin:2px 0}</style></head><body>
 
-<div class="demo"><span>Vista previa con locales y montos inventados. No toca nada real.</span><button onclick="demoAviso()">Ver qué le llega al propietario</button><button onclick="demoReset()">Empezar de nuevo</button></div>
+<div class="demo"><span>Vista previa con locales y montos inventados. No toca nada real.</span><div class="seg"><button data-l="nos" class="on" aria-pressed="true" onclick="demoLado('nos')">Lo que ven ustedes</button><button data-l="local" aria-pressed="false" onclick="demoLado('local')">Lo que ve el local</button></div><button class="lk" onclick="demoReset()">Empezar de nuevo</button></div>
+<div id="dLocal" style="display:none"></div>
 <div class="app" id="app"></div>
 <div class="toast" id="toast"></div>
 
@@ -221,7 +222,7 @@ function _dNuevo(){
   const L=[[104,'BAZAR LA ESQUINA',520000,0],[108,'REGALOS DEL PUERTO',610000,500000],[112,'MODA ANDINA',580000,700000],[115,'JUGUETERÍA EL TROMPO',490000,400000],[119,'ZAPATERÍA NORTE',560000,0],[123,'TECNO LITORAL',640000,0],[127,'CASA DE MATES EL FOGÓN',450000,0],[131,'LENCERÍA AURORA',470000,0]];
   const P=(id,l,n,m,t)=>({id,local:l,fecha:_dTs(n),monto:m,metodo:t||'EFECTIVO',cargado_por:'Fernando',observaciones:''});
   let i=0; const A=(local,tipo,charla,fecha,monto,quien,hablado,hist,x)=>{const h=[{cuando:_dTs(charla),quien,accion:'creado',antes:null,nueva:fecha===null?null:_dIso((hist&&hist.f0)??fecha),texto:null}].concat((hist&&hist.l)||[]);
-    return Object.assign({id:'demo-'+(++i),local,titular:local+' - '+L.find(l=>l[0]===local)[1],tipo,hablado,charla:_dIso(charla),fecha:fecha===null?null:_dIso(fecha),monto,estado:'pendiente',avisar:tipo!=='nota',asunto:null,avisos:null,creado:_dTs(charla),creado_por:quien,hist:h},x||{});};
+    return Object.assign({id:'demo-'+(++i),local,titular:local+' - '+L.find(l=>l[0]===local)[1],tipo,hablado,charla:_dIso(charla),fecha:fecha===null?null:_dIso(fecha),monto,estado:'pendiente',avisar:tipo!=='nota',asunto:null,compartido:true,interno:null,avisos:null,creado:_dTs(charla),creado_por:quien,hist:h},x||{});};
   return {dia:_dIso(0),n:100,
     locales:L.map(l=>({local:l[0],nombre:l[0]+' - '+l[1],clave:'',alquiler_actual:l[2],mora:l[3],intereses_acumulado:0})),
     telefonos:L.filter(l=>l[0]!==127).map(l=>({local:l[0],telefono:'5490000000'+l[0]})),
@@ -229,17 +230,17 @@ function _dNuevo(){
     pagos_mora:[],config:[{clave:'caja_efectivo',valor:'1240000'},{clave:'banco_aprox',valor:'2310000'}],tiendas:[{visitas:1840}],portal_config:[{clave:'visitas_portal',valor:'5210'}],auditoria:[],
     ac:{config:{dias_antes:2,mensaje_propietario:true},push:false,equipos:[{id:'e1',nombre:'Roberto',equipo:'este equipo',estado:'habilitado',push:false,este:true},{id:'e2',nombre:'Fernando',equipo:'Celular Android',estado:'habilitado',push:true},{id:'e3',nombre:'Sebastián',equipo:'iPhone',estado:'habilitado',push:true}],
     acuerdos:[
-      A(112,'pago',-12,-3,350000,'Roberto','Tuvo un noviembre flojo. Se comprometió a pagar la mitad de lo atrasado después de Navidad.',{l:[{cuando:_dTs(-4,9),quien:'El Encargado',accion:'aviso_prop',texto:'1'},{cuando:_dTs(-3,9),quien:'El Encargado',accion:'aviso_prop',texto:'1'}]},{avisos:[{destino:'dia_antes',cuando:_dTs(-4,9),equipos:1},{destino:'mismo_dia',cuando:_dTs(-3,9),equipos:1}]}),
-      A(115,'pago',-9,2,400000,'Fernando','Paga lo atrasado en dos veces. Pidió que no le sumemos intereses si cumple.',{f0:-1,l:[{cuando:_dTs(-2),quien:'Fernando',accion:'reprogramado',antes:_dIso(-1),nueva:_dIso(2),texto:'Trajo una parte y pidió unos días más para el resto.'}]}),
+      A(112,'pago',-12,-3,350000,'Roberto','Paga la mitad de lo atrasado después de Navidad.',{l:[{cuando:_dTs(-4,9),quien:'El Encargado',accion:'aviso_prop',texto:'1'},{cuando:_dTs(-3,9),quien:'El Encargado',accion:'aviso_prop',texto:'1'}]},{avisos:[{destino:'dia_antes',cuando:_dTs(-4,9),equipos:1},{destino:'mismo_dia',cuando:_dTs(-3,9),equipos:1}],interno:'Tuvo un noviembre flojo. Si no paga, lo hablamos en enero.'}),
+      A(115,'pago',-9,2,400000,'Fernando','Paga lo atrasado en dos veces. Si cumple, no le sumamos intereses.',{f0:-1,l:[{cuando:_dTs(-2),quien:'Fernando',accion:'reprogramado',antes:_dIso(-1),nueva:_dIso(2),texto:'Trajo una parte y pidió unos días más para el resto.'}]}),
       A(119,'pago',-6,2,280000,'Sebastián','Paga la diferencia de diciembre por transferencia.'),
-      A(104,'otro',-5,1,null,'Roberto','Se enojó un poco, pero quedó en correr el exhibidor del pasillo.',{l:[{cuando:_dTs(0,9),quien:'El Encargado',accion:'aviso_prop',texto:'1'}]},{asunto:'dejar libre el pasillo frente a tu local',avisos:[{destino:'dia_antes',cuando:_dTs(0,9),equipos:1}]}),
-      A(108,'pago',-4,10,500000,'Roberto','Pone al día la deuda vieja cuando cobra el aguinaldo.'),
-      A(123,'nota',-8,null,null,'Roberto','Quiere sumar el local de al lado en marzo. Pidió que le avisemos si se libera.'),
-      A(127,'pago',-14,-6,450000,'Fernando','Pagaba diciembre antes de Navidad.',{l:[{cuando:_dTs(-8,9),quien:'El Encargado',accion:'aviso',texto:null},{cuando:_dTs(-6),quien:'Fernando',accion:'cumplido',texto:null}]},{estado:'cumplido',cerrado_en:_dTs(-6),cerrado_por:'Fernando'})
+      A(104,'otro',-5,1,null,'Roberto','Va a correr el exhibidor para dejar libre el pasillo.',{l:[{cuando:_dTs(0,9),quien:'El Encargado',accion:'aviso_prop',texto:'1'}]},{interno:'Se enojó un poco, ir con calma.',asunto:'dejar libre el pasillo frente a tu local',avisos:[{destino:'dia_antes',cuando:_dTs(0,9),equipos:1}]}),
+      A(108,'pago',-4,10,500000,'Roberto','Pone al día la deuda vieja cuando cobra el aguinaldo.',null,{compartido:false}),
+      A(123,'nota',-8,null,null,'Roberto','Quiere sumar el local de al lado en marzo. Pidió que le avisemos si se libera.',null,{compartido:false}),
+      A(127,'pago',-14,-6,450000,'Fernando','Paga diciembre antes de Navidad.',{l:[{cuando:_dTs(-8,9),quien:'El Encargado',accion:'aviso',texto:null},{cuando:_dTs(-6),quien:'Fernando',accion:'cumplido',texto:null}]},{estado:'cumplido',cerrado_en:_dTs(-6),cerrado_por:'Fernando'})
     ]}};
 }
-let _DB=_dNuevo(); try{const g=JSON.parse(localStorage.getItem('demo_acuerdos_2'));if(g&&g.dia===_DB.dia)_DB=g;}catch(e){}
-function _dSave(){try{localStorage.setItem('demo_acuerdos_2',JSON.stringify(_DB));}catch(e){}}
+let _DB=_dNuevo(); try{const g=JSON.parse(localStorage.getItem('demo_acuerdos_3'));if(g&&g.dia===_DB.dia)_DB=g;}catch(e){}
+function _dSave(){try{localStorage.setItem('demo_acuerdos_3',JSON.stringify(_DB));}catch(e){}}
 function _dPago(a){
   const dia=f=>new Date(f).toLocaleDateString('en-CA',{timeZone:'America/Argentina/Cordoba'}), mov=_DB.pagos.concat(_DB.pagos_mora).filter(p=>p.local===a.local&&dia(p.fecha)>=a.charla);
   const otros=_DB.ac.acuerdos.filter(o=>o.local===a.local&&o.tipo==='pago'&&o.id!==a.id&&(o.fecha+o.creado<a.fecha+a.creado)&&(o.estado==='pendiente'||(o.estado==='cumplido'&&dia(o.cerrado_en)>=a.charla))).reduce((s,o)=>s+(o.monto||0),0);
@@ -254,7 +255,10 @@ function _dRpc(fn,p){
   if(fn==='ac_lista')return {ok:true,hoy:_dIso(0),usuario:yo,admin:true,push:S.push,config:S.config,acuerdos:S.acuerdos.map(_dJson),equipos:S.equipos};
   if(fn==='ac_config'){S.config.mensaje_propietario=p.p_mensaje;_dSave();return{ok:true};}
   if(fn==='ac_autorizar'){S.equipos=S.equipos.filter(e=>e.id!==p.p_equipo);_dSave();return{ok:true};}
-  if(fn==='ac_guardar'){const l=_DB.locales.find(x=>x.local===p.p_local);S.acuerdos.push({id:'demo-'+(++_DB.n),local:p.p_local,titular:l.nombre,tipo:p.p_tipo,hablado:p.p_hablado,charla:p.p_charla||_dIso(0),fecha:p.p_fecha,monto:p.p_monto,avisar:p.p_avisar,asunto:p.p_asunto,avisos:null,estado:'pendiente',creado:now,creado_por:yo,hist:[{cuando:now,quien:yo,accion:'creado',antes:null,nueva:p.p_fecha,texto:null}]});_dSave();return{ok:true};}
+  if(fn==='ac_guardar'){const l=_DB.locales.find(x=>x.local===p.p_local);S.acuerdos.push({id:'demo-'+(++_DB.n),local:p.p_local,titular:l.nombre,tipo:p.p_tipo,hablado:p.p_hablado,charla:p.p_charla||_dIso(0),fecha:p.p_fecha,monto:p.p_monto,avisar:p.p_avisar,asunto:p.p_asunto,compartido:!!p.p_compartir,interno:p.p_interno,avisos:null,estado:'pendiente',creado:now,creado_por:yo,hist:[{cuando:now,quien:yo,accion:'creado',antes:null,nueva:p.p_fecha,texto:null}]});_dSave();return{ok:true};}
+  if(fn==='ac_recado'){const a=S.acuerdos.find(x=>x.id===p.p_id);a.hist.push({cuando:now,quien:yo,accion:p.p_mostrar?(a.compartido?'corregido':'compartido'):'oculto',antes:null,nueva:null,texto:p.p_mostrar&&a.compartido&&a.hablado!==p.p_texto?'Antes decía: '+a.hablado:null});
+    if(p.p_mostrar){if(!a.compartido&&a.hablado!==p.p_texto)a.interno=[a.interno,a.hablado].filter(Boolean).join('\n');a.hablado=p.p_texto;a.compartido=true;}else a.compartido=false;_dSave();return{ok:true};}
+  if(fn==='ac_mi_local'){return{ok:true,hoy:_dIso(0),acuerdos:S.acuerdos.filter(a=>a.local===p.p_local&&a.compartido).map(a=>{const j=_dJson(a),h=a.hist.filter(x=>x.accion==='reprogramado').pop();return{id:a.id,tipo:a.tipo,resumen:a.hablado,charla:a.charla,fecha:a.fecha,monto:a.monto,estado:a.estado,antes:h?h.antes:null,pagado:!!(j.pago&&a.monto&&j.pago.pagado>=a.monto)};}).sort((x,y)=>(x.estado!=='pendiente')-(y.estado!=='pendiente')||(String(x.fecha||'9')<String(y.fecha||'9')?-1:1))};}
   if(fn==='ac_mover'){const a=S.acuerdos.find(x=>x.id===p.p_id),h={cuando:now,quien:yo,accion:p.p_accion,antes:null,nueva:null,texto:p.p_texto};
     if(p.p_accion==='reprogramar'){if(p.p_fecha===a.fecha)return{ok:false,error:'misma'};Object.assign(h,{accion:'reprogramado',antes:a.fecha,nueva:p.p_fecha});a.fecha=p.p_fecha;a.avisos=null;}
     else if(/^avisar_/.test(p.p_accion)){a.avisar=p.p_accion==='avisar_si';_dSave();return{ok:true};}
@@ -871,8 +875,8 @@ function reactivarIntereses(){ toast('Eso no está en la vista previa'); }
 <script>
 /* Acuerdos con los locales: lo charlado con cada propietario, la fecha acordada y su seguimiento.
    Se carga después del código de admin.html y usa sus ayudas (_sb, modal, toast, render, money, escapeHTML).
-   Los datos están cerrados: se leen y escriben solo con las funciones ac_* y un equipo habilitado (ver sql/acuerdos.sql). */
-const AC={st:'',d:null,codigo:'',vista:'pend',q:''};
+   Los datos están cerrados: se leen y escriben solo con las funciones ac_* y la llave que recibe cada equipo al entrar con usuario y PIN (ver sql/acuerdos.sql y sql/acuerdos-2-entrada.sql). */
+const AC={st:'',d:null,vista:'pend',q:''};
 const AC_VAPID='BOAGNXh39542q19k8wIvx_jETHpHlNT8eo96zKW9wqsIdIvkNanow0cpXsV3m4DNVbUS95nFP-ftSew7W_NJjG0';
 const _acK=()=>'encargado_acuerdos_'+((state.user&&state.user.id)||'');
 let _acMem={};
@@ -881,17 +885,24 @@ async function _acRpc(fn,p){
   try{ const {data,error}=await _sb.rpc(fn,Object.assign({p_token:_acTok()},p||{})); if(error)return{ok:false,error:(error.code==='PGRST202'||/could not find the function/i.test(error.message||''))?'sin_instalar':'red'}; return data||{ok:false,error:'red'}; }
   catch(e){ return{ok:false,error:'red'}; }
 }
-const _acErr={sin_instalar:'Esta sección todavía no está activada.',red:'No se pudo conectar. Probá de nuevo.',equipo:'Este equipo no está habilitado.',texto:'Escribí qué se habló.',asunto:'Completá qué le recordamos al propietario.',fecha:'Revisá la fecha acordada.',misma:'Es la misma fecha que ya tenía.',local:'Elegí el local.',cerrado:'Ese acuerdo ya está cerrado.',permiso:'Eso lo hace el administrador.',muchos:'Hay varios pedidos esperando. Pedile a Roberto que los revise.'};
+const _acErr={sin_instalar:'Esta sección todavía no está activada.',red:'No se pudo conectar. Probá de nuevo.',equipo:'Se cerró la entrada de este equipo. Recargá la página.',texto:'Escribí qué se habló.',asunto:'Completá qué le recordamos al propietario.',fecha:'Revisá la fecha acordada.',misma:'Es la misma fecha que ya tenía.',local:'Elegí el local.',cerrado:'Ese acuerdo ya está cerrado.',permiso:'Eso lo hace el administrador.'};
 const _acFalla=r=>toast(_acErr[r&&r.error]||'No se pudo guardar. Probá de nuevo.','co');
 
-async function acCargar(){
+// El equipo entra solo, con el usuario y PIN de la sesión. La base controla el PIN y devuelve una llave para este equipo.
+async function _acEntrar(){
+  const u=CONFIG.USERS[state.user.id], ua=navigator.userAgent;
+  const eq=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Celular Android':/Mac/.test(ua)?'Compu Mac':/Windows/.test(ua)?'Compu Windows':'Otro equipo';
+  const r=await _acRpc('ac_entrar',{p_token:undefined,p_usuario:state.user.id,p_pin:(u&&u.pin)||'',p_equipo:eq});
+  if(r.ok)_acTok(r.token); return r;
+}
+let _acCarga=null;
+function acCargar(){ return _acCarga||(_acCarga=_acTraer().finally(()=>{_acCarga=null;})); }
+async function _acTraer(){
   if(!state.user)return;
-  if(!_acTok()){ AC.d=null; AC.st='equipo'; return; }
-  const r=await _acRpc('ac_lista');
+  let r=_acTok()?await _acRpc('ac_lista'):{error:'equipo'};
+  if(r.error==='equipo'||r.error==='pendiente'){ _acTok(null); r=await _acEntrar(); if(r.ok)r=await _acRpc('ac_lista'); }
   if(r.ok){ AC.d=r; AC.st='ok'; }
-  else if(r.error==='pendiente'){ AC.d=null; AC.st='pendiente'; AC.codigo=r.codigo; }
-  else if(r.error==='equipo'){ _acTok(null); AC.d=null; AC.st='equipo'; }
-  else { AC.d=null; AC.st=r.error==='sin_instalar'?'no':'red'; }
+  else { AC.d=null; AC.st=r.error==='sin_instalar'?'no':r.error==='pin'||r.error==='espera'?r.error:'red'; }
 }
 
 /* ===== Fechas y estado ===== */
@@ -945,6 +956,8 @@ function acCard(a,sinLocal){
         <div class="ac-n">${sinLocal?(a.tipo==='pago'?'Pago'+(a.monto?' de '+money(a.monto):''):a.tipo==='otro'?'Acuerdo':'Anotación'):_acE(_acNom(a))}<small>${sinLocal?'':' Local '+a.local}</small></div>
         <div class="ac-w">${a.estado==='cumplido'?`✓ Cumplido el ${_acCu(a.cerrado_en)}`:a.estado==='cancelado'?`No va más, ${_acCu(a.cerrado_en)}`:a.fecha?`${_acF(a.fecha)}, <b>${_acCuando(a)}</b>${!sinLocal&&a.tipo==='pago'&&a.monto?' · '+money(a.monto):''}`:'Charla del '+_acF(a.charla)}${repro?` · reprogramado ${repro===1?'una vez':repro+' veces'}`:''}</div>
         <div class="ac-h">${_acE(a.hablado)}</div>
+        ${a.interno?`<div class="ac-h ac-int">🔒 ${_acE(a.interno)}</div>`:''}
+        <div class="ac-w ac-ve">${a.compartido?'👁 El local ve el resumen':'🔒 Solo lo ven ustedes'}</div>
         ${notas?`<div class="ac-w">+ ${notas} ${notas===1?'nota':'notas'}</div>`:''}
         ${_acPagoTxt(a)}
         ${av?`<div class="ac-w" style="margin-top:4px${av.ok?';color:#047857':''}">${av.t}</div>`:''}
@@ -958,24 +971,12 @@ function acCard(a,sinLocal){
   </div>`;
 }
 
-/* ===== Acceso de este equipo ===== */
+/* ===== Cuando no se puede entrar ===== */
 function acPuerta(){
-  if(AC.st==='equipo')return `<div class="ac-gate"><b>Habilitá este equipo</b><p>Lo hablado con los propietarios se ve solo en los celulares y compus que Roberto autoriza. Es una sola vez.</p><button onclick="acPedir()">Pedir permiso</button></div>`;
-  if(AC.st==='pendiente')return `<div class="ac-gate"><b>Tu número es <span class="ac-cod">${_acE(AC.codigo)}</span></b><p>Pasáselo a Roberto. Cuando lo autorice, tocá el botón.</p><button onclick="acRefrescar()">Ya me autorizó</button></div>`;
-  if(AC.st==='red')return `<div class="ac-gate"><b>No se pudieron traer los acuerdos</b><p>Puede ser la conexión.</p><button onclick="acRefrescar()">Probar de nuevo</button></div>`;
-  return '';
+  const t={red:['No se pudieron traer los acuerdos','Puede ser la conexión.'],pin:['No se pudo entrar a los acuerdos','El PIN de este usuario cambió. Cerrá sesión y volvé a entrar; si sigue igual, avisale a Roberto.'],espera:['No se pudo entrar a los acuerdos','Hubo muchos intentos con un PIN equivocado. Probá de nuevo en 10 minutos.']}[AC.st];
+  return t?`<div class="ac-gate"><b>${t[0]}</b><p>${t[1]}</p><button onclick="acRefrescar()">Probar de nuevo</button></div>`:'';
 }
-async function acPedir(){
-  const ua=navigator.userAgent, eq=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Celular Android':/Mac/.test(ua)?'Compu Mac':/Windows/.test(ua)?'Compu Windows':'Otro equipo';
-  const r=await _acRpc('ac_pedir',{p_token:undefined,p_usuario:state.user.id,p_equipo:eq});
-  if(!r.ok){ _acFalla(r); return; }
-  _acTok(r.token); acRefrescar();
-}
-async function acAutorizar(id,si){ const r=await _acRpc('ac_autorizar',{p_equipo:id,p_si:si}); if(!r.ok){_acFalla(r);return;} toast(si?'✓ Equipo habilitado':'Equipo quitado','ve'); cerrarModal(); acRefrescar(); }
-function _acPedidos(){
-  const p=((AC.d&&AC.d.equipos)||[]).filter(e=>e.estado==='pendiente'); if(!p.length)return '';
-  return p.map(e=>`<div class="ac-gate"><b>${_acE(e.nombre)} quiere entrar desde ${_acE(e.equipo||'otro equipo')}</b><p>Autorizalo solo si te pasó el número <span class="ac-cod" style="font-size:18px">${_acE(e.codigo)}</span></p><button onclick="acAutorizar('${e.id}',true)">Autorizar</button> <button class="ol" onclick="acAutorizar('${e.id}',false)">No</button></div>`).join('');
-}
+async function acQuitar(id){ const r=await _acRpc('ac_autorizar',{p_equipo:id,p_si:false}); if(!r.ok){_acFalla(r);return;} toast('✓ Ese equipo ya no recibe avisos','ve'); acRefrescar(); }
 async function acRefrescar(){
   await acCargar(); const $=i=>document.getElementById(i), f=$('acFicha'), c=$('acInicio'); // la ficha del local no cambia state.view: se mira lo que hay en pantalla
   if($('acPant'))_acPintar(); if(c)c.innerHTML=acInicioHTML(); if(f)f.innerHTML=acFichaHTML(Number(f.dataset.local));
@@ -988,7 +989,7 @@ function acInicioHTML(){
   if(AC.st!=='ok')return cab('')+acPuerta()+'</div>';
   const p=_acPend(), ur=p.filter(a=>_acNivel(a)!=='n'), re=p.filter(a=>_acNivel(a)==='n');
   const r=ur.filter(a=>_acNivel(a)==='r').length, cerca=re.filter(a=>a.dias<=7), muestra=ur.concat(cerca.length+ur.length>=3?cerca:re.slice(0,3-ur.length)); // vencidos, los que vencen ya y los de la semana
-  return cab('<button class="ac-add" onclick="acNuevo()">+ Anotar</button>')+_acPedidos()+
+  return cab('<button class="ac-add" onclick="acNuevo()">+ Anotar</button>')+
     (r?`<div class="ac-av">${r===1?'Un acuerdo vencido':r+' acuerdos vencidos'}</div>`:'')+
     (muestra.length?`<div class="ac-g">${muestra.map(a=>acCard(a)).join('')}</div>`:'<div class="promo-empty">No hay acuerdos pendientes. Tocá "Anotar" después de hablar con un propietario.</div>')+
     `<button class="ac-ver" onclick="rAcuerdos()">Ver todos${p.length>muestra.length?` (${p.length-muestra.length} más adelante)`:''}</button></div>`;
@@ -1020,7 +1021,7 @@ function _acPintar(){
   if(AC.st!=='ok'){ c.innerHTML=cab+(AC.st==='no'?'<div class="promo-empty">Esta sección todavía no está activada.</div>':acPuerta()); return; }
   const t=AC.d.acuerdos, g={pend:_acPend(),nota:t.filter(a=>a.estado==='pendiente'&&!a.fecha),cerr:t.filter(a=>a.estado!=='pendiente').sort((x,y)=>x.cerrado_en<y.cerrado_en?1:-1)};
   const tab=(k,l)=>`<button class="${AC.vista===k?'on':''}" onclick="AC.vista='${k}';_acPintar()">${l} <span>${g[k].length}</span></button>`;
-  c.innerHTML=cab+_acPedidos()+`<button class="btn do" style="margin:0 0 14px" onclick="acNuevo()">+ Anotar lo hablado</button>
+  c.innerHTML=cab+`<button class="btn do" style="margin:0 0 14px" onclick="acNuevo()">+ Anotar lo hablado</button>
     <div class="ac-t">${tab('pend','Con fecha')}${tab('nota','Solo anotado')}${tab('cerr','Cerrados')}</div>
     <div class="search"><input type="text" id="acQ" placeholder="Buscar local o palabra" value="${_acE(AC.q)}" oninput="AC.q=this.value;_acLista()"></div>
     <div id="acL"></div>${_acAjustes()}`;
@@ -1031,11 +1032,11 @@ function _acLista(){
   document.getElementById('acL').innerHTML=l.length?`<div class="ac-g">${l.map(a=>acCard(a)).join('')}</div>`:`<div class="promo-empty">${q?'No hay coincidencias.':'No hay nada acá.'}</div>`;
 }
 function _acAjustes(){
-  const d=AC.d, on=d.config.mensaje_propietario, hab=(d.equipos||[]).filter(e=>e.estado==='habilitado');
+  const d=AC.d, on=d.config.mensaje_propietario, hab=(d.equipos||[]).filter(e=>e.push);
   return `<div class="detail" style="margin-top:20px"><h3>🔔 Avisos</h3>
     <div class="ac-aj"><div><b>Avisarme también en este equipo</b><p>${d.config.dias_antes} días antes, a la mañana, llega una notificación con lo que se habló.</p></div>${d.push?'<span class="ac-si">Activado</span>':'<button onclick="acPush()">Activar</button>'}</div>
-    ${d.admin?`<div class="ac-aj"><div><b>Avisarle al propietario</b><p>Un día antes y el mismo día, a la mañana, le llega un recordatorio por Mi Local. No incluye lo que ustedes anotaron.</p></div><button class="ac-sw ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="Avisarle al propietario" onclick="acConfig(${!on})"><i></i></button></div>
-    <div class="ac-aj" style="display:block"><b>Equipos habilitados</b>${hab.map(e=>`<div class="ac-eq"><span>${_acE(e.nombre)}, ${_acE(e.equipo||'equipo')}${e.este?' (este)':''}${e.push?' 🔔':''}</span>${e.este?'':`<button onclick="acAutorizar('${e.id}',false)">Quitar</button>`}</div>`).join('')}</div>`:''}
+    ${d.admin?`<div class="ac-aj"><div><b>Avisarle al propietario</b><p>Un día antes y el mismo día, a la mañana, le llega un recordatorio por Mi Local. No incluye lo que anotan solo para ustedes.</p></div><button class="ac-sw ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="Avisarle al propietario" onclick="acConfig(${!on})"><i></i></button></div>
+    ${hab.length?`<div class="ac-aj" style="display:block"><b>Equipos que reciben avisos</b>${hab.map(e=>`<div class="ac-eq"><span>${_acE(e.nombre)}, ${_acE(e.equipo||'equipo')}${e.este?' (este)':''}</span>${e.este?'':`<button onclick="acQuitar('${e.id}')">Quitar</button>`}</div>`).join('')}</div>`:''}`:''}
   </div>`;
 }
 async function acConfig(v){ const r=await _acRpc('ac_config',{p_mensaje:v}); if(!r.ok){_acFalla(r);return;} acRefrescar(); }
@@ -1054,26 +1055,31 @@ async function acPush(){
 let _acN=null;
 async function acNuevo(num){
   if(!state.data.alquileres.length)await cargarDatosBase();
-  _acN={tipo:'pago',mando:false};
+  _acN={tipo:'pago',co:true};
   const ls=state.data.alquileres.filter(a=>a.NOMBRE).slice().sort((a,b)=>a.LOCAL-b.LOCAL);
   modal(`<h3>🤝 Anotar lo hablado</h3><div class="ac-m">
     <label for="acLoc">Local</label>
     <select id="acLoc"><option value="">Elegí el local</option>${ls.map(l=>`<option value="${l.LOCAL}" ${Number(num)===Number(l.LOCAL)?'selected':''}>${l.LOCAL} · ${_acE(String(l.NOMBRE).replace(/^\d+\s*-\s*/,''))}</option>`).join('')}</select>
-    <label for="acHab">¿Qué se habló?</label>
-    <textarea id="acHab" rows="3" maxlength="2000" placeholder="Ej: tuvo un mes flojo, paga la mitad ahora y el resto con el aguinaldo"></textarea>
     <label>¿En qué quedaron?</label>
     <div class="ac-seg" id="acTipo">${[['pago','Va a pagar'],['otro','Otra cosa'],['nota','Solo anotar']].map(x=>`<button type="button" data-t="${x[0]}" class="${x[0]==='pago'?'on':''}" onclick="_acTipo('${x[0]}')">${x[1]}</button>`).join('')}</div>
+    <label for="acHab">Resumen de lo que se habló</label>
+    <textarea id="acHab" rows="3" maxlength="2000" placeholder="Ej: paga la mitad ahora y el resto el 10 de enero"></textarea>
+    <div class="ac-ver2 on" id="acCo"><div><b id="acCoT"></b><p id="acCoP"></p></div><button type="button" class="ac-sw on" id="acCoS" role="switch" aria-checked="true" aria-label="Que el local vea el resumen" onclick="_acCoT(!_acN.co,1)"><i></i></button></div>
+    <div id="acInC"><label for="acIn">🔒 Solo para ustedes <span>(opcional, el local nunca lo ve)</span></label><textarea id="acIn" class="ac-pri" rows="2" maxlength="2000" placeholder="Ej: ya se atrasó dos veces, hay que seguirlo de cerca"></textarea></div>
     <div id="acCajaF"><label for="acFe">¿Para cuándo?</label>
       <div class="ac-q">${_acRap().map(x=>`<button type="button" onclick="_acPon('acFe','${x[1]}')">${x[0]}</button>`).join('')}</div>
       <input type="date" id="acFe" min="${_acHoy()}" onchange="_acVista()">
     </div>
     <div id="acCajaM"><label for="acMo">Monto <span>(si lo dijo)</span></label><input type="number" id="acMo" inputmode="numeric" min="0" placeholder="$" oninput="_acVista()"></div>
     <div id="acCajaA"><div class="ac-aj" style="border:0;padding:4px 0 8px"><b style="font-size:14px">Avisarle al propietario</b><button type="button" class="ac-sw on" id="acAv" role="switch" aria-checked="true" aria-label="Avisarle al propietario" onclick="_acAvT()"><i></i></button></div>
-      <div id="acAvD"><div id="acAsC"><label for="acAs">Qué le recordamos</label><input type="text" id="acAs" maxlength="140" placeholder="Ej: dejar libre el pasillo" oninput="_acVista()"></div><div class="ac-bur"><small>Le llega un día antes y el mismo día, sin lo que anotaste arriba:</small><span id="acMv"></span></div></div></div>
+      <div id="acAvD"><div id="acAsC"><label for="acAs">Qué le recordamos</label><input type="text" id="acAs" maxlength="140" placeholder="Ej: dejar libre el pasillo" oninput="_acVista()"></div><div class="ac-bur"><small>Le llega un día antes y el mismo día, en una notificación:</small><span id="acMv"></span></div></div></div>
     <details class="ac-d" style="margin:0"><summary>La charla fue hoy. Cambiar el día</summary><input type="date" id="acCh" aria-label="Día de la charla" value="${_acHoy()}" max="${_acHoy()}"></details>
     <button class="btn do" id="acOk" onclick="acGuardar()">Guardar</button></div>`);
-  _acN.avisar=true; _acVista();
+  _acN.avisar=true; _acCoT(true); _acVista();
 }
+// Si el local ve o no el resumen. "Solo anotar" arranca en no, salvo que ya lo hayan elegido a mano.
+function _acCoT(v,mano){ const g=id=>document.getElementById(id); _acN.co=v; if(mano)_acN.coM=1; g('acCo').classList.toggle('on',v); g('acCoS').classList.toggle('on',v); g('acCoS').setAttribute('aria-checked',v);
+  g('acCoT').textContent=v?'👁 El local va a leer este resumen':'🔒 El local no lo va a ver'; g('acCoP').textContent=v?'Le queda en Mi Local, con la fecha y el monto.':'Queda solo para ustedes.'; g('acInC').style.display=v||g('acIn').value.trim()?'':'none'; }
 function _acAvT(){ _acN.avisar=!_acN.avisar; const b=document.getElementById('acAv'); b.classList.toggle('on',_acN.avisar); b.setAttribute('aria-checked',_acN.avisar); document.getElementById('acAvD').style.display=_acN.avisar?'':'none'; }
 // Muestra el mismo texto que arma la base (_ac_mensaje en sql/acuerdos.sql)
 function _acTexto(fecha,monto,asunto){ return `Hola, te escribimos de la administración de la Feria del Litoral. Te recordamos lo que acordamos para mañana, ${_acFL(fecha)}: ${asunto||(monto?'el pago de $'+Math.round(monto).toLocaleString('es-AR'):'el pago pendiente')}. Cualquier cosa, avisanos. ¡Gracias!`; }
@@ -1088,14 +1094,14 @@ function _acRap(){
   const fin=new Date(h.getFullYear(),h.getMonth()+1,0); if(_acIso(fin)>_acHoy())r.push(['Fin de mes',_acIso(fin)]); return r;
 }
 function _acPon(id,v){ document.getElementById(id).value=v; if(id==='acFe')_acVista(); }
-function _acTipo(t){ _acN.tipo=t; document.querySelectorAll('#acTipo button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); document.getElementById('acCajaF').style.display=t==='nota'?'none':''; document.getElementById('acCajaM').style.display=t==='pago'?'':'none'; document.getElementById('acCajaA').style.display=t==='nota'?'none':''; _acVista(); }
+function _acTipo(t){ _acN.tipo=t; document.querySelectorAll('#acTipo button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); document.getElementById('acCajaF').style.display=t==='nota'?'none':''; document.getElementById('acCajaM').style.display=t==='pago'?'':'none'; document.getElementById('acCajaA').style.display=t==='nota'?'none':''; if(!_acN.coM)_acCoT(t!=='nota'); _acVista(); }
 async function acGuardar(){
   const g=id=>document.getElementById(id).value, b=document.getElementById('acOk'); if(b.disabled)return;
   const loc=parseInt(g('acLoc')), hab=g('acHab').trim(), t=_acN.tipo, fe=t==='nota'?null:(g('acFe')||null), mo=t==='pago'?(Number(g('acMo'))||null):null;
   if(!loc){toast('Elegí el local','co');return;} if(!hab){toast('Escribí qué se habló','co');return;} if(t!=='nota'&&!fe){toast('Falta la fecha acordada','co');return;}
   const as=g('acAs').trim(), avi=t!=='nota'&&_acN.avisar; if(avi&&t==='otro'&&!as){toast('Completá qué le recordamos','co');return;}
   b.disabled=true; b.textContent='Guardando...';
-  const r=await _acRpc('ac_guardar',{p_local:loc,p_tipo:t,p_hablado:hab,p_fecha:fe,p_monto:mo,p_charla:g('acCh')||null,p_avisar:avi,p_asunto:avi&&t==='otro'?as:null});
+  const r=await _acRpc('ac_guardar',{p_local:loc,p_tipo:t,p_hablado:hab,p_fecha:fe,p_monto:mo,p_charla:g('acCh')||null,p_avisar:avi,p_asunto:avi&&t==='otro'?as:null,p_compartir:_acN.co,p_interno:g('acIn').trim()||null});
   b.disabled=false; b.textContent='Guardar';
   if(!r.ok){_acFalla(r);return;}
   cerrarModal(); toast(fe?'✓ Anotado para el '+_acF(fe):'✓ Anotado','ve'); acRefrescar();
@@ -1111,26 +1117,36 @@ function acCumplir(id){
 }
 function acRepro(id){
   const a=_acDe(id);
-  modal(`<h3>Reprogramar</h3><div class="ac-m"><p class="ac-p">${_acE(_acNom(a))}, estaba para el ${_acFL(a.fecha)}. Lo anterior queda en el historial.</p>
+  modal(`<h3>Reprogramar</h3><div class="ac-m"><p class="ac-p">${_acE(_acNom(a))}, estaba para el ${_acFL(a.fecha)}. Lo anterior queda en el historial.${a.compartido?' El local va a ver la fecha nueva.':''}</p>
     <label for="acRF">Nueva fecha</label><div class="ac-q">${_acRap().map(x=>`<button type="button" onclick="_acPon('acRF','${x[1]}')">${x[0]}</button>`).join('')}</div><input type="date" id="acRF" min="${_acHoy()}">
-    <label for="acRT">¿Qué dijo? <span>(opcional)</span></label><textarea id="acRT" rows="2" maxlength="1000"></textarea>
+    <label for="acRT">🔒 ¿Qué dijo? <span>(opcional, solo para ustedes)</span></label><textarea id="acRT" rows="2" maxlength="1000"></textarea>
     <button class="btn do" onclick="acReproOk('${id}')">Guardar la nueva fecha</button></div>`);
 }
 function acReproOk(id){ const f=document.getElementById('acRF').value; if(!f){toast('Elegí la nueva fecha','co');return;} _acMover(id,'reprogramar',f,document.getElementById('acRT').value,'✓ Quedó para el '+_acF(f)); }
 function acVer(id){
-  const a=_acDe(id), v={creado:h=>'Anotado'+(h.nueva?' para el '+_acF(h.nueva):''),reprogramado:h=>`Pasó del ${_acF(h.antes)} al ${_acF(h.nueva)}`,cumplido:()=>'Marcado como cumplido',cancelado:()=>'No va más',reabierto:()=>'Se volvió a abrir',nota:()=>'Nota',mensaje:()=>'Se abrió el WhatsApp para recordarle',aviso:()=>'Se avisó a la administración',aviso_prop:h=>Number(h.texto)>0?'Se le avisó al propietario por Mi Local':'No le llegó el aviso al propietario'};
+  const a=_acDe(id), v={creado:h=>'Anotado'+(h.nueva?' para el '+_acF(h.nueva):''),reprogramado:h=>`Pasó del ${_acF(h.antes)} al ${_acF(h.nueva)}`,cumplido:()=>'Marcado como cumplido',cancelado:()=>'No va más',reabierto:()=>'Se volvió a abrir',nota:()=>'Nota',mensaje:()=>'Se abrió el WhatsApp para recordarle',aviso:()=>'Se avisó a la administración',compartido:()=>'Se le mostró el resumen al local',oculto:()=>'Se dejó de mostrar al local',corregido:()=>'Se corrigió el resumen',aviso_prop:h=>Number(h.texto)>0?'Se le avisó al propietario por Mi Local':'No le llegó el aviso al propietario'};
   const pend=a.estado==='pendiente';
   modal(`<h3 style="margin-right:36px">${_acE(_acNom(a))} <small style="font-weight:400;color:#64748b">Local ${a.local}</small></h3><div class="ac-m">
     ${a.fecha?`<p class="ac-p"><b>${_acFL(a.fecha)}</b>${pend?', '+_acCuando(a):''}${a.monto?' · '+money(a.monto):''}</p>`:''}
-    <div class="ac-txt">${_acE(a.hablado)}</div>${_acPagoTxt(a)}
+    ${a.compartido?`<div class="ac-txt ac-loc"><small>👁 El local ve esto en Mi Local</small>${_acE(a.hablado)}</div><div class="ac-lk"><button onclick="acRecado('${id}')">Corregir</button><button onclick="acOcultar('${id}')">Dejar de mostrarlo</button></div>${a.interno?`<div class="ac-txt ac-pri"><small>🔒 Solo para ustedes</small>${_acE(a.interno)}</div>`:''}`
+      :`<div class="ac-txt ac-pri"><small>🔒 Solo lo ven ustedes</small>${_acE([a.interno,a.hablado].filter(Boolean).join('\n'))}</div><div class="ac-lk"><button onclick="acRecado('${id}')">Mostrarle un resumen al local</button></div>`}${_acPagoTxt(a)}
     ${pend&&a.mensaje&&_acAv(a)?`<div class="ac-aj" style="border:0;padding:12px 0 6px"><div><b>Avisarle al propietario</b><p>${_acAv(a).t}</p></div><button class="ac-sw ${a.avisar?'on':''}" role="switch" aria-checked="${a.avisar}" aria-label="Avisarle al propietario" onclick="acAvisar('${id}',${!a.avisar})"><i></i></button></div>${a.avisar?`<div class="ac-bur"><small>${a.dias>1?'Lo que le llega un día antes y el mismo día:':'El mensaje:'}</small><span>${_acE(a.dias>1?a.mensaje.replace('acordamos para el ','acordamos para mañana, '):a.mensaje)}</span></div>`:''}`:''}
     <label>Historial</label><ol class="ac-hi">${a.hist.map(h=>`<li><b>${(v[h.accion]||(()=>h.accion))(h)}</b><span>${_acCu(h.cuando)}, ${_acE(h.quien)}</span>${h.texto&&!/^aviso/.test(h.accion)?`<p>${_acE(h.texto)}</p>`:''}</li>`).join('')}</ol>
-    <label for="acNt">Agregar una nota</label><textarea id="acNt" rows="2" maxlength="1000" placeholder="Ej: llamó y dijo que viene el sábado"></textarea>
+    <label for="acNt">🔒 Agregar una nota <span>(solo para ustedes)</span></label><textarea id="acNt" rows="2" maxlength="1000" placeholder="Ej: llamó y dijo que viene el sábado"></textarea>
     <button class="btn do" style="margin-top:0" onclick="acNota('${id}')">Agregar nota</button>
     <div class="ac-x" style="padding:12px 0 0;border:0">${pend&&a.fecha?`<button class="s" onclick="acCumplir('${id}')">✓ Cumplido</button><button onclick="acRepro('${id}')">Reprogramar</button>`:''}${pend?`<button onclick="_acMover('${id}','cancelado',null,null,'Archivado en Cerrados')">No va más</button>`:`<button onclick="_acMover('${id}','reabrir',null,null,'✓ Abierto de nuevo')">Volver a abrir</button>`}${pend&&a.mensaje?`<button class="w" onclick="acMensaje('${id}')">WhatsApp</button>`:''}<button onclick="cerrarModal();verLocal(${a.local})">Ver el local</button></div></div>`);
 }
 function acNota(id){ const t=document.getElementById('acNt').value.trim(); if(!t){toast('Escribí la nota','co');return;} _acMover(id,'nota',null,t,'✓ Nota agregada'); }
 
+function acRecado(id){
+  const a=_acDe(id), c=a.compartido;
+  modal(`<h3 style="margin-right:36px">${c?'Corregir el resumen':'Mostrarle un resumen al local'}</h3><div class="ac-m"><p class="ac-p">${c?'El local ve el texto nuevo. El anterior queda en el historial de ustedes.':'Lo que habían anotado era solo para ustedes. Escribí acá lo que puede leer '+_acE(_acNom(a))+'; lo de ustedes queda guardado aparte.'}</p>
+    ${c?'':`<div class="ac-txt ac-pri" style="margin-bottom:10px"><small>🔒 Lo que anotaron ustedes</small>${_acE(a.hablado)}</div>`}
+    <label for="acRe">👁 Lo que va a leer el local</label><textarea id="acRe" rows="4" maxlength="2000">${c?_acE(a.hablado):''}</textarea>
+    <button class="btn do" onclick="acRecadoOk('${id}')">${c?'Guardar':'Mostrárselo'}</button></div>`);
+}
+async function acRecadoOk(id){ const t=document.getElementById('acRe').value.trim(); if(!t){toast('Escribí el resumen','co');return;} const r=await _acRpc('ac_recado',{p_id:id,p_mostrar:true,p_texto:t}); if(!r.ok){_acFalla(r);return;} toast('✓ El local ya lo ve en Mi Local','ve'); cerrarModal(); acRefrescar(); }
+async function acOcultar(id){ const r=await _acRpc('ac_recado',{p_id:id,p_mostrar:false,p_texto:null}); if(!r.ok){_acFalla(r);return;} toast('✓ El local ya no lo ve','ve'); cerrarModal(); acRefrescar(); }
 async function acAvisar(id,si){ const r=await _acRpc('ac_mover',{p_id:id,p_accion:si?'avisar_si':'avisar_no',p_fecha:null,p_texto:null}); if(!r.ok){_acFalla(r);return;} await acRefrescar(); acVer(id); }
 
 /* ===== WhatsApp a mano, para el que no tiene los avisos de Mi Local ===== */
@@ -1144,6 +1160,10 @@ function acMensajeOk(id){ const a=_acDe(id), f=state.data.alquileres.find(x=>Num
 (function(){ const s=document.createElement('style'); s.textContent=`
 .ac-add{background:var(--az);color:#fff;border:0;border-radius:10px;padding:10px 14px;font:700 13px 'DM Sans',sans-serif;cursor:pointer}
 .ac-g{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-items:start}@media(min-width:900px){.ac-g{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}
+.ac-int{color:#6b4e0f;background:#fdf6e3;border-radius:8px;padding:6px 9px;font-size:13px}.ac-ve{margin-top:6px}
+.ac-ver2{display:flex;gap:12px;align-items:center;justify-content:space-between;border-radius:12px;padding:10px 12px;margin:-2px 0 10px;background:#f1f5f9;color:#334155}.ac-ver2.on{background:#e3eefc;color:#143a6b}.ac-ver2 b{font-size:14px}.ac-ver2 p{font-size:12.5px;line-height:1.4;margin-top:1px}
+.ac-txt small{display:block;font-size:12px;font-weight:700;margin-bottom:3px}.ac-txt.ac-loc{background:#e3eefc}.ac-txt.ac-loc small{color:#143a6b}.ac-txt.ac-pri,.modal .ac-m textarea.ac-pri{background:#fdf6e3}.ac-txt.ac-pri small{color:#6b4e0f}
+.ac-lk{display:flex;flex-wrap:wrap;gap:4px 16px;margin:2px 0 8px}.ac-lk button{background:none;border:0;min-height:38px;padding:0 2px;color:var(--az);font:600 13px 'DM Sans',sans-serif;text-decoration:underline;cursor:pointer}
 .ac-c{--b:#e2e8f0;--f:#f1f5f9;--t:#334155;background:#fff;border:1px solid var(--b);border-radius:14px;overflow:hidden;margin-bottom:0}
 .ac-c.r{--b:#f5a3a3;--f:#fee2e2;--t:#991b1b}.ac-c.a{--b:#efc55a;--f:#fef3c7;--t:#854d0e}.ac-c.v{--b:#86d3b0;--f:#d1fae5;--t:#065f46}.ac-c.cumplido,.ac-c.cancelado{opacity:.8}
 .ac-top{display:flex;gap:12px;padding:12px;cursor:pointer}.ac-f{flex:0 0 52px;height:56px;border-radius:10px;background:var(--f);color:var(--t);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
@@ -1157,8 +1177,7 @@ function acMensajeOk(id){ const a=_acDe(id), f=state.data.alquileres.find(x=>Num
 .ac-bur{background:#e7f6ec;border-radius:12px;padding:11px 13px;font-size:14px;line-height:1.45;color:#0f172a;margin-bottom:10px;overflow-wrap:anywhere}.ac-bur small{display:block;color:#3f6b50;font-size:12.5px;margin-bottom:3px}
 .ac-av{font-size:13px;font-weight:700;color:#991b1b;margin:0 0 8px}.ac-ver{width:100%;margin-top:10px;min-height:42px;background:none;border:0;color:var(--az);font:600 13px 'DM Sans',sans-serif;text-decoration:underline;cursor:pointer}
 .ac-gate{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin-bottom:10px;font-size:15px}.ac-gate p{font-size:13.5px;color:#526075;line-height:1.45;margin:4px 0 12px}
-.ac-gate button{background:var(--do);color:var(--az);border:0;border-radius:10px;min-height:42px;padding:0 16px;font:700 14px 'DM Sans',sans-serif;cursor:pointer}.ac-gate button.ol{background:#fff;border:1px solid #cbd5e1}
-.ac-cod{font:700 24px 'JetBrains Mono',monospace;letter-spacing:2px}
+.ac-gate button{background:var(--do);color:var(--az);border:0;border-radius:10px;min-height:42px;padding:0 16px;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
 .ac-chip{display:inline-block;font-size:12px;font-weight:600;border-radius:8px;padding:4px 9px;background:#f1f5f9;color:#334155}.ac-chip.r{background:#fee2e2;color:#991b1b}.ac-chip.a{background:#fef3c7;color:#854d0e}.ac-chip.v{background:#d1fae5;color:#065f46}
 .ac-t{display:flex;gap:6px;margin-bottom:12px}.ac-t button{flex:1;min-height:44px;border:1px solid #cbd5e1;background:#fff;border-radius:10px;font:600 13px 'DM Sans',sans-serif;color:#334155;cursor:pointer;padding:0 4px}.ac-t button.on{background:var(--az);color:#fff;border-color:var(--az)}.ac-t span{opacity:.7}
 .ac-m label{display:block;font-size:13px;font-weight:700;color:#334155;margin:6px 0 5px}.ac-m label span{font-weight:400;color:#64748b}.modal .ac-m input,.modal .ac-m select,.modal .ac-m textarea{font-size:16px;padding:12px;background:#fff;color:#0f172a}.ac-m textarea{resize:vertical}
@@ -1172,6 +1191,32 @@ function acMensajeOk(id){ const a=_acDe(id), f=state.data.alquileres.find(x=>Num
 .ac-eq{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;font-size:13.5px}.ac-d{margin-top:10px;font-size:14px}.ac-d summary{cursor:pointer;padding:8px 0;font-weight:600;color:#334155}.ac-d .ac-c{margin-bottom:10px}
 `; document.head.appendChild(s); })();
 
+/* Mi Local: lo que el local acordó con la administración. Los datos salen de ac_mi_local (sql/acuerdos-3-recado.sql),
+   que controla número y clave y devuelve solo lo que la administración eligió mostrarle a ese local. */
+function acMLHtml(d, vistos, wa){
+  const L=(d&&d.acuerdos)||[]; if(!L.length)return '';
+  const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const P=iso=>{const p=String(iso).split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);}, dif=iso=>Math.round((P(iso)-P(d.hoy))/864e5);
+  const corta=iso=>{const x=P(iso);return ['dom','lun','mar','mié','jue','vie','sáb'][x.getDay()]+' '+x.getDate()+'/'+(x.getMonth()+1);};
+  const larga=iso=>{const x=P(iso);return ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][x.getDay()]+' '+x.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][x.getMonth()];};
+  const card=a=>{
+    const n=a.fecha?dif(a.fecha):null, pend=a.estado==='pendiente';
+    const tit=a.tipo==='pago'?(a.monto?'Pago de $'+Math.round(a.monto).toLocaleString('es-AR'):'Pago'):a.tipo==='otro'?'Lo que acordamos':'Lo que hablamos';
+    const cuando=a.fecha?'Para el '+larga(a.fecha)+(pend&&n>=0&&!a.pagado?(n===0?', es hoy':n===1?', es mañana':', faltan '+n+' días'):''):'';
+    const est=a.estado==='cumplido'?['ok','✓ Cumplido']:a.estado==='cancelado'?['no','Quedó sin efecto']:a.pagado?['ok','✓ Ya figura tu pago']:!a.fecha?null:n<0?['ve','Pasó la fecha']:['pe','Pendiente'];
+    return `<div class="mla-c${pend?'':' cer'}"><div class="mla-h"><b>${tit}</b>${est?`<span class="mla-e ${est[0]}">${est[1]}</span>`:''}${pend&&vistos&&!vistos[a.id]?'<span class="mla-n">Nuevo</span>':''}</div>
+      ${cuando?`<div class="mla-f">${cuando}</div>`:''}${pend&&a.antes&&a.antes!==a.fecha?`<div class="mla-s">Cambió la fecha: antes era el ${corta(a.antes)}</div>`:''}
+      <p>${E(a.resumen)}</p><div class="mla-s">Lo hablamos el ${corta(a.charla)}</div></div>`;
+  };
+  const p=L.filter(a=>a.estado==='pendiente'), c=L.filter(a=>a.estado!=='pendiente');
+  return `<style>.mla-c{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 16px;margin-bottom:10px}.mla-c.cer{background:#f8fafc}.mla-h{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.mla-h b{font-size:16px;font-weight:800;color:#0a1628;flex:1 1 auto}
+.mla-e,.mla-n{font-size:12px;font-weight:700;border-radius:8px;padding:3px 9px}.mla-e.pe{background:#fef3c7;color:#854d0e}.mla-e.ok{background:#dcfce7;color:#166534}.mla-e.ve{background:#fee2e2;color:#991b1b}.mla-e.no{background:#e2e8f0;color:#475569}.mla-n{background:#1f3a6b;color:#fff}
+.mla-f{font-size:14px;font-weight:600;color:#1f3a6b;margin-top:4px}.mla-c p{font-size:15px;line-height:1.5;color:#0f172a;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.mla-s{font-size:12.5px;color:#64748b}
+.mla-d summary{cursor:pointer;font-size:14px;font-weight:700;color:#1f3a6b;padding:8px 8px 12px}.mla-w{display:block;font-size:13px;color:#475569;margin:0 8px;line-height:1.45}.mla-w a{color:#1f3a6b;font-weight:700}</style>
+    <div class="sec"><div class="sec-t">Lo que hablamos con vos</div>${p.map(card).join('')}${c.length?`<details class="mla-d"${p.length?'':' open'}><summary>Anteriores (${c.length})</summary>${c.map(card).join('')}</details>`:''}
+    <div class="mla-w">¿Algo no es como lo hablamos? ${wa?`<a href="${E(wa)}" target="_blank" rel="noopener">Escribile a la administración</a>`:'Avisale a la administración'}.</div></div>`;
+}
+
 </script>
 <script>
 /* Cambios solo de la vista previa */
@@ -1182,12 +1227,21 @@ logout=function(){ toast('Es una vista previa: no hace falta entrar ni salir.');
 modPushLocal=notiL=modMensajeLibre=function(){ toast('En la vista previa no se manda nada.'); };
 cargarContratoEnFicha=function(n){ const c=document.getElementById('contratoFicha_'+n); if(c)c.innerHTML='<h3>📄 Contrato</h3><div class="promo-empty">Sin contrato en la vista previa</div>'; };
 MENU_PC[0].items=MENU_PC[0].items.filter(i=>['inicio','locales','acuerdos','cobranzas'].includes(i.id)); NAV_MOBILE.splice(2,1);
-function demoReset(){ _DB=_dNuevo(); _dSave(); AC.vista='pend'; AC.q=''; state.data.alquileres=[]; rInicio(); toast('Listo, volvió a empezar'); }
-function demoAviso(){
-  const a=_acPend().filter(x=>x.avisable&&x.dias>=0)[0], g=(h,t,b,q)=>`<div style="background:#fff;border-radius:14px;padding:12px 14px"><div style="font-size:12.5px;color:#526075">${h}</div><div style="font-weight:700;font-size:14.5px;margin:3px 0">${_acE(t)}</div><div style="font-size:14px;line-height:1.45;color:#334155">${_acE(b)}</div></div>`;
-  if(!a){ toast('No hay ningún acuerdo próximo para mostrar'); return; }
-  const base=a.mensaje.replace(/acordamos para (hoy, |mañana, |el )/,'acordamos para § ');
-  modal(`<h3 style="margin-right:36px">Lo que le llega a ${_acE(_acNom(a))}</h3><p class="ac-p">Lo que ustedes anotaron de la charla no se lo mandamos.</p><div style="background:#33415c;border-radius:18px;padding:14px;display:grid;gap:10px">${g('Mi Local · un día antes, a la mañana','Feria del Litoral',base.replace('§ ','mañana, '))}${g('Mi Local · el mismo día, a la mañana','Feria del Litoral',base.replace('§ ','hoy, '))}</div>`);
+function demoReset(){ _DB=_dNuevo(); _dSave(); AC.vista='pend'; AC.q=''; state.data.alquileres=[]; demoLado('nos'); rInicio(); toast('Listo, volvió a empezar'); }
+let _dLoc=115;
+function demoLado(l){
+  const loc=l==='local'; document.getElementById('app').style.display=loc?'none':''; document.getElementById('dLocal').style.display=loc?'':'none';
+  document.querySelectorAll('.demo [data-l]').forEach(b=>{b.classList.toggle('on',b.dataset.l===l);b.setAttribute('aria-pressed',b.dataset.l===l);});
+  if(loc)demoMiLocal(); else if(state.view!=='acuerdos')rInicio(); window.scrollTo(0,0);
 }
+function demoMiLocal(){
+  const l=_DB.locales.find(x=>x.local===_dLoc), nom=l.nombre.replace(/^\d+\s*-\s*/,''), d=_dRpc('ac_mi_local',{p_local:_dLoc}), a=_acProx(_dLoc);
+  document.getElementById('dLocal').innerHTML=`<label class="dl-s" for="dSel">Ver como <select id="dSel" onchange="_dLoc=Number(this.value);demoMiLocal()">${_DB.locales.map(x=>`<option value="${x.local}" ${x.local===_dLoc?'selected':''}>${_acE(x.nombre.replace(' - ',' · '))}</option>`).join('')}</select></label>
+  <div class="dl-t"><div class="dl-m"><div class="dl-c"><b>LOCAL ${_dLoc}</b><span>${_acE(nom)}</span></div>
+    <div class="dl-b"><h2>Todo tu local, en un solo lugar.</h2><p>Tus ventas, tu tienda y tu cuenta con la Feria del Litoral.</p></div>
+    ${acMLHtml(d,{},'')||'<div class="dl-v">Este local no tiene nada para ver: ustedes todavía no le mostraron ningún resumen.</div>'}</div>
+  <div class="dl-n"><b>La notificación</b>${a?`<p>Le llega un día antes y el mismo día, a la mañana.</p><div class="dl-p"><small>Mi Local</small><b>Feria del Litoral</b>${_acE(a.mensaje.replace(/acordamos para (hoy, |mañana, |el )/,'acordamos para mañana, '))}</div>`:'<p>No hay ningún aviso por salir para este local.</p>'}</div></div>`;
+}
+const _acProx=n=>_DB.ac.acuerdos.filter(a=>a.local===n).map(_dJson).filter(a=>a.avisable&&a.dias>=0&&a.mensaje).sort((x,y)=>x.dias-y.dias)[0];
 state.user={id:'roberto',name:'Roberto',role:'Admin',ini:'R'}; rInicio();
 </script></body></html>
