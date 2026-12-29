@@ -81,6 +81,8 @@ function acCard(a,sinLocal){
         <div class="ac-n">${sinLocal?(a.tipo==='pago'?'Pago'+(a.monto?' de '+money(a.monto):''):a.tipo==='otro'?'Acuerdo':'Anotación'):_acE(_acNom(a))}<small>${sinLocal?'':' Local '+a.local}</small></div>
         <div class="ac-w">${a.estado==='cumplido'?`✓ Cumplido el ${_acCu(a.cerrado_en)}`:a.estado==='cancelado'?`No va más, ${_acCu(a.cerrado_en)}`:a.fecha?`${_acF(a.fecha)}, <b>${_acCuando(a)}</b>${!sinLocal&&a.tipo==='pago'&&a.monto?' · '+money(a.monto):''}`:'Charla del '+_acF(a.charla)}${repro?` · reprogramado ${repro===1?'una vez':repro+' veces'}`:''}</div>
         <div class="ac-h">${_acE(a.hablado)}</div>
+        ${a.interno?`<div class="ac-h ac-int">🔒 ${_acE(a.interno)}</div>`:''}
+        <div class="ac-w ac-ve">${a.compartido?'👁 El local ve el resumen':'🔒 Solo lo ven ustedes'}</div>
         ${notas?`<div class="ac-w">+ ${notas} ${notas===1?'nota':'notas'}</div>`:''}
         ${_acPagoTxt(a)}
         ${av?`<div class="ac-w" style="margin-top:4px${av.ok?';color:#047857':''}">${av.t}</div>`:''}
@@ -158,7 +160,7 @@ function _acAjustes(){
   const d=AC.d, on=d.config.mensaje_propietario, hab=(d.equipos||[]).filter(e=>e.push);
   return `<div class="detail" style="margin-top:20px"><h3>🔔 Avisos</h3>
     <div class="ac-aj"><div><b>Avisarme también en este equipo</b><p>${d.config.dias_antes} días antes, a la mañana, llega una notificación con lo que se habló.</p></div>${d.push?'<span class="ac-si">Activado</span>':'<button onclick="acPush()">Activar</button>'}</div>
-    ${d.admin?`<div class="ac-aj"><div><b>Avisarle al propietario</b><p>Un día antes y el mismo día, a la mañana, le llega un recordatorio por Mi Local. No incluye lo que ustedes anotaron.</p></div><button class="ac-sw ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="Avisarle al propietario" onclick="acConfig(${!on})"><i></i></button></div>
+    ${d.admin?`<div class="ac-aj"><div><b>Avisarle al propietario</b><p>Un día antes y el mismo día, a la mañana, le llega un recordatorio por Mi Local. No incluye lo que anotan solo para ustedes.</p></div><button class="ac-sw ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="Avisarle al propietario" onclick="acConfig(${!on})"><i></i></button></div>
     ${hab.length?`<div class="ac-aj" style="display:block"><b>Equipos que reciben avisos</b>${hab.map(e=>`<div class="ac-eq"><span>${_acE(e.nombre)}, ${_acE(e.equipo||'equipo')}${e.este?' (este)':''}</span>${e.este?'':`<button onclick="acQuitar('${e.id}')">Quitar</button>`}</div>`).join('')}</div>`:''}`:''}
   </div>`;
 }
@@ -178,26 +180,31 @@ async function acPush(){
 let _acN=null;
 async function acNuevo(num){
   if(!state.data.alquileres.length)await cargarDatosBase();
-  _acN={tipo:'pago',mando:false};
+  _acN={tipo:'pago',co:true};
   const ls=state.data.alquileres.filter(a=>a.NOMBRE).slice().sort((a,b)=>a.LOCAL-b.LOCAL);
   modal(`<h3>🤝 Anotar lo hablado</h3><div class="ac-m">
     <label for="acLoc">Local</label>
     <select id="acLoc"><option value="">Elegí el local</option>${ls.map(l=>`<option value="${l.LOCAL}" ${Number(num)===Number(l.LOCAL)?'selected':''}>${l.LOCAL} · ${_acE(String(l.NOMBRE).replace(/^\d+\s*-\s*/,''))}</option>`).join('')}</select>
-    <label for="acHab">¿Qué se habló?</label>
-    <textarea id="acHab" rows="3" maxlength="2000" placeholder="Ej: tuvo un mes flojo, paga la mitad ahora y el resto con el aguinaldo"></textarea>
     <label>¿En qué quedaron?</label>
     <div class="ac-seg" id="acTipo">${[['pago','Va a pagar'],['otro','Otra cosa'],['nota','Solo anotar']].map(x=>`<button type="button" data-t="${x[0]}" class="${x[0]==='pago'?'on':''}" onclick="_acTipo('${x[0]}')">${x[1]}</button>`).join('')}</div>
+    <label for="acHab">Resumen de lo que se habló</label>
+    <textarea id="acHab" rows="3" maxlength="2000" placeholder="Ej: paga la mitad ahora y el resto el 10 de enero"></textarea>
+    <div class="ac-ver2 on" id="acCo"><div><b id="acCoT"></b><p id="acCoP"></p></div><button type="button" class="ac-sw on" id="acCoS" role="switch" aria-checked="true" aria-label="Que el local vea el resumen" onclick="_acCoT(!_acN.co,1)"><i></i></button></div>
+    <div id="acInC"><label for="acIn">🔒 Solo para ustedes <span>(opcional, el local nunca lo ve)</span></label><textarea id="acIn" class="ac-pri" rows="2" maxlength="2000" placeholder="Ej: ya se atrasó dos veces, hay que seguirlo de cerca"></textarea></div>
     <div id="acCajaF"><label for="acFe">¿Para cuándo?</label>
       <div class="ac-q">${_acRap().map(x=>`<button type="button" onclick="_acPon('acFe','${x[1]}')">${x[0]}</button>`).join('')}</div>
       <input type="date" id="acFe" min="${_acHoy()}" onchange="_acVista()">
     </div>
     <div id="acCajaM"><label for="acMo">Monto <span>(si lo dijo)</span></label><input type="number" id="acMo" inputmode="numeric" min="0" placeholder="$" oninput="_acVista()"></div>
     <div id="acCajaA"><div class="ac-aj" style="border:0;padding:4px 0 8px"><b style="font-size:14px">Avisarle al propietario</b><button type="button" class="ac-sw on" id="acAv" role="switch" aria-checked="true" aria-label="Avisarle al propietario" onclick="_acAvT()"><i></i></button></div>
-      <div id="acAvD"><div id="acAsC"><label for="acAs">Qué le recordamos</label><input type="text" id="acAs" maxlength="140" placeholder="Ej: dejar libre el pasillo" oninput="_acVista()"></div><div class="ac-bur"><small>Le llega un día antes y el mismo día, sin lo que anotaste arriba:</small><span id="acMv"></span></div></div></div>
+      <div id="acAvD"><div id="acAsC"><label for="acAs">Qué le recordamos</label><input type="text" id="acAs" maxlength="140" placeholder="Ej: dejar libre el pasillo" oninput="_acVista()"></div><div class="ac-bur"><small>Le llega un día antes y el mismo día, en una notificación:</small><span id="acMv"></span></div></div></div>
     <details class="ac-d" style="margin:0"><summary>La charla fue hoy. Cambiar el día</summary><input type="date" id="acCh" aria-label="Día de la charla" value="${_acHoy()}" max="${_acHoy()}"></details>
     <button class="btn do" id="acOk" onclick="acGuardar()">Guardar</button></div>`);
-  _acN.avisar=true; _acVista();
+  _acN.avisar=true; _acCoT(true); _acVista();
 }
+// Si el local ve o no el resumen. "Solo anotar" arranca en no, salvo que ya lo hayan elegido a mano.
+function _acCoT(v,mano){ const g=id=>document.getElementById(id); _acN.co=v; if(mano)_acN.coM=1; g('acCo').classList.toggle('on',v); g('acCoS').classList.toggle('on',v); g('acCoS').setAttribute('aria-checked',v);
+  g('acCoT').textContent=v?'👁 El local va a leer este resumen':'🔒 El local no lo va a ver'; g('acCoP').textContent=v?'Le queda en Mi Local, con la fecha y el monto.':'Queda solo para ustedes.'; g('acInC').style.display=v||g('acIn').value.trim()?'':'none'; }
 function _acAvT(){ _acN.avisar=!_acN.avisar; const b=document.getElementById('acAv'); b.classList.toggle('on',_acN.avisar); b.setAttribute('aria-checked',_acN.avisar); document.getElementById('acAvD').style.display=_acN.avisar?'':'none'; }
 // Muestra el mismo texto que arma la base (_ac_mensaje en sql/acuerdos.sql)
 function _acTexto(fecha,monto,asunto){ return `Hola, te escribimos de la administración de la Feria del Litoral. Te recordamos lo que acordamos para mañana, ${_acFL(fecha)}: ${asunto||(monto?'el pago de $'+Math.round(monto).toLocaleString('es-AR'):'el pago pendiente')}. Cualquier cosa, avisanos. ¡Gracias!`; }
@@ -212,14 +219,14 @@ function _acRap(){
   const fin=new Date(h.getFullYear(),h.getMonth()+1,0); if(_acIso(fin)>_acHoy())r.push(['Fin de mes',_acIso(fin)]); return r;
 }
 function _acPon(id,v){ document.getElementById(id).value=v; if(id==='acFe')_acVista(); }
-function _acTipo(t){ _acN.tipo=t; document.querySelectorAll('#acTipo button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); document.getElementById('acCajaF').style.display=t==='nota'?'none':''; document.getElementById('acCajaM').style.display=t==='pago'?'':'none'; document.getElementById('acCajaA').style.display=t==='nota'?'none':''; _acVista(); }
+function _acTipo(t){ _acN.tipo=t; document.querySelectorAll('#acTipo button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); document.getElementById('acCajaF').style.display=t==='nota'?'none':''; document.getElementById('acCajaM').style.display=t==='pago'?'':'none'; document.getElementById('acCajaA').style.display=t==='nota'?'none':''; if(!_acN.coM)_acCoT(t!=='nota'); _acVista(); }
 async function acGuardar(){
   const g=id=>document.getElementById(id).value, b=document.getElementById('acOk'); if(b.disabled)return;
   const loc=parseInt(g('acLoc')), hab=g('acHab').trim(), t=_acN.tipo, fe=t==='nota'?null:(g('acFe')||null), mo=t==='pago'?(Number(g('acMo'))||null):null;
   if(!loc){toast('Elegí el local','co');return;} if(!hab){toast('Escribí qué se habló','co');return;} if(t!=='nota'&&!fe){toast('Falta la fecha acordada','co');return;}
   const as=g('acAs').trim(), avi=t!=='nota'&&_acN.avisar; if(avi&&t==='otro'&&!as){toast('Completá qué le recordamos','co');return;}
   b.disabled=true; b.textContent='Guardando...';
-  const r=await _acRpc('ac_guardar',{p_local:loc,p_tipo:t,p_hablado:hab,p_fecha:fe,p_monto:mo,p_charla:g('acCh')||null,p_avisar:avi,p_asunto:avi&&t==='otro'?as:null});
+  const r=await _acRpc('ac_guardar',{p_local:loc,p_tipo:t,p_hablado:hab,p_fecha:fe,p_monto:mo,p_charla:g('acCh')||null,p_avisar:avi,p_asunto:avi&&t==='otro'?as:null,p_compartir:_acN.co,p_interno:g('acIn').trim()||null});
   b.disabled=false; b.textContent='Guardar';
   if(!r.ok){_acFalla(r);return;}
   cerrarModal(); toast(fe?'✓ Anotado para el '+_acF(fe):'✓ Anotado','ve'); acRefrescar();
@@ -235,26 +242,36 @@ function acCumplir(id){
 }
 function acRepro(id){
   const a=_acDe(id);
-  modal(`<h3>Reprogramar</h3><div class="ac-m"><p class="ac-p">${_acE(_acNom(a))}, estaba para el ${_acFL(a.fecha)}. Lo anterior queda en el historial.</p>
+  modal(`<h3>Reprogramar</h3><div class="ac-m"><p class="ac-p">${_acE(_acNom(a))}, estaba para el ${_acFL(a.fecha)}. Lo anterior queda en el historial.${a.compartido?' El local va a ver la fecha nueva.':''}</p>
     <label for="acRF">Nueva fecha</label><div class="ac-q">${_acRap().map(x=>`<button type="button" onclick="_acPon('acRF','${x[1]}')">${x[0]}</button>`).join('')}</div><input type="date" id="acRF" min="${_acHoy()}">
-    <label for="acRT">¿Qué dijo? <span>(opcional)</span></label><textarea id="acRT" rows="2" maxlength="1000"></textarea>
+    <label for="acRT">🔒 ¿Qué dijo? <span>(opcional, solo para ustedes)</span></label><textarea id="acRT" rows="2" maxlength="1000"></textarea>
     <button class="btn do" onclick="acReproOk('${id}')">Guardar la nueva fecha</button></div>`);
 }
 function acReproOk(id){ const f=document.getElementById('acRF').value; if(!f){toast('Elegí la nueva fecha','co');return;} _acMover(id,'reprogramar',f,document.getElementById('acRT').value,'✓ Quedó para el '+_acF(f)); }
 function acVer(id){
-  const a=_acDe(id), v={creado:h=>'Anotado'+(h.nueva?' para el '+_acF(h.nueva):''),reprogramado:h=>`Pasó del ${_acF(h.antes)} al ${_acF(h.nueva)}`,cumplido:()=>'Marcado como cumplido',cancelado:()=>'No va más',reabierto:()=>'Se volvió a abrir',nota:()=>'Nota',mensaje:()=>'Se abrió el WhatsApp para recordarle',aviso:()=>'Se avisó a la administración',aviso_prop:h=>Number(h.texto)>0?'Se le avisó al propietario por Mi Local':'No le llegó el aviso al propietario'};
+  const a=_acDe(id), v={creado:h=>'Anotado'+(h.nueva?' para el '+_acF(h.nueva):''),reprogramado:h=>`Pasó del ${_acF(h.antes)} al ${_acF(h.nueva)}`,cumplido:()=>'Marcado como cumplido',cancelado:()=>'No va más',reabierto:()=>'Se volvió a abrir',nota:()=>'Nota',mensaje:()=>'Se abrió el WhatsApp para recordarle',aviso:()=>'Se avisó a la administración',compartido:()=>'Se le mostró el resumen al local',oculto:()=>'Se dejó de mostrar al local',corregido:()=>'Se corrigió el resumen',aviso_prop:h=>Number(h.texto)>0?'Se le avisó al propietario por Mi Local':'No le llegó el aviso al propietario'};
   const pend=a.estado==='pendiente';
   modal(`<h3 style="margin-right:36px">${_acE(_acNom(a))} <small style="font-weight:400;color:#64748b">Local ${a.local}</small></h3><div class="ac-m">
     ${a.fecha?`<p class="ac-p"><b>${_acFL(a.fecha)}</b>${pend?', '+_acCuando(a):''}${a.monto?' · '+money(a.monto):''}</p>`:''}
-    <div class="ac-txt">${_acE(a.hablado)}</div>${_acPagoTxt(a)}
+    ${a.compartido?`<div class="ac-txt ac-loc"><small>👁 El local ve esto en Mi Local</small>${_acE(a.hablado)}</div><div class="ac-lk"><button onclick="acRecado('${id}')">Corregir</button><button onclick="acOcultar('${id}')">Dejar de mostrarlo</button></div>${a.interno?`<div class="ac-txt ac-pri"><small>🔒 Solo para ustedes</small>${_acE(a.interno)}</div>`:''}`
+      :`<div class="ac-txt ac-pri"><small>🔒 Solo lo ven ustedes</small>${_acE([a.interno,a.hablado].filter(Boolean).join('\n'))}</div><div class="ac-lk"><button onclick="acRecado('${id}')">Mostrarle un resumen al local</button></div>`}${_acPagoTxt(a)}
     ${pend&&a.mensaje&&_acAv(a)?`<div class="ac-aj" style="border:0;padding:12px 0 6px"><div><b>Avisarle al propietario</b><p>${_acAv(a).t}</p></div><button class="ac-sw ${a.avisar?'on':''}" role="switch" aria-checked="${a.avisar}" aria-label="Avisarle al propietario" onclick="acAvisar('${id}',${!a.avisar})"><i></i></button></div>${a.avisar?`<div class="ac-bur"><small>${a.dias>1?'Lo que le llega un día antes y el mismo día:':'El mensaje:'}</small><span>${_acE(a.dias>1?a.mensaje.replace('acordamos para el ','acordamos para mañana, '):a.mensaje)}</span></div>`:''}`:''}
     <label>Historial</label><ol class="ac-hi">${a.hist.map(h=>`<li><b>${(v[h.accion]||(()=>h.accion))(h)}</b><span>${_acCu(h.cuando)}, ${_acE(h.quien)}</span>${h.texto&&!/^aviso/.test(h.accion)?`<p>${_acE(h.texto)}</p>`:''}</li>`).join('')}</ol>
-    <label for="acNt">Agregar una nota</label><textarea id="acNt" rows="2" maxlength="1000" placeholder="Ej: llamó y dijo que viene el sábado"></textarea>
+    <label for="acNt">🔒 Agregar una nota <span>(solo para ustedes)</span></label><textarea id="acNt" rows="2" maxlength="1000" placeholder="Ej: llamó y dijo que viene el sábado"></textarea>
     <button class="btn do" style="margin-top:0" onclick="acNota('${id}')">Agregar nota</button>
     <div class="ac-x" style="padding:12px 0 0;border:0">${pend&&a.fecha?`<button class="s" onclick="acCumplir('${id}')">✓ Cumplido</button><button onclick="acRepro('${id}')">Reprogramar</button>`:''}${pend?`<button onclick="_acMover('${id}','cancelado',null,null,'Archivado en Cerrados')">No va más</button>`:`<button onclick="_acMover('${id}','reabrir',null,null,'✓ Abierto de nuevo')">Volver a abrir</button>`}${pend&&a.mensaje?`<button class="w" onclick="acMensaje('${id}')">WhatsApp</button>`:''}<button onclick="cerrarModal();verLocal(${a.local})">Ver el local</button></div></div>`);
 }
 function acNota(id){ const t=document.getElementById('acNt').value.trim(); if(!t){toast('Escribí la nota','co');return;} _acMover(id,'nota',null,t,'✓ Nota agregada'); }
 
+function acRecado(id){
+  const a=_acDe(id), c=a.compartido;
+  modal(`<h3 style="margin-right:36px">${c?'Corregir el resumen':'Mostrarle un resumen al local'}</h3><div class="ac-m"><p class="ac-p">${c?'El local ve el texto nuevo. El anterior queda en el historial de ustedes.':'Lo que habían anotado era solo para ustedes. Escribí acá lo que puede leer '+_acE(_acNom(a))+'; lo de ustedes queda guardado aparte.'}</p>
+    ${c?'':`<div class="ac-txt ac-pri" style="margin-bottom:10px"><small>🔒 Lo que anotaron ustedes</small>${_acE(a.hablado)}</div>`}
+    <label for="acRe">👁 Lo que va a leer el local</label><textarea id="acRe" rows="4" maxlength="2000">${c?_acE(a.hablado):''}</textarea>
+    <button class="btn do" onclick="acRecadoOk('${id}')">${c?'Guardar':'Mostrárselo'}</button></div>`);
+}
+async function acRecadoOk(id){ const t=document.getElementById('acRe').value.trim(); if(!t){toast('Escribí el resumen','co');return;} const r=await _acRpc('ac_recado',{p_id:id,p_mostrar:true,p_texto:t}); if(!r.ok){_acFalla(r);return;} toast('✓ El local ya lo ve en Mi Local','ve'); cerrarModal(); acRefrescar(); }
+async function acOcultar(id){ const r=await _acRpc('ac_recado',{p_id:id,p_mostrar:false,p_texto:null}); if(!r.ok){_acFalla(r);return;} toast('✓ El local ya no lo ve','ve'); cerrarModal(); acRefrescar(); }
 async function acAvisar(id,si){ const r=await _acRpc('ac_mover',{p_id:id,p_accion:si?'avisar_si':'avisar_no',p_fecha:null,p_texto:null}); if(!r.ok){_acFalla(r);return;} await acRefrescar(); acVer(id); }
 
 /* ===== WhatsApp a mano, para el que no tiene los avisos de Mi Local ===== */
@@ -268,6 +285,10 @@ function acMensajeOk(id){ const a=_acDe(id), f=state.data.alquileres.find(x=>Num
 (function(){ const s=document.createElement('style'); s.textContent=`
 .ac-add{background:var(--az);color:#fff;border:0;border-radius:10px;padding:10px 14px;font:700 13px 'DM Sans',sans-serif;cursor:pointer}
 .ac-g{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-items:start}@media(min-width:900px){.ac-g{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}
+.ac-int{color:#6b4e0f;background:#fdf6e3;border-radius:8px;padding:6px 9px;font-size:13px}.ac-ve{margin-top:6px}
+.ac-ver2{display:flex;gap:12px;align-items:center;justify-content:space-between;border-radius:12px;padding:10px 12px;margin:-2px 0 10px;background:#f1f5f9;color:#334155}.ac-ver2.on{background:#e3eefc;color:#143a6b}.ac-ver2 b{font-size:14px}.ac-ver2 p{font-size:12.5px;line-height:1.4;margin-top:1px}
+.ac-txt small{display:block;font-size:12px;font-weight:700;margin-bottom:3px}.ac-txt.ac-loc{background:#e3eefc}.ac-txt.ac-loc small{color:#143a6b}.ac-txt.ac-pri,.modal .ac-m textarea.ac-pri{background:#fdf6e3}.ac-txt.ac-pri small{color:#6b4e0f}
+.ac-lk{display:flex;flex-wrap:wrap;gap:4px 16px;margin:2px 0 8px}.ac-lk button{background:none;border:0;min-height:38px;padding:0 2px;color:var(--az);font:600 13px 'DM Sans',sans-serif;text-decoration:underline;cursor:pointer}
 .ac-c{--b:#e2e8f0;--f:#f1f5f9;--t:#334155;background:#fff;border:1px solid var(--b);border-radius:14px;overflow:hidden;margin-bottom:0}
 .ac-c.r{--b:#f5a3a3;--f:#fee2e2;--t:#991b1b}.ac-c.a{--b:#efc55a;--f:#fef3c7;--t:#854d0e}.ac-c.v{--b:#86d3b0;--f:#d1fae5;--t:#065f46}.ac-c.cumplido,.ac-c.cancelado{opacity:.8}
 .ac-top{display:flex;gap:12px;padding:12px;cursor:pointer}.ac-f{flex:0 0 52px;height:56px;border-radius:10px;background:var(--f);color:var(--t);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}

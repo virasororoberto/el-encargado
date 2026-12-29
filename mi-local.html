@@ -159,6 +159,7 @@ input:focus{border-color:var(--nav2)}
 </style>
 <script src="/vendor/supabase-js-2.120.0.js"></script>
 <script src="/mi-local-comercial.js?v=17"></script>
+<script src="/mi-local-acuerdos.js?v=1"></script>
 <script>if(typeof supabase==="undefined"){document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"><\/script>');}</script>
 </head>
 <body>
@@ -384,7 +385,7 @@ input:focus{border-color:var(--nav2)}
 <script src="popup-navidad.js?v=1"></script>
 <script>
 // ======== CONFIG (editá esto Roberto) ========
-const ML_VER='v80';
+const ML_VER='v81';
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbxc2TXvwKC60sBrIUXEdTMRMlCFC1syCQfyPMXr2esqG9XPvHFLX6UWu-HM17lKrOFM/exec',
   // Poné el número de WhatsApp de la administración (con código país, sin + ni espacios). Ej: 5493425123456
@@ -1240,6 +1241,7 @@ function mostrar(d){
       <div class="bienv"><h2>Todo tu local, en un solo lugar.</h2><p>Tus ventas, tu tienda y tu cuenta con la Feria del Litoral.</p>
         <a id="wBtn" href="#caja">${icoML('caja')}<span id="wBtnTxt">Mi Caja</span></a></div>
       ${estadoHtml}
+      <div id="acuerdosML"></div>
       <div id="pushInicio"></div>
       ${V.inicioTop}
       <div class="sec"><div class="sec-t">Actividad reciente</div><div class="act">${act||'<div class="empty" id="actVacia">Sin novedades por ahora.</div>'}</div></div>
@@ -1271,6 +1273,7 @@ function mostrar(d){
   cargarCampBanner();
   try{ if(window.scBoton){ scBoton(d); const sb=$('scBoton'), sl=$('scSlot'); if(sb && sl) sl.appendChild(sb); } }catch(e){}
   cargarConsultasTienda();
+  try{ cargarAcuerdosML(); }catch(e){}
   window.scrollTo(0, yaHabia ? yPrev : 0);
 }
 
