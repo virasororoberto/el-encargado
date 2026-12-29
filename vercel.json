@@ -108,5 +108,11 @@
     "api/mi-caja-foto.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/acuerdos-recordatorio",
+      "schedule": "0 12 * * *"
+    }
+  ]
 }

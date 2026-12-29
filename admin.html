@@ -5,13 +5,13 @@
 (function(){
   try{
     if('serviceWorker' in navigator){
-      navigator.serviceWorker.getRegistrations().then(function(regs){ regs.forEach(function(r){ r.unregister(); }); }).catch(function(){});
+      navigator.serviceWorker.getRegistrations().then(function(regs){ regs.forEach(function(r){ var w=r.active||r.waiting||r.installing; if(w&&/\/sw\.js$/.test(String(w.scriptURL).split('?')[0])) return; /* sw.js no guarda nada: solo recibe los avisos */ r.unregister(); }); }).catch(function(){});
     }
     if(window.caches && caches.keys){ caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); }).catch(function(){}); }
   }catch(e){}
 })();
 </script>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>EL ENCARGADO · Feria del Litoral</title><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>EL ENCARGADO · Feria del Litoral</title><link rel="manifest" href="admin.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--az:#0a1628;--az2:#16284a;--az3:#1f3a6b;--do:#f5b932;--do2:#d4a01e;--co:#ff6b6b;--ve:#4ecdc4;--gr:#94a3b8;--bg:#f8fafc;--tx:#0f172a}
@@ -374,6 +374,7 @@ const MENU_PC = [
     {id:'gastos', ic:'📉', label:'Gastos', fn:'rGastos'},
     {id:'locales', ic:'🏪', label:'Locales', fn:'rLocales'},
     {id:'correcciones', ic:'🔧', label:'Correcciones', fn:'rCorrecciones'},
+    {id:'acuerdos', ic:'🤝', label:'Acuerdos con locales', fn:'rAcuerdos'},
     {id:'cobranzas', ic:'💰', label:'Cobranzas', fn:'rCobranzas'},
     {id:'facturacion', ic:'📑', label:'Facturación', fn:'rFacturacion'},
     {id:'retiros', ic:'🤝', label:'Retiros socios', fn:'rRetiros'},
@@ -1173,7 +1174,8 @@ async function rInicio() {
   const [eventosProx, resumenReu, compsPend] = await Promise.all([
     cargarAlertasCalendario(),
     cargarObjetivosPendientes(),
-    cargarComprobantesPendientes()
+    cargarComprobantesPendientes(),
+    acCargar()
   ]);
   const tA=state.data.alquileres.reduce((s,a)=>s+(Number(a['ALQUILER ACTUAL'])||0),0);
   const tP=state.data.alquileres.reduce((s,a)=>s+(Number(a.PAGADO)||0),0);
@@ -1197,6 +1199,7 @@ async function rInicio() {
       <div class="kpi"><div class="kpi-label">👀 Visitas a locales</div><div class="kpi-value" style="color:#7c3aed" id="kpiVisLoc">...</div></div>
       <div class="kpi"><div class="kpi-label">🌐 Visitas al portal</div><div class="kpi-value" style="color:#0ea5e9" id="kpiVisPor">...</div></div>
     </div>
+    ${acInicio()}
     ${renderComprobantesPendientes(compsPend)}
     ${renderAlertasCalendario(eventosProx)}
     ${renderResumenReuniones(resumenReu)}
@@ -1431,13 +1434,14 @@ async function rRecordatorios() {
 async function rLocales() {
   state.view='locales';
   if(!state.data.alquileres.length){loading();await cargarDatosBase();}
+  await acCargar();
   render(`
     <div class="greet"><h2>🏪 Locales</h2><p>${state.data.alquileres.filter(a=>a.NOMBRE).length} activos</p></div>
     <div class="search"><input type="text" id="sl" placeholder="🔍 Buscar por número o nombre..." oninput="fLoc()"></div>
     <div id="lLoc">${rLocList(state.data.alquileres.filter(a=>a.NOMBRE))}</div>
   `);
 }
-function rLocList(l){if(!l.length)return'<div class="loading">No hay coincidencias</div>';return l.map(x=>{const dt=Number(x['DEUDA TOTAL'])||0;return`<div class="lc" onclick="verLocal(${x.LOCAL})"><div class="lc-h"><div><div class="lc-n">${x.NOMBRE}</div><div class="lc-num">Local ${x.LOCAL} · ${money(x['ALQUILER ACTUAL'])}</div></div><div class="lc-d ${dt>0?'':'ok'}">${dt>0?money(dt):'✓ AL DÍA'}</div></div></div>`;}).join('');}
+function rLocList(l){if(!l.length)return'<div class="loading">No hay coincidencias</div>';return l.map(x=>{const dt=Number(x['DEUDA TOTAL'])||0;return`<div class="lc" onclick="verLocal(${x.LOCAL})"><div class="lc-h"><div><div class="lc-n">${x.NOMBRE}</div><div class="lc-num">Local ${x.LOCAL} · ${money(x['ALQUILER ACTUAL'])}</div></div><div class="lc-d ${dt>0?'':'ok'}">${dt>0?money(dt):'✓ AL DÍA'}</div></div>${acChip(x.LOCAL)}</div>`;}).join('');}
 function fLoc(){const q=document.getElementById('sl').value.toLowerCase();const f=state.data.alquileres.filter(a=>a.NOMBRE&&(String(a.NOMBRE).toLowerCase().includes(q)||String(a.LOCAL).includes(q)));document.getElementById('lLoc').innerHTML=rLocList(f);}
 
 // === CAMBIAR INQUILINO ===
@@ -4786,12 +4790,13 @@ async function rAlertas() {
 // === VER LOCAL (ficha completa) ===
 async function verLocal(num) {
   loading(`Cargando local ${num}...`);
-  const r = await apiGet('info_local_completa',{num});
+  const [r] = await Promise.all([apiGet('info_local_completa',{num}), acCargar()]);
   if(!r.ok){toast('Error: '+r.error,'co');rInicio();return;}
   const l=r.alquiler, pagos=r.pagos||[], promo=r.promo, cat=r.catalogo, tel=r.telefono, dC=r.deuda_combinada||0, dE=r.deuda_extraordinaria;
   
   render(`
     <div class="greet"><h2>${l.NOMBRE}</h2><p>Local ${l.LOCAL} · Clave ${l.CLAVE||'—'} ${tel?'· 📱 Con tel':'· ⚠️ Sin tel'}</p></div>
+    ${acFicha(num)}
     <div class="ficha-grid">
       <div>
         <div class="detail">
@@ -6873,6 +6878,7 @@ function descargarContratoWord(){
   toast('✓ Descargando contrato en Word','ve');
 }
 
+</script><script src="acuerdos.js?v=1"></script><script>
 (function(){
   try{
     var _sv=localStorage.getItem('encargado_sesion');
