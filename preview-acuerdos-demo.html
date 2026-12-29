@@ -987,7 +987,7 @@ function acInicioHTML(){
   const cab=(b)=>`<div class="section"><div class="section-title"><span>🤝 Acuerdos con los locales</span>${b}</div>`;
   if(AC.st!=='ok')return cab('')+acPuerta()+'</div>';
   const p=_acPend(), ur=p.filter(a=>_acNivel(a)!=='n'), re=p.filter(a=>_acNivel(a)==='n');
-  const r=ur.filter(a=>_acNivel(a)==='r').length, muestra=ur.concat(re.slice(0,Math.max(0,3-ur.length)));
+  const r=ur.filter(a=>_acNivel(a)==='r').length, cerca=re.filter(a=>a.dias<=7), muestra=ur.concat(cerca.length+ur.length>=3?cerca:re.slice(0,3-ur.length)); // vencidos, los que vencen ya y los de la semana
   return cab('<button class="ac-add" onclick="acNuevo()">+ Anotar</button>')+_acPedidos()+
     (r?`<div class="ac-av">${r===1?'Un acuerdo vencido':r+' acuerdos vencidos'}</div>`:'')+
     (muestra.length?`<div class="ac-g">${muestra.map(a=>acCard(a)).join('')}</div>`:'<div class="promo-empty">No hay acuerdos pendientes. Tocá "Anotar" después de hablar con un propietario.</div>')+
