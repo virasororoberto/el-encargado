@@ -29,7 +29,7 @@ window.TEMPORADA=(function(){
   }
   // Cartel debajo del banner
   function cartel(){
-    if(yaArranco()) return {t:'Vení con la fresca',s:'Miércoles a viernes, de 17 a 21 hs'};
+    if(yaArranco()) return {t:'Vení a la tardecita',s:'Miércoles a viernes, de 17 a 21 hs'};
     return {t:'¡Ya es verano en la Feria!',s:hoy()<'2027-01-04'?'Este fin de semana: 10 a 21 hs':'Volvemos el miércoles 6 a las 17 hs'};
   }
   function especiales(){ var h=hoy(); return FECHAS.filter(function(x){ return x.d>=h; }); }   // las que todavía no pasaron
