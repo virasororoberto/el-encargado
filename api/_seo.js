@@ -52,7 +52,7 @@ function urlProducto(local, id) { return SITE + '/l/' + numLocal(local) + '/' + 
 function disponibilidad(stock) { return String(stock || '').toUpperCase() === 'AGOTADO' ? 'https://schema.org/OutOfStock' : (String(stock || '').toUpperCase() === 'ULTIMAS' ? 'https://schema.org/LimitedAvailability' : 'https://schema.org/InStock'); }
 
 // Banner de la temporada (mismas fechas que temporada.js): es la imagen que se ve al compartir el link.
-function bannerTemporada() { const h = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); return SITE + (h < '2027-01-01' ? '/banner-fin-de-anio.jpg' : (h < '2027-01-06' ? '/banner-anio-nuevo.jpg' : '/banner-verano.jpg')); }
+function bannerTemporada() { const h = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); return SITE + (h < '2027-01-06' ? '/banner-verano-2027-desde6.jpg' : '/banner-verano-2027.jpg'); }
 
 // JSON seguro dentro de <script>: que nada del texto pueda cerrar la etiqueta.
 function ldJson(obj) { return '<script type="application/ld+json">' + JSON.stringify(obj).replace(/</g, '\\u003c') + '</script>'; }

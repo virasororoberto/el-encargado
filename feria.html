@@ -7,10 +7,10 @@
 <meta name="description" content="El paseo de compras más grande del litoral. Comprá online por WhatsApp productos de más de 80 locales en Santa Fe.">
 <meta property="og:title" content="Feria del Litoral — Comprá online">
 <meta property="og:description" content="Más de 80 locales en Santa Fe. Comprá online por WhatsApp o vení a la Feria: mirá los horarios.">
-<meta property="og:image" content="https://www.feriadellitoral.com.ar/banner-fin-de-anio.jpg">
+<meta property="og:image" content="https://www.feriadellitoral.com.ar/banner-verano-2027.jpg">
 <meta property="og:url" content="https://www.feriadellitoral.com.ar/">
 <link rel="canonical" href="https://www.feriadellitoral.com.ar/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"ShoppingCenter","name":"Feria del Litoral","url":"https://www.feriadellitoral.com.ar/","logo":"https://www.feriadellitoral.com.ar/logo-feria.png","image":"https://www.feriadellitoral.com.ar/banner-fin-de-anio.jpg","address":{"@type":"PostalAddress","streetAddress":"Av. Aristóbulo del Valle 8505","addressLocality":"Santa Fe","addressRegion":"Santa Fe","addressCountry":"AR"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Wednesday","Thursday","Friday"],"opens":"17:00","closes":"21:00","validFrom":"2027-01-06"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Saturday","Sunday"],"opens":"10:00","closes":"21:00"}],"specialOpeningHoursSpecification":[{"@type":"OpeningHoursSpecification","validFrom":"2026-12-30","validThrough":"2026-12-30","opens":"10:00","closes":"21:00"},{"@type":"OpeningHoursSpecification","validFrom":"2026-12-31","validThrough":"2026-12-31","opens":"10:00","closes":"18:30"},{"@type":"OpeningHoursSpecification","validFrom":"2027-01-01","validThrough":"2027-01-01","opens":"00:00","closes":"00:00"}],"telephone":"+54 9 342 611-1612","sameAs":["https://www.instagram.com/feriadellitoralok/","https://www.facebook.com/feriadellitoralok/"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ShoppingCenter","name":"Feria del Litoral","url":"https://www.feriadellitoral.com.ar/","logo":"https://www.feriadellitoral.com.ar/logo-feria.png","image":"https://www.feriadellitoral.com.ar/banner-verano-2027.jpg","address":{"@type":"PostalAddress","streetAddress":"Av. Aristóbulo del Valle 8505","addressLocality":"Santa Fe","addressRegion":"Santa Fe","addressCountry":"AR"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Wednesday","Thursday","Friday"],"opens":"17:00","closes":"21:00","validFrom":"2027-01-06"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Saturday","Sunday"],"opens":"10:00","closes":"21:00"}],"telephone":"+54 9 342 611-1612","sameAs":["https://www.instagram.com/feriadellitoralok/","https://www.facebook.com/feriadellitoralok/"]}</script>
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,8 +20,8 @@
 /* ── Identidad Feria del Litoral ── */
 :root{
   --fucsia:#E80B5E; --fucsia-deep:#B80A4C; --amarillo:#FFCE1F;
-  --bg:#ffffff; --surface:#FAF7F9; --surface-2:#F3EEF2; --card:#ffffff;
-  --ink:#1C1420; --muted:#6E6676; --line:#EBE4EA; --wsp:#1FA855; --ok:#1FA855;
+  --bg:#FFFCF5; --surface:#FFF6E3; --surface-2:#FFF0D0; --card:#ffffff;
+  --ink:#1C1420; --muted:#675F6B; --line:#F0E4CC; --rio:#0A6E9C; --teal:#12A5A8; --fucsia-txt:#C90A51; --wsp:#1FA855; --ok:#1FA855;
   --shadow:0 1px 2px rgba(28,20,32,.05),0 8px 24px rgba(28,20,32,.06);
   --shadow-sm:0 1px 2px rgba(28,20,32,.06);
   --r:16px; --r-lg:22px; --head:"Poppins",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --wrap:1180px;
@@ -43,7 +43,7 @@ img{max-width:100%}
 .statusbar .wrap{display:flex;align-items:center;gap:9px;padding-block:7px;flex-wrap:wrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent);flex:none}
 .st-main{font-weight:600}.st-sub{color:var(--muted)}
-.st-nav{margin-left:auto;color:var(--fucsia);font-weight:700;display:none;align-items:center;gap:6px}
+.st-nav{margin-left:auto;color:var(--fucsia-txt);font-weight:700;display:none;align-items:center;gap:6px}
 @media(min-width:760px){.st-nav{display:inline-flex}}
 
 /* ── Header ── */
@@ -87,22 +87,13 @@ header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--b
 .bbtn{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:14.5px;padding:12px 20px;border-radius:100px;border:0}
 .bbtn.p{background:var(--fucsia);color:#fff}.bbtn.p:hover{background:var(--fucsia-deep)}
 .bbtn.g{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}.bbtn.g:hover{border-color:var(--fucsia);color:var(--fucsia)}
-.cdbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 18px;box-shadow:var(--shadow-sm)}
-.cd-cap{display:flex;align-items:center;gap:11px;font-family:var(--head);font-weight:700;font-size:15px}
-.cd-cap .em{width:36px;height:36px;border-radius:11px;background:color-mix(in srgb,var(--fucsia) 12%,var(--card));color:var(--fucsia);display:grid;place-items:center;flex:none}
-.cd-cap small{display:block;color:var(--muted);font-family:var(--body);font-weight:500;font-size:12.5px;margin-top:1px}
-.count{display:flex;gap:7px}
-.count .u{background:var(--surface-2);border-radius:10px;padding:7px 4px;min-width:50px;text-align:center}
-.count .n{font-family:var(--head);font-weight:800;font-size:21px;line-height:1;font-variant-numeric:tabular-nums}
-.count .l{font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-top:3px}
-@media(max-width:720px){.cdbar{justify-content:center}}
 
 /* ── Secciones ── */
 .sec{padding-block:26px 6px;scroll-margin-top:70px}
 .sec-h{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:15px}
 .sec-h h2{font-size:clamp(20px,3vw,26px);font-weight:700;letter-spacing:-.4px}
 .sec-h p{color:var(--muted);font-size:13.5px;margin-top:3px}
-.see{display:inline-flex;align-items:center;gap:6px;color:var(--fucsia);font-weight:700;font-size:14px;flex:none;background:none;border:0}
+.see{display:inline-flex;align-items:center;gap:6px;color:var(--fucsia-txt);font-weight:700;font-size:14px;flex:none;background:none;border:0}
 
 .cats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(94px,1fr);gap:11px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
 .cats::-webkit-scrollbar{display:none}
@@ -112,7 +103,7 @@ header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--b
 .cat .cimg{width:66px;height:66px;object-fit:contain;display:block;filter:drop-shadow(0 4px 9px rgba(0,0,0,.14));transition:filter .15s}
 .cat.on .cimg{filter:drop-shadow(0 7px 15px color-mix(in srgb,var(--fucsia) 45%,transparent))}
 .cat span{font-size:12.5px;font-weight:600}
-.cat.on span{color:var(--fucsia)}
+.cat.on span{color:var(--fucsia-txt)}
 
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-bottom:15px}
 .chips::-webkit-scrollbar{display:none}
@@ -201,7 +192,7 @@ footer.inst{background:var(--surface);border-top:1px solid var(--line);margin-to
 .prail .pcard{scroll-snap-align:start}
 @media(min-width:620px){.prail{grid-auto-columns:200px}}
 .bnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:10.5px;font-weight:600;padding:4px}
-.bnav a.on{color:var(--fucsia)}
+.bnav a.on{color:var(--fucsia-txt)}
 .bnav .ico{width:22px;height:22px}
 
 /* ── modales de campaña (reusados de la página real) ── */
@@ -236,6 +227,23 @@ footer.inst{background:var(--surface);border-top:1px solid var(--line);margin-to
 .wpop-txt{font-size:14px;color:#555;margin-top:8px;line-height:1.4;white-space:pre-line}
 .wpop-cta{margin-top:14px;display:inline-block;text-decoration:none;background:var(--ac,#e11d48);color:#fff;border:none;border-radius:999px;padding:11px 24px;font-weight:800;font-size:15px;cursor:pointer}
 .wpop-imglink{display:block;cursor:pointer}
+
+/* ═══════ Verano: la costa del Paraná (los textos y las fechas están en temporada.js) ═══════ */
+.banner-img picture{display:block}
+.bbtn.g.hor .ico{color:var(--rio)}
+.cartel{display:flex;align-items:center;gap:13px;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:6px 16px 16px 6px;padding:13px 18px 13px 30px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+.cartel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:14px;background:repeating-linear-gradient(180deg,var(--teal) 0 9px,#FFF7E6 9px 15px)}
+.cartel .sol{width:38px;height:38px;flex:none}
+.cartel b{display:block;font-family:var(--head);font-weight:700;font-size:15.5px;line-height:1.25}
+.cartel small{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+.ola{display:block;width:58px;height:8px;margin-top:5px;color:var(--teal)}
+.sec-h .ola+p{margin-top:6px}
+.orilla{position:relative;margin-top:26px;padding-block:20px 16px;background:#FFF0D0}
+.orilla::before,.orilla::after{content:"";position:absolute;left:0;right:0;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 14' preserveAspectRatio='none'%3E%3Cpath d='M0 14V9C40 3 74 2 118 7S196 13 242 8 330 1 384 5 470 12 520 9 604 4 640 9V14Z' fill='%23FFF0D0'/%3E%3C/svg%3E") 0 0/640px 14px repeat-x}
+.orilla::before{top:-13px}.orilla::after{bottom:-13px;transform:scaleY(-1)}
+.costa{height:clamp(110px,15vw,190px);margin-top:34px;background:url(/verano-costa.svg) center bottom/auto 100% repeat-x}
+.costa+footer.inst{margin-top:0;border-top:0}
+footer.inst{background:#F6DFAF;--muted:#5C4B36;--line:#DFC48C}
 </style>
 <script>
 (function(){
@@ -247,7 +255,7 @@ footer.inst{background:var(--surface);border-top:1px solid var(--line);margin-to
   setTimeout(function(){ if(document.querySelector('#app .loading')) aviso(typeof supabase==='undefined'?'sin libreria':'tarda demasiado'); },20000);
 })();
 </script>
-<script src="/temporada.js?v=2"></script>
+<script src="/temporada.js?v=3"></script>
 <script src="/vendor/supabase-js-2.120.0.js"></script>
 <script>if(typeof supabase==="undefined"){document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"><\/script>');}</script>
 </head>
@@ -437,8 +445,7 @@ function render(){
   const cfg=Object.assign({whatsapp_feria:'5493426111612',facebook_url:'https://www.facebook.com/feriadellitoralok/'},DATA.config||{}), tiendas=DATA.tiendas||[], prods=DATA.productos||[];
   const st=estadoFeria();
   const camp=_campActiva();
-  const TX=TEMPORADA.textos(), FASE=TEMPORADA.fase(), HOY=TEMPORADA.hoy();
-  const CD_FECHA='2027-01-01T00:00:00-03:00';
+  const TX=TEMPORADA.textos(), CT=TEMPORADA.cartel();
   const MAPS='https://www.google.com/maps/search/?api=1&query=Feria+del+Litoral+Av.+Arist%C3%B3bulo+del+Valle+8505+Santa+Fe';
   // rubros reales
   const rubrosSet=[...new Set(prods.flatMap(p=>p.rubros||[]))].filter(Boolean).sort((a,b)=>a.localeCompare(b));
@@ -449,20 +456,19 @@ function render(){
 
   let h='';
   // barra estado
-  h+=`<div class="statusbar"><div class="wrap"><span class="dot" style="background:${st.abierto?'var(--ok)':'var(--muted)'}"></span><span class="st-main">${st.abierto?'Abierto ahora':'Cerrado'}</span><span class="st-sub">· ${esc(st.sub)}</span>${st.esp?'<span class="st-nav"><svg class="ico" viewBox="0 0 24 24"><use href="#i-clock"/></svg> Horarios especiales de fin de año</span>':''}</div></div>`;
+  h+=`<div class="statusbar"><div class="wrap"><span class="dot" style="background:${st.abierto?'var(--ok)':'var(--muted)'}"></span><span class="st-main">${st.abierto?'Abierto ahora':'Cerrado'}</span><span class="st-sub">· ${esc(st.sub)}</span>${st.esp?'<span class="st-nav"><svg class="ico" viewBox="0 0 24 24"><use href="#i-clock"/></svg> Horarios especiales</span>':''}</div></div>`;
   // header
   h+=`<header class="top"><div class="wrap"><a class="brand" href="#"><img src="/logo-feria.png" alt="Feria del Litoral"></a><label class="search"><svg class="ico" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="gbuscar" placeholder="Buscar productos, locales u ofertas…" oninput="buscar(this.value)"></label><nav class="top-links"><a class="tl" href="#locales"><svg class="ico" viewBox="0 0 24 24"><use href="#i-store"/></svg>Locales</a><a class="tl" href="#productos"><svg class="ico" viewBox="0 0 24 24"><use href="#i-tag"/></svg>Productos</a><a class="tl" href="#horarios"><svg class="ico" viewBox="0 0 24 24"><use href="#i-clock"/></svg>Horarios</a></nav><button class="hamb" onclick="mtoggle()" aria-label="Menú"><svg class="ico" viewBox="0 0 24 24"><use href="#i-menu"/></svg></button></div></header>`;
   h+=`<div class="mmenu" id="mmenu"><div class="wrap"><a href="#locales" onclick="mtoggle()"><svg class="ico" viewBox="0 0 24 24"><use href="#i-store"/></svg>Locales</a><a href="#productos" onclick="mtoggle()"><svg class="ico" viewBox="0 0 24 24"><use href="#i-tag"/></svg>Productos</a><a href="#regalos" onclick="mtoggle();return irElegidos()"><svg class="ico" viewBox="0 0 24 24"><use href="#i-spark"/></svg>Elegí qué estrenar</a><a href="#horarios" onclick="mtoggle()"><svg class="ico" viewBox="0 0 24 24"><use href="#i-clock"/></svg>Horarios</a></div></div>`;
-  // banner + cuenta regresiva (la cuenta va hasta el 1/1; hasta el 5/1 queda el saludo)
-  const cdTit=FASE==='fin'?'Faltan para el 2027':'¡Feliz 2027!';
-  const cdSub=FASE==='fin'?(TEMPORADA.cerroElAnio()?'Gracias por elegirnos':(HOY==='2026-12-31'?'Hoy comprá hasta las 18:30':'Jueves 31: comprá hasta las 18:30')):TEMPORADA.avisoEnero();
-  const cuenta=FASE==='verano'?'':`<div class="cdbar"><div class="cd-cap"><span class="em"><svg class="ico" viewBox="0 0 24 24"><use href="#i-spark"/></svg></span><span>${cdTit}<small>${cdSub}</small></span></div>${FASE==='fin'?`<div class="count" id="count"><div class="u"><div class="n" id="cd">00</div><div class="l">días</div></div><div class="u"><div class="n" id="ch">00</div><div class="l">hs</div></div><div class="u"><div class="n" id="cm">00</div><div class="l">min</div></div><div class="u"><div class="n" id="cs">00</div><div class="l">seg</div></div></div>`:''}</div>`;
-  h+=`<section class="campaign"><div class="wrap"><div class="banner-img" ${camp?'onclick="abrirCampania()"':''}><img src="${TX.banner}" width="1600" height="800" alt="${esc(TX.alt)}"></div><div class="b-cta"><a class="bbtn p" href="#regalos" onclick="return irElegidos()"><svg class="ico" viewBox="0 0 24 24"><use href="#i-spark"/></svg> Elegí qué estrenar</a><button class="bbtn g" ${camp?'onclick="abrirCampania()"':'onclick="document.getElementById(\'horarios\').scrollIntoView({behavior:\'smooth\'})"'}><svg class="ico" viewBox="0 0 24 24"><use href="#i-clock"/></svg> Ver horarios</button></div><a class="bllegar" href="${MAPS}" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24"><use href="#i-pin"/></svg> Cómo llegar a la Feria</a>${cuenta}</div></section>`;
+  // banner (más alto en el celular) + cartel
+  const OLA='<svg class="ola" viewBox="0 0 58 8" aria-hidden="true"><path d="M2 5.2C6 1.4 9.5 1.6 13 4.4S20.6 7 24.4 3.8 31.6 1.8 35.4 4.6 42.8 6.8 46.6 3.9 53 2 56 3.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  const cartel=`<div class="cartel"><svg class="sol" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="18" fill="#FFF0D0"/><circle cx="19" cy="19" r="13.5" fill="#FFE27A"/><circle cx="19" cy="19" r="9" fill="#FFC21A"/></svg><span><b>${esc(CT.t)}</b><small>${esc(CT.s)}</small></span></div>`;
+  h+=`<section class="campaign"><div class="wrap"><div class="banner-img" ${camp?'onclick="abrirCampania()"':''}><picture><source media="(max-width:640px)" srcset="${TX.bannerCel}" width="1080" height="830"><img src="${TX.banner}" width="1600" height="800" alt="${esc(TX.alt)}"></picture></div><div class="b-cta"><a class="bbtn p" href="#regalos" onclick="return irElegidos()"><svg class="ico" viewBox="0 0 24 24"><use href="#i-spark"/></svg> Estrená este verano</a><button class="bbtn g hor" ${camp?'onclick="abrirCampania()"':'onclick="document.getElementById(\'horarios\').scrollIntoView({behavior:\'smooth\'})"'}><svg class="ico" viewBox="0 0 24 24"><use href="#i-clock"/></svg> Ver horarios</button></div><a class="bllegar" href="${MAPS}" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24"><use href="#i-pin"/></svg> Cómo llegar a la Feria</a>${cartel}</div></section>`;
   // categorias
-  if(gruposPresentes.length){ h+=`<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>Categorías</h2><p>Encontrá rápido lo que buscás</p></div></div><div class="cats">`+gruposPresentes.map(g=>`<button class="cat" data-grupo="${g.k}" onclick="setGrupo('${g.k}',this,true)"><picture><source srcset="/ic/${g.f}.webp" type="image/webp"><img class="cimg" src="/ic/${g.f}.png" alt="${esc(g.l)}" loading="lazy"></picture><span>${esc(g.l)}</span></button>`).join('')+`</div></div></section>`; }
+  if(gruposPresentes.length){ h+=`<section class="sec orilla"><div class="wrap"><div class="sec-h"><div><h2>Categorías</h2>${OLA}<p>Encontrá rápido lo que buscás</p></div></div><div class="cats">`+gruposPresentes.map(g=>`<button class="cat" data-grupo="${g.k}" onclick="setGrupo('${g.k}',this,true)"><picture><source srcset="/ic/${g.f}.webp" type="image/webp"><img class="cimg" src="/ic/${g.f}.png" alt="${esc(g.l)}" loading="lazy"></picture><span>${esc(g.l)}</span></button>`).join('')+`</div></div></section>`; }
   // regalos (campaña)
   const gifts=_campItems();
-  if(gifts.length){ h+=`<section class="sec" id="regalos"><div class="wrap"><div class="sec-h"><div><h2>${TX.seccion}</h2><p>Elegidos por los comercios de la Feria</p></div><button class="see" onclick="abrirCampania()">Ver todo <svg class="ico" viewBox="0 0 24 24"><use href="#i-arrow"/></svg></button></div><div class="pgrid">`+gifts.slice(0,10).map(giftCard).join('')+`</div></div></section>`; }
+  if(gifts.length){ h+=`<section class="sec" id="regalos"><div class="wrap"><div class="sec-h"><div><h2>${TX.seccion}</h2>${OLA}<p>Elegidos por los comercios de la Feria</p></div><button class="see" onclick="abrirCampania()">Ver todo <svg class="ico" viewBox="0 0 24 24"><use href="#i-arrow"/></svg></button></div><div class="pgrid">`+gifts.slice(0,10).map(giftCard).join('')+`</div></div></section>`; }
   // carrusel locales destacados
   if(destac.length){ h+=`<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>Locales destacados</h2><p>Comercios recomendados de la Feria</p></div><div class="rail-nav"><button class="rnav" onclick="railMove(-1)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-chevl"/></svg></button><button class="rnav" onclick="railMove(1)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-chevr"/></svg></button></div></div><div class="rail" id="rail">`+destac.map(lcardRail).join('')+`</div></div></section>`; }
   // carrusel: ofertas, novedades y más consultados (el resto va al azar abajo)
@@ -475,11 +481,11 @@ function render(){
   // directorio
   h+=`<section class="sec" id="locales"><div class="wrap"><div class="sec-h"><div><h2>Todos los locales</h2><p>El directorio completo de la Feria del Litoral</p></div></div><div class="dgrid">`+tiendas.map(dcard).join('')+`</div></div></section>`;
   // footer
-  h+=`<footer class="inst" id="horarios"><div class="wrap"><div class="fgrid"><div><img class="flogo" src="/logo-feria.png" alt="Feria del Litoral"><p class="addr">Av. Aristóbulo del Valle 8505, Santa Fe · El paseo de compras más grande del litoral.</p><div class="social"><a href="https://www.instagram.com/feriadellitoralok/" target="_blank" rel="noopener" aria-label="Instagram"><svg class="ico" viewBox="0 0 24 24"><use href="#i-ig"/></svg></a>${cfg.facebook_url?`<a href="${esc(cfg.facebook_url)}" target="_blank" rel="noopener" aria-label="Facebook"><svg class="ico" viewBox="0 0 24 24"><use href="#i-fb"/></svg></a>`:''}${cfg.whatsapp_feria?`<a href="https://wa.me/${esc(String(cfg.whatsapp_feria).replace(/[^0-9]/g,''))}" target="_blank" rel="noopener" aria-label="WhatsApp"><svg class="ico" viewBox="0 0 24 24"><use href="#i-wsp"/></svg></a>`:''}</div></div><div class="fcol"><h4>Horarios</h4>${TEMPORADA.especiales().map(x=>`<span style="color:var(--fucsia);font-weight:700">${esc(_fmtFechaLarga(x.d))} · ${esc(x.h)}</span>`).join('')}<span>Mié a Vie · 17 a 21 hs${FASE==='verano'?'':' (desde el 6/1)'}</span><span>Sáb y Dom · 10 a 21 hs</span><span>Lun y Mar · Cerrado</span></div><div class="fcol"><h4>Servicios</h4><span><svg class="ico" viewBox="0 0 24 24"><use href="#i-coffee"/></svg>Patio gastronómico</span><span><svg class="ico" viewBox="0 0 24 24"><use href="#i-game"/></svg>Sala de juegos</span></div><div class="fcol"><h4>Visitanos</h4><a href="https://www.google.com/maps/search/?api=1&query=Feria+del+Litoral+Av.+Arist%C3%B3bulo+del+Valle+8505+Santa+Fe" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24"><use href="#i-pin"/></svg>Cómo llegar</a><a href="#" onclick="litoAbrir();return false"><svg class="ico" viewBox="0 0 24 24"><use href="#i-spark"/></svg>Consultá con Lito</a></div></div><div class="fbot"><span>© ${HOY.slice(0,4)} Feria del Litoral · Santa Fe</span><span>Hecho con <span style="color:var(--fucsia)">♥</span> para nuestros locatarios</span></div></div></footer>`;
+  h+=`<div class="costa" aria-hidden="true"></div><footer class="inst" id="horarios"><div class="wrap"><div class="fgrid"><div><img class="flogo" src="/logo-feria.png" alt="Feria del Litoral"><p class="addr">Av. Aristóbulo del Valle 8505, Santa Fe · El paseo de compras más grande del litoral.</p><div class="social"><a href="https://www.instagram.com/feriadellitoralok/" target="_blank" rel="noopener" aria-label="Instagram"><svg class="ico" viewBox="0 0 24 24"><use href="#i-ig"/></svg></a>${cfg.facebook_url?`<a href="${esc(cfg.facebook_url)}" target="_blank" rel="noopener" aria-label="Facebook"><svg class="ico" viewBox="0 0 24 24"><use href="#i-fb"/></svg></a>`:''}${cfg.whatsapp_feria?`<a href="https://wa.me/${esc(String(cfg.whatsapp_feria).replace(/[^0-9]/g,''))}" target="_blank" rel="noopener" aria-label="WhatsApp"><svg class="ico" viewBox="0 0 24 24"><use href="#i-wsp"/></svg></a>`:''}</div></div><div class="fcol"><h4>Horarios</h4>${TEMPORADA.especiales().map(x=>`<span style="color:var(--fucsia-txt);font-weight:700">${esc(_fmtFechaLarga(x.d))} · ${esc(x.h)}</span>`).join('')}<span>Mié a Vie · 17 a 21 hs${TEMPORADA.yaArranco()?'':' (desde el 6/1)'}</span><span>Sáb y Dom · 10 a 21 hs</span><span>Lun y Mar · Cerrado</span></div><div class="fcol"><h4>Servicios</h4><span><svg class="ico" viewBox="0 0 24 24"><use href="#i-coffee"/></svg>Patio gastronómico</span><span><svg class="ico" viewBox="0 0 24 24"><use href="#i-game"/></svg>Sala de juegos</span></div><div class="fcol"><h4>Visitanos</h4><a href="https://www.google.com/maps/search/?api=1&query=Feria+del+Litoral+Av.+Arist%C3%B3bulo+del+Valle+8505+Santa+Fe" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24"><use href="#i-pin"/></svg>Cómo llegar</a><a href="#" onclick="litoAbrir();return false"><svg class="ico" viewBox="0 0 24 24"><use href="#i-spark"/></svg>Consultá con Lito</a></div></div><div class="fbot"><span>© ${HOY.slice(0,4)} Feria del Litoral · Santa Fe</span><span>Hecho con <span style="color:var(--fucsia)">♥</span> para nuestros locatarios</span></div></div></footer>`;
 
   $('app').innerHTML=h;
   try{ initRails(); }catch(e){}
-  pintarGrid(); startCountdownBar(CD_FECHA); setTimeout(_lazyImgs,30);
+  pintarGrid(); setTimeout(_lazyImgs,30);
   if(camp) setTimeout(mostrarPopupBienvenida,10000);
 }
 
@@ -510,7 +516,6 @@ function initRails(){
 }
 function railMove(d){ const r=$('rail'); if(r)r.scrollBy({left:d*(r.clientWidth*.85),behavior:'smooth'}); }
 function mtoggle(){ const m=$('mmenu'); if(m)m.classList.toggle('open'); }
-function startCountdownBar(fecha){ var target=new Date(fecha).getTime(); (function tick(){ var box=$('count'); if(!box) return; var d=target-Date.now(); if(d<=0){ box.innerHTML='<div style="font-family:var(--head);font-weight:800;font-size:18px;color:var(--fucsia)">¡Feliz 2027!</div>'; return; } var s=Math.floor(d/1000),dd=Math.floor(s/86400),hh=Math.floor(s%86400/3600),mm=Math.floor(s%3600/60),ss=s%60,p=function(n){return String(n).padStart(2,'0');}; var cd=$('cd'),ch=$('ch'),cm=$('cm'),cs=$('cs'); if(cd)cd.textContent=p(dd); if(ch)ch.textContent=p(hh); if(cm)cm.textContent=p(mm); if(cs)cs.textContent=p(ss); setTimeout(tick,1000); })(); }
 function _lazyImgs(){ try{ const els=document.querySelectorAll('.pthumb[data-bg]'); if(!els.length) return; if(!('IntersectionObserver' in window)){ els.forEach(e=>{ const u=e.getAttribute('data-bg'); if(u)e.style.backgroundImage="url('"+u+"')"; e.removeAttribute('data-bg'); }); return; } const io=new IntersectionObserver(ents=>{ ents.forEach(en=>{ if(en.isIntersecting){ const e=en.target,u=e.getAttribute('data-bg'); if(u)e.style.backgroundImage="url('"+u+"')"; e.removeAttribute('data-bg'); io.unobserve(e); } }); },{rootMargin:'300px'}); els.forEach(e=>io.observe(e)); }catch(e){} }
 
 /* ═══════════════ ARRANQUE ═══════════════ */
